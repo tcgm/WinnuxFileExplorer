@@ -75,6 +75,41 @@
         <Setter Property="Margin" Value="0 0 10 0" />
     </Style>
 
+    <Style Selector="Border.BreadcrumbDisplay:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="Button.BreadcrumbButton">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Padding" Value="4 0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFamily" Value="Arial, Segoe UI, sans-serif" />
+        <Setter Property="FontWeight" Value="Light" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="IsTabStop" Value="False" />
+    </Style>
+
+    <Style Selector="Button.BreadcrumbButton /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Button.BreadcrumbButton:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.BreadcrumbSeparator">
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        <Setter Property="Opacity" Value="0.45" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+
     <Style Selector="TextBox.SearchBox">
         <Setter Property="Margin" Value="5 0 5 0" />
         <Setter Property="Width" Value="250" />

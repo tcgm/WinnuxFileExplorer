@@ -139,6 +139,55 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         _locationHistory.EnumerateFromCurrentForward().Select(l => new LocationDisplay(l));
 
     /// <summary>
+    /// Holds the breadcrumb segments derived from the current path.
+    /// </summary>
+    public IReadOnlyList<BreadcrumbSegment> BreadcrumbSegments
+    {
+        get => _breadcrumbSegments;
+        private set => this.RaiseAndSetIfChanged(ref _breadcrumbSegments, value);
+    }
+    private IReadOnlyList<BreadcrumbSegment> _breadcrumbSegments = [];
+
+    private void BuildBreadcrumbs(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            BreadcrumbSegments = [];
+            return;
+        }
+
+        var segments = new List<BreadcrumbSegment>();
+
+        if (path.StartsWith('/'))
+        {
+            segments.Add(new BreadcrumbSegment("/", "/", 0));
+            string cumulative = "/";
+            int idx = 1;
+            foreach (string part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+            {
+                cumulative += (cumulative == "/" ? "" : "/") + part;
+                segments.Add(new BreadcrumbSegment(part, cumulative, idx++));
+            }
+        }
+        else
+        {
+            string[] parts = path.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) { BreadcrumbSegments = []; return; }
+
+            string root = parts[0] + "\\";
+            segments.Add(new BreadcrumbSegment(root, root, 0));
+            string cumulative = root;
+            for (int i = 1; i < parts.Length; i++)
+            {
+                cumulative = cumulative.TrimEnd('\\') + "\\" + parts[i];
+                segments.Add(new BreadcrumbSegment(parts[i], cumulative, i + 1));
+            }
+        }
+
+        BreadcrumbSegments = segments;
+    }
+
+    /// <summary>
     /// Holds <see cref="FileSystemEntryViewModel"/>s displayed in the main window.
     /// </summary>
     public ObservableCollection<FileSystemEntryViewModel> FileEntries { get; } = new();
@@ -695,6 +744,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         FileSurferSettings.OnSettingsChange = () => LoadSettings(true);
         SelectedFiles.CollectionChanged += UpdateSelectionInfo;
         FileEntries.CollectionChanged += UpdateSelectionInfo;
+        this.WhenAnyValue(x => x.PathBoxText).Subscribe(BuildBreadcrumbs);
     }
 
     private void LoadQuickAccess()

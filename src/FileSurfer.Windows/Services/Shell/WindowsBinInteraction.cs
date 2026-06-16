@@ -3,8 +3,6 @@ using System.Runtime.InteropServices;
 using FileSurfer.Core.Models;
 using FileSurfer.Core.Services.Shell;
 using Microsoft.VisualBasic.FileIO;
-using FolderItem = Shell32.FolderItem;
-using FolderItemVerb = Shell32.FolderItemVerb;
 
 namespace FileSurfer.Windows.Services.Shell;
 
@@ -28,12 +26,12 @@ public class WindowsBinInteraction : IBinInteraction
 
     private static SimpleResult RestoreInternal(string originalPath)
     {
-        Shell32.Shell shell = new();
-        Shell32.Folder bin = shell.NameSpace(BinFolderId);
+        dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!)!;
+        dynamic bin = shell.NameSpace(BinFolderId);
         SimpleResult result = SimpleResult.Error($"Entry: \"{originalPath}\" not found.");
         try
         {
-            foreach (FolderItem item in bin.Items())
+            foreach (dynamic item in bin.Items())
             {
                 if (
                     TryGetOriginalPath(item, out string? itemOriginalPath)
@@ -56,18 +54,18 @@ public class WindowsBinInteraction : IBinInteraction
         return result;
     }
 
-    private static bool TryGetOriginalPath(FolderItem item, out string? originalPath)
+    private static bool TryGetOriginalPath(dynamic item, out string? originalPath)
     {
         originalPath = null;
         try
         {
-            dynamic comItem = item;
-            string? deletedFrom = comItem.ExtendedProperty(DeletedFromProperty) as string;
-            if (string.IsNullOrWhiteSpace(deletedFrom) || string.IsNullOrWhiteSpace(item.Name))
+            string? deletedFrom = item.ExtendedProperty(DeletedFromProperty) as string;
+            string? itemName = item.Name as string;
+            if (string.IsNullOrWhiteSpace(deletedFrom) || string.IsNullOrWhiteSpace(itemName))
                 return false;
 
             originalPath = LocalPathTools.NormalizePath(
-                LocalPathTools.Combine(deletedFrom, item.Name)
+                LocalPathTools.Combine(deletedFrom, itemName)
             );
             return true;
         }
@@ -77,10 +75,10 @@ public class WindowsBinInteraction : IBinInteraction
         }
     }
 
-    private static void DoVerb(FolderItem item, string verb)
+    private static void DoVerb(dynamic item, string verb)
     {
-        foreach (FolderItemVerb verbObject in item.Verbs())
-            if (verbObject.Name.Contains(verb, StringComparison.CurrentCultureIgnoreCase))
+        foreach (dynamic verbObject in item.Verbs())
+            if (((string)verbObject.Name).Contains(verb, StringComparison.CurrentCultureIgnoreCase))
             {
                 verbObject.DoIt();
                 return;

@@ -34,8 +34,8 @@ public class WindowsShellHandler : ILocalShellHandler
                 ?? throw new ArgumentNullException(path);
             string linkPath = Path.Combine(parentDir, linkName);
 
-            IWshRuntimeLibrary.WshShell wshShell = new();
-            IWshRuntimeLibrary.IWshShortcut shortcut = wshShell.CreateShortcut(linkPath);
+            dynamic wshShell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+            dynamic shortcut = wshShell.CreateShortcut(linkPath);
 
             shortcut.TargetPath = path;
             shortcut.WorkingDirectory = Path.GetDirectoryName(path);

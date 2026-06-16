@@ -66,6 +66,7 @@ public partial class MainWindow : Window
         _backupDeleteKeyBinding = KeyBindings.FirstOrDefault(kb => kb.Gesture.Key is Key.None);
 
         AddHandler(KeyDownEvent, TunnelKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, TunnelPointerPressed, RoutingStrategies.Tunnel);
     }
 
     /// <summary>
@@ -112,6 +113,13 @@ public partial class MainWindow : Window
                 _backupDeleteKeyBinding.Gesture = _viewModel.IsLocal
                     ? new KeyGesture(Key.None)
                     : new KeyGesture(Key.Delete);
+                break;
+
+            case nameof(MainWindowViewModel.BreadcrumbSegments):
+                Dispatcher.UIThread.Post(
+                    () => BreadcrumbScrollViewer.Offset = new Vector(double.MaxValue, 0),
+                    DispatcherPriority.Render
+                );
                 break;
         }
     }
@@ -376,11 +384,48 @@ public partial class MainWindow : Window
             CommitMessageBar.IsVisible = false;
         });
 
-    /// <summary>
-    /// Resets text in <see cref="PathBox"/>.
-    /// </summary>
-    private void PathBoxLostFocus(object sender, RoutedEventArgs e) =>
+    private void BreadcrumbAreaPressed(object sender, PointerPressedEventArgs e)
+    {
+        // Walk up from the hit element — if a Button is found first, let it handle its own click
+        Visual? hit = e.Source as Visual;
+        while (hit != null && !ReferenceEquals(hit, sender))
+        {
+            if (hit is Button)
+                return;
+            hit = hit.GetVisualParent();
+        }
+        EnterPathEditMode();
+    }
+
+    private void BreadcrumbSegmentClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string path })
+            _viewModel?.SetNewLocationCommand.Execute(path).Subscribe();
+    }
+
+    private void EnterPathEditMode()
+    {
+        BreadcrumbBorder.IsVisible = false;
+        PathBox.IsVisible = true;
         PathBox.Text = _viewModel?.PathBoxText ?? string.Empty;
+        PathBox.Focus();
+        PathBox.SelectAll();
+    }
+
+    private void ExitPathEditMode()
+    {
+        PathBox.IsVisible = false;
+        BreadcrumbBorder.IsVisible = true;
+    }
+
+    /// <summary>
+    /// Resets text in <see cref="PathBox"/> and returns to breadcrumb display.
+    /// </summary>
+    private void PathBoxLostFocus(object sender, RoutedEventArgs e)
+    {
+        PathBox.Text = _viewModel?.PathBoxText ?? string.Empty;
+        ExitPathEditMode();
+    }
 
     /// <summary>
     /// Executes <see cref="MainWindowViewModel.RenameCommand"/> and hides the new name bar.
@@ -483,6 +528,25 @@ public partial class MainWindow : Window
         base.OnLostFocus(e);
         if (e.Source is TextBox)
             RestoreHotKeys();
+    }
+
+    private void TunnelPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!PathBox.IsVisible)
+            return;
+
+        // Walk up from the click source — if we pass through the path area, stay in edit mode
+        Visual? hit = e.Source as Visual;
+        while (hit != null)
+        {
+            if (ReferenceEquals(hit, PathBox) || ReferenceEquals(hit, BreadcrumbBorder))
+                return;
+            hit = hit.GetVisualParent();
+        }
+
+        // Click was outside the path area — FocusSink.Focus() triggers PathBox.LostFocus
+        // which resets the text and calls ExitPathEditMode()
+        FocusSink.Focus();
     }
 
     private void TunnelKeyDown(object? sender, KeyEventArgs e)

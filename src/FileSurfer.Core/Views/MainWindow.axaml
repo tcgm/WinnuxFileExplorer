@@ -263,11 +263,47 @@
 
                 <TextBlock Grid.Column="1" Classes="ColonSeparator" Text=":" />
 
-                <TextBox x:Name="PathBox"
-                         Grid.Column="2"
-                         Classes="PathBox TopTextBox"
-                         LostFocus="PathBoxLostFocus"
-                         Text="{Binding PathBoxText, Mode=OneWay}" />
+                <!--  Breadcrumb address bar: shows clickable path segments, switches to text edit on click  -->
+                <Grid Grid.Column="2" Margin="0 0 10 0">
+                    <Border x:Name="BreadcrumbBorder"
+                            Classes="BreadcrumbDisplay"
+                            Height="30"
+                            Background="{DynamicResource TextBoxColor}"
+                            CornerRadius="3"
+                            Padding="5 0"
+                            PointerPressed="BreadcrumbAreaPressed">
+                        <ScrollViewer x:Name="BreadcrumbScrollViewer"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      Padding="0">
+                            <ItemsControl ItemsSource="{Binding BreadcrumbSegments}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:BreadcrumbSegment">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Classes="BreadcrumbSeparator" IsVisible="{Binding IsNotFirst}" Text=" › " />
+                                            <Button Classes="BreadcrumbButton"
+                                                    Click="BreadcrumbSegmentClicked"
+                                                    Content="{Binding Name}"
+                                                    Tag="{Binding FullPath}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+
+                    <TextBox x:Name="PathBox"
+                             Height="30"
+                             Classes="TopTextBox"
+                             IsVisible="False"
+                             LostFocus="PathBoxLostFocus"
+                             Text="{Binding PathBoxText, Mode=OneWay}" />
+                </Grid>
 
                 <Grid Grid.Column="3">
                     <TextBox x:Name="SearchBox" Classes="SearchBox TopTextBox" Watermark="{Binding SearchWaterMark}" />

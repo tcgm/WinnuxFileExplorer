@@ -102,13 +102,13 @@ public class WindowsFileInfoProvider : LocalFileInfoProvider
 
         try
         {
-            IWshRuntimeLibrary.WshShell shell = new();
-            IWshRuntimeLibrary.IWshShortcut shortcut = (IWshRuntimeLibrary.IWshShortcut)
-                shell.CreateShortcut(linkPath);
+            dynamic wshShell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+            dynamic shortcut = wshShell.CreateShortcut(linkPath);
 
-            if (Directory.Exists(shortcut.TargetPath))
+            string targetPath = (string)shortcut.TargetPath;
+            if (Directory.Exists(targetPath))
             {
-                directory = shortcut.TargetPath;
+                directory = targetPath;
                 return true;
             }
             return false;
