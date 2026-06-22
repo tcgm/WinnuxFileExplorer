@@ -70,17 +70,7 @@ public sealed partial class MainWindowViewModel
         await _loadOp.LoadTask;
     }
 
-    private async Task ExecuteReloadAsync(bool forceHardReload)
-    {
-        await _dialogService.BlockingDialogAsync(
-            "Reloading",
-            async () =>
-            {
-                await ReloadAsync(forceHardReload);
-                return SimpleResult.Ok();
-            }
-        );
-    }
+    private Task ExecuteReloadAsync(bool forceHardReload) => ReloadAsync(forceHardReload);
 
     private async Task ReloadAsync(bool forceHardReload)
     {
@@ -435,20 +425,20 @@ public sealed partial class MainWindowViewModel
             return SimpleResult.Error($"'{location.FileSystem.GetLabel()}' has disconnected.");
         }
 
-        string dirName = location.PathTools().GetFileName(location.Path);
-        ValueResult<DirectoryContents> contentsR = await _dialogService.BlockingDialogAsync(
-            $"Loading contents of \"{location.FileSystem.GetLabel()} : {dirName}\"",
-            () => GetEntriesAsync(location)
-        );
-        if (!contentsR.IsOk)
-            return contentsR;
-
         if (Searching)
             await CancelSearchAsync();
 
+        // Navigate immediately — show empty folder and populate as entries arrive
+        FileEntries.Clear();
+        CurrentLocation = location;
+        CurrentInfoMessage = null;
+
+        ValueResult<DirectoryContents> contentsR = await GetEntriesAsync(location);
+        if (!contentsR.IsOk)
+            return contentsR;
+
         LoadDirEntries(location, contentsR.Value);
         await CheckVersionControlAsync(location);
-        CurrentLocation = location;
         _lastRefreshedUtc = DateTime.UtcNow;
         CurrentInfoMessage = FileEntries.Count > 0 ? null : EmptyDirMessage;
 
