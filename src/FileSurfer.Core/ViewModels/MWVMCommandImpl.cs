@@ -212,6 +212,9 @@ public sealed partial class MainWindowViewModel
                 ShowIfError(_localFs.LocalShellHandler.OpenInNotepad(e.PathToEntry));
     }
 
+    private Task GoHomeAsync() =>
+        SetNewLocationAsync(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+
     private Task GoUpAsync()
     {
         Location current = CurrentLocation;

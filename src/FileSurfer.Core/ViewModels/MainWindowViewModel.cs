@@ -423,6 +423,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<Unit, Unit> GoUpCommand { get; }
 
     /// <summary>
+    /// Gets the command that navigates to the user's home directory.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> GoHomeCommand { get; }
+
+    /// <summary>
     /// Gets the command that reloads the current location contents.
     /// </summary>
     public ReactiveCommand<Unit, Unit> ReloadCommand { get; }
@@ -692,6 +697,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             canGoForward
         );
         GoUpCommand = ReactiveCommand.CreateFromTask(GoUpAsync);
+        GoHomeCommand = ReactiveCommand.CreateFromTask(GoHomeAsync);
         ReloadCommand = ReactiveCommand.Create(HardReload, notSearching);
         OpenTerminalCommand = ReactiveCommand.Create(OpenTerminal, localNotSearching);
         SearchCommand = ReactiveCommand.Create<string, Task>(SearchAsync);

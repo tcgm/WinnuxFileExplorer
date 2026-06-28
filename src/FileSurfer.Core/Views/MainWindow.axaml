@@ -192,132 +192,7 @@
     </Window.Resources>
 
     <DockPanel Background="{DynamicResource PrimaryColor}">
-        <DockPanel Height="50" Margin="10 0" DockPanel.Dock="Top">
-            <Button x:Name="FocusSink"
-                    Width="0"
-                    Height="0"
-                    IsHitTestVisible="False"
-                    Opacity="0" />
-
-            <Button x:Name="GoBackButton"
-                    Classes="StateButton TopLeftButton ArrowButton"
-                    Command="{Binding GoBackCommand}"
-                    HotKey="Alt+Left"
-                    ToolTip.Tip="Go Back">
-
-                <Button.Content>
-                    <Canvas Width="28" Height="30">
-                        <TextBlock Canvas.Left="8" Canvas.Top="6" Text="&#xF053;" />
-                        <TextBlock Canvas.Right="0" Canvas.Bottom="-3" FontSize="10" Text="&#xEAB4;" />
-                    </Canvas>
-                </Button.Content>
-                <Button.ContextFlyout>
-                    <Flyout>
-                        <ListBox HorizontalAlignment="Stretch" ItemTemplate="{StaticResource DisplayLocationTemplate}" ItemsSource="{Binding LocationsBack}" SelectionChanged="GoBackTapped">
-                            <ListBox.Styles>
-                                <Style Selector="ListBoxItem">
-                                    <Setter Property="Padding" Value="0 5 5 5" />
-                                </Style>
-                            </ListBox.Styles>
-                        </ListBox>
-                    </Flyout>
-                </Button.ContextFlyout>
-            </Button>
-            <Button x:Name="GoForwardButton"
-                    Classes="StateButton TopLeftButton ArrowButton"
-                    Command="{Binding GoForwardCommand}"
-                    HotKey="Alt+Right"
-                    ToolTip.Tip="Go Forward">
-
-                <Button.Content>
-                    <Canvas Width="28" Height="30">
-                        <TextBlock Canvas.Left="8" Canvas.Top="6" Text="&#xF054;" />
-                        <TextBlock Canvas.Right="0" Canvas.Bottom="-3" FontSize="10" Text="&#xEAB4;" />
-                    </Canvas>
-                </Button.Content>
-                <Button.ContextFlyout>
-                    <Flyout>
-                        <ListBox HorizontalAlignment="Stretch" ItemTemplate="{StaticResource DisplayLocationTemplate}" ItemsSource="{Binding LocationsForward}" SelectionChanged="GoForwardTapped">
-                            <ListBox.Styles>
-                                <Style Selector="ListBoxItem">
-                                    <Setter Property="Padding" Value="0 5 5 5" />
-                                </Style>
-                            </ListBox.Styles>
-                        </ListBox>
-                    </Flyout>
-                </Button.ContextFlyout>
-            </Button>
-            <Button Classes="StateButton TopLeftButton"
-                    Command="{Binding ReloadCommand}"
-                    Content="&#xF01E;"
-                    HotKey="F5"
-                    ToolTip.Tip="Reload" />
-            <Button Classes="StateButton TopLeftButton"
-                    Command="{Binding OpenTerminalCommand}"
-                    Content="&#xEBC7;"
-                    HotKey="Shift+F12"
-                    ToolTip.Tip="Open terminal here" />
-
-            <Grid ColumnDefinitions="Auto 20 * 250">
-                <TextBox Grid.Column="0" Classes="LabelBox TopTextBox" Text="{Binding CurrentFsLabel, Mode=OneWay}" />
-
-                <TextBlock Grid.Column="1" Classes="ColonSeparator" Text=":" />
-
-                <!--  Breadcrumb address bar: shows clickable path segments, switches to text edit on click  -->
-                <Grid Grid.Column="2" Margin="0 0 10 0">
-                    <Border x:Name="BreadcrumbBorder"
-                            Classes="BreadcrumbDisplay"
-                            Height="30"
-                            Background="{DynamicResource TextBoxColor}"
-                            CornerRadius="3"
-                            Padding="5 0"
-                            PointerPressed="BreadcrumbAreaPressed">
-                        <ScrollViewer x:Name="BreadcrumbScrollViewer"
-                                      HorizontalScrollBarVisibility="Hidden"
-                                      VerticalScrollBarVisibility="Disabled"
-                                      Padding="0">
-                            <ItemsControl ItemsSource="{Binding BreadcrumbSegments}" VerticalAlignment="Center">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:BreadcrumbSegment">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Classes="BreadcrumbSeparator" IsVisible="{Binding IsNotFirst}" Text=" › " />
-                                            <Button Classes="BreadcrumbButton"
-                                                    Click="BreadcrumbSegmentClicked"
-                                                    Content="{Binding Name}"
-                                                    Tag="{Binding FullPath}" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                    </Border>
-
-                    <TextBox x:Name="PathBox"
-                             Height="30"
-                             Classes="TopTextBox"
-                             IsVisible="False"
-                             LostFocus="PathBoxLostFocus"
-                             Text="{Binding PathBoxText, Mode=OneWay}" />
-                </Grid>
-
-                <Grid Grid.Column="3">
-                    <TextBox x:Name="SearchBox" Classes="SearchBox TopTextBox" Watermark="{Binding SearchWaterMark}" />
-                    <Button Classes="CancelSearchButton"
-                            Command="{Binding CancelSearchCommand}"
-                            Content="&#xF00D;"
-                            IsVisible="{Binding Searching}"
-                            ToolTip.Tip="Cancel Search" />
-                    <TextBlock Classes="MagnifyingGlass" IsVisible="{Binding !Searching}" Text="&#xF002;" />
-                </Grid>
-            </Grid>
-        </DockPanel>
-
-        <Border Height="55" BorderBrush="{DynamicResource SecondaryColor}" BorderThickness="0 1 0 1" DockPanel.Dock="Top">
+        <Border Height="55" BorderBrush="{DynamicResource SecondaryColor}" BorderThickness="0 0 0 1" DockPanel.Dock="Top">
             <DockPanel Margin="10 0" LastChildFill="False">
                 <Button Classes="StateButton FileOperationButton"
                         Command="{Binding NewFileCommand}"
@@ -446,6 +321,145 @@
                 </StackPanel>
             </DockPanel>
         </Border>
+
+        <DockPanel Height="50" Margin="10 0" DockPanel.Dock="Top">
+            <Button x:Name="FocusSink"
+                    Width="0"
+                    Height="0"
+                    IsHitTestVisible="False"
+                    Opacity="0" />
+
+            <Button x:Name="GoBackButton"
+                    Classes="StateButton TopLeftButton ArrowButton"
+                    Command="{Binding GoBackCommand}"
+                    HotKey="Alt+Left"
+                    ToolTip.Tip="Go Back">
+
+                <Button.Content>
+                    <Canvas Width="28" Height="30">
+                        <TextBlock Canvas.Left="8" Canvas.Top="6" Text="&#xF053;" />
+                        <TextBlock Canvas.Right="0" Canvas.Bottom="-3" FontSize="10" Text="&#xEAB4;" />
+                    </Canvas>
+                </Button.Content>
+                <Button.ContextFlyout>
+                    <Flyout>
+                        <ListBox HorizontalAlignment="Stretch" ItemTemplate="{StaticResource DisplayLocationTemplate}" ItemsSource="{Binding LocationsBack}" SelectionChanged="GoBackTapped">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="Padding" Value="0 5 5 5" />
+                                </Style>
+                            </ListBox.Styles>
+                        </ListBox>
+                    </Flyout>
+                </Button.ContextFlyout>
+            </Button>
+            <Button x:Name="GoForwardButton"
+                    Classes="StateButton TopLeftButton ArrowButton"
+                    Command="{Binding GoForwardCommand}"
+                    HotKey="Alt+Right"
+                    ToolTip.Tip="Go Forward">
+
+                <Button.Content>
+                    <Canvas Width="28" Height="30">
+                        <TextBlock Canvas.Left="8" Canvas.Top="6" Text="&#xF054;" />
+                        <TextBlock Canvas.Right="0" Canvas.Bottom="-3" FontSize="10" Text="&#xEAB4;" />
+                    </Canvas>
+                </Button.Content>
+                <Button.ContextFlyout>
+                    <Flyout>
+                        <ListBox HorizontalAlignment="Stretch" ItemTemplate="{StaticResource DisplayLocationTemplate}" ItemsSource="{Binding LocationsForward}" SelectionChanged="GoForwardTapped">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="Padding" Value="0 5 5 5" />
+                                </Style>
+                            </ListBox.Styles>
+                        </ListBox>
+                    </Flyout>
+                </Button.ContextFlyout>
+            </Button>
+            <Button Classes="StateButton TopLeftButton"
+                    Command="{Binding GoUpCommand}"
+                    Content="&#xF062;"
+                    HotKey="Alt+Up"
+                    ToolTip.Tip="Go Up" />
+            <Button Classes="StateButton TopLeftButton"
+                    Command="{Binding GoHomeCommand}"
+                    Content="&#xF015;"
+                    HotKey="Alt+Home"
+                    ToolTip.Tip="Home" />
+            <Button DockPanel.Dock="Right"
+                    Classes="StateButton TopLeftButton"
+                    Command="{Binding OpenTerminalCommand}"
+                    Content="&#xEBC7;"
+                    HotKey="Shift+F12"
+                    ToolTip.Tip="Open terminal here" />
+
+            <Grid ColumnDefinitions="Auto 20 * 250">
+                <TextBox Grid.Column="0" Classes="LabelBox TopTextBox" Text="{Binding CurrentFsLabel, Mode=OneWay}" />
+
+                <TextBlock Grid.Column="1" Classes="ColonSeparator" Text=":" />
+
+                <!--  Breadcrumb address bar: shows clickable path segments, switches to text edit on click  -->
+                <DockPanel Grid.Column="2" Margin="0 0 10 0">
+                    <Button DockPanel.Dock="Right"
+                            Classes="StateButton TopLeftButton"
+                            Command="{Binding ReloadCommand}"
+                            Content="&#xF01E;"
+                            HotKey="F5"
+                            ToolTip.Tip="Reload" />
+                    <Grid>
+                    <Border x:Name="BreadcrumbBorder"
+                            Classes="BreadcrumbDisplay"
+                            Height="30"
+                            Background="{DynamicResource TextBoxColor}"
+                            CornerRadius="3"
+                            Padding="5 0"
+                            PointerPressed="BreadcrumbAreaPressed">
+                        <ScrollViewer x:Name="BreadcrumbScrollViewer"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      Padding="0">
+                            <ItemsControl ItemsSource="{Binding BreadcrumbSegments}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:BreadcrumbSegment">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Classes="BreadcrumbSeparator" IsVisible="{Binding IsNotFirst}" Text=" › " />
+                                            <Button Classes="BreadcrumbButton"
+                                                    Click="BreadcrumbSegmentClicked"
+                                                    Content="{Binding Name}"
+                                                    Tag="{Binding FullPath}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+
+                    <TextBox x:Name="PathBox"
+                             Height="30"
+                             Classes="TopTextBox"
+                             IsVisible="False"
+                             LostFocus="PathBoxLostFocus"
+                             Text="{Binding PathBoxText, Mode=OneWay}" />
+                    </Grid>
+                </DockPanel>
+
+                <Grid Grid.Column="3">
+                    <TextBox x:Name="SearchBox" Classes="SearchBox TopTextBox" Watermark="{Binding SearchWaterMark}" />
+                    <Button Classes="CancelSearchButton"
+                            Command="{Binding CancelSearchCommand}"
+                            Content="&#xF00D;"
+                            IsVisible="{Binding Searching}"
+                            ToolTip.Tip="Cancel Search" />
+                    <TextBlock Classes="MagnifyingGlass" IsVisible="{Binding !Searching}" Text="&#xF002;" />
+                </Grid>
+            </Grid>
+        </DockPanel>
 
         <Grid DockPanel.Dock="Bottom" RowDefinitions="* 24">
             <Grid Grid.Row="0">
