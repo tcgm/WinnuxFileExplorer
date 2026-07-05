@@ -436,6 +436,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// Gets the command that opens a terminal rooted at the current location.
     /// </summary>
     public ReactiveCommand<Unit, Unit> OpenTerminalCommand { get; }
+    public ReactiveCommand<Unit, Unit> OpenElevatedTerminalCommand { get; }
 
     /// <summary>
     /// Gets the command that performs a recursive search for matching entry names.
@@ -700,6 +701,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         GoHomeCommand = ReactiveCommand.CreateFromTask(GoHomeAsync);
         ReloadCommand = ReactiveCommand.Create(HardReload, notSearching);
         OpenTerminalCommand = ReactiveCommand.Create(OpenTerminal, localNotSearching);
+        OpenElevatedTerminalCommand = ReactiveCommand.Create(OpenElevatedTerminal, localNotSearching);
         SearchCommand = ReactiveCommand.Create<string, Task>(SearchAsync);
         CancelSearchCommand = ReactiveCommand.CreateFromTask(CancelSearchAndGoBackAsync);
         NewFileCommand = ReactiveCommand.CreateFromTask(NewFileAsync, notSearching);

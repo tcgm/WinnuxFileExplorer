@@ -89,7 +89,11 @@ public class WindowsShellHandler : ILocalShellHandler
         }
     }
 
-    public IResult OpenTerminalAt(string dirPath)
+    public IResult OpenTerminalAt(string dirPath) => LaunchTerminal(dirPath, elevated: false);
+
+    public IResult OpenElevatedTerminalAt(string dirPath) => LaunchTerminal(dirPath, elevated: true);
+
+    private IResult LaunchTerminal(string dirPath, bool elevated)
     {
         if (string.IsNullOrWhiteSpace(FileSurferSettings.Terminal))
             return SimpleResult.Error("Set terminal in settings.");
@@ -106,6 +110,8 @@ public class WindowsShellHandler : ILocalShellHandler
             return psiResult;
 
         psiResult.Value.WorkingDirectory = dirPath;
+        if (elevated)
+            psiResult.Value.Verb = "runas";
         try
         {
             using Process process = new();

@@ -564,6 +564,17 @@ public sealed partial class MainWindowViewModel
             ShowIfError(_localFs.LocalShellHandler.OpenTerminalAt(current.Path));
     }
 
+    private void OpenElevatedTerminal()
+    {
+        Location current = CurrentLocation;
+
+        if (
+            current.FileSystem.IsLocal()
+            && _localFs.LocalFileInfoProvider.Exists(current.Path).AsDir
+        )
+            ShowIfError(_localFs.LocalShellHandler.OpenElevatedTerminalAt(current.Path));
+    }
+
     private async Task SearchAsync(string searchQuery)
     {
         IFileSystem fs = CurrentLocation.FileSystem;

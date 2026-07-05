@@ -38,6 +38,12 @@ public class MockShellHandler : ServiceMock, ILocalShellHandler
         return SimpleResult.Ok();
     }
 
+    public IResult OpenElevatedTerminalAt(string dirPath)
+    {
+        RecordCall(nameof(OpenElevatedTerminalAt), dirPath);
+        return SimpleResult.Ok();
+    }
+
     public IResult OpenFile(string filePath)
     {
         RecordCall(nameof(OpenFile), filePath);

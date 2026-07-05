@@ -490,6 +490,15 @@ public partial class MainWindow : Window
     /// <summary>
     /// Opens the application settings window.
     /// </summary>
+    private void TerminalButtonPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)
+        {
+            _viewModel?.OpenElevatedTerminalCommand.Execute().Subscribe();
+            e.Handled = true;
+        }
+    }
+
     private void OpenSettings(object sender, RoutedEventArgs e)
     {
         SettingsWindow settingsWindow = new();

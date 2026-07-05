@@ -111,7 +111,11 @@ public class LinuxShellHandler : IShellCommandHandler
         }
     }
 
-    public IResult OpenTerminalAt(string dirPath)
+    public IResult OpenTerminalAt(string dirPath) => LaunchTerminal(dirPath, elevated: false);
+
+    public IResult OpenElevatedTerminalAt(string dirPath) => LaunchTerminal(dirPath, elevated: true);
+
+    private IResult LaunchTerminal(string dirPath, bool elevated)
     {
         if (string.IsNullOrWhiteSpace(FileSurferSettings.Terminal))
             return SimpleResult.Error("Set terminal in settings.");
@@ -119,12 +123,15 @@ public class LinuxShellHandler : IShellCommandHandler
         if (!Directory.Exists(dirPath))
             return SimpleResult.Error("Current directory does not exist.");
 
+        string shellCommand = elevated
+            ? "pkexec env DISPLAY=\"$DISPLAY\" XAUTHORITY=\"$XAUTHORITY\" \"$1\" $2 \"$3\""
+            : "\"$1\" $2 \"$3\"";
         try
         {
             using Process process = new();
             process.StartInfo = GetShellPsi(
                 new ProcessStartInfo(),
-                "\"$1\" $2 \"$3\"",
+                shellCommand,
                 FileSurferSettings.Terminal,
                 FileSurferSettings.TerminalArgs,
                 dirPath

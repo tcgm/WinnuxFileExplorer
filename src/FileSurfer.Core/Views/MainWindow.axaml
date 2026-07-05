@@ -392,7 +392,8 @@
                     Command="{Binding OpenTerminalCommand}"
                     Content="&#xEBC7;"
                     HotKey="Shift+F12"
-                    ToolTip.Tip="Open terminal here" />
+                    PointerPressed="TerminalButtonPointerPressed"
+                    ToolTip.Tip="Open terminal here (Shift+click for elevated)" />
 
             <Grid ColumnDefinitions="Auto 20 * 250">
                 <TextBox Grid.Column="0" Classes="LabelBox TopTextBox" Text="{Binding CurrentFsLabel, Mode=OneWay}" />

@@ -79,6 +79,8 @@ public interface ILocalShellHandler : IShellHandler
     /// </returns>
     public IResult OpenTerminalAt(string dirPath);
 
+    public IResult OpenElevatedTerminalAt(string dirPath);
+
     /// <summary>
     /// Opens the specified file using the operating system's default associated application.
     /// </summary>
