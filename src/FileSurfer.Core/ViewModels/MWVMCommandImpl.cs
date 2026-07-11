@@ -212,6 +212,72 @@ public sealed partial class MainWindowViewModel
                 ShowIfError(_localFs.LocalShellHandler.OpenInNotepad(e.PathToEntry));
     }
 
+    private void ToggleRibbonMode()
+    {
+        IsRibbonTabbed = !IsRibbonTabbed;
+        FileSurferSettings.RibbonMode = IsRibbonTabbed ? RibbonMode.Tabbed : RibbonMode.Grouped;
+    }
+
+    private async Task MoveToAsync()
+    {
+        if (SelectedFiles.Count == 0 || !CurrentLocation.FileSystem.IsLocal())
+            return;
+
+        string? destPath = await _dialogService.SuggestInputDialogAsync(
+            "Move to",
+            "Enter destination path:",
+            "Recent locations:",
+            _localPathsOrdered
+        );
+
+        if (string.IsNullOrWhiteSpace(destPath))
+            return;
+
+        Location current = CurrentLocation;
+        IFileSystem fs = current.FileSystem;
+        IPathTools pathTools = current.PathTools();
+
+        IFileSystemEntry[] entries = SelectedFiles.ConvertToArray(e => e.FileSystemEntry);
+        MoveFilesTo op = new(pathTools, fs.FileIoHandler, entries, destPath);
+
+        IResult result = await _dialogService.BackgroundDialogAsync("Moving files", op.InvokeAsync);
+        ShowIfError(result);
+        if (result.IsOk)
+            _undoRedoHistory.AddNewNode(op);
+
+        HardReload();
+    }
+
+    private async Task CopyToAsync()
+    {
+        if (SelectedFiles.Count == 0 || !CurrentLocation.FileSystem.IsLocal())
+            return;
+
+        string? destPath = await _dialogService.SuggestInputDialogAsync(
+            "Copy to",
+            "Enter destination path:",
+            "Recent locations:",
+            _localPathsOrdered
+        );
+
+        if (string.IsNullOrWhiteSpace(destPath))
+            return;
+
+        Location current = CurrentLocation;
+        IFileSystem fs = current.FileSystem;
+        IPathTools pathTools = current.PathTools();
+
+        IFileSystemEntry[] entries = SelectedFiles.ConvertToArray(e => e.FileSystemEntry);
+        CopyFilesTo op = new(pathTools, fs.FileIoHandler, entries, destPath);
+
+        IResult result = await _dialogService.BackgroundDialogAsync("Copying files", op.InvokeAsync);
+        ShowIfError(result);
+        if (result.IsOk)
+            _undoRedoHistory.AddNewNode(op);
+
+        HardReload();
+    }
+
     private Task GoHomeAsync() =>
         SetNewLocationAsync(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
 

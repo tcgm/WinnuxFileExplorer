@@ -506,6 +506,110 @@
         <Setter Property="ToolTip.VerticalOffset" Value="0" />
     </Style>
 
+    <!--  File tab button (Button styled to sit alongside ribbon tab RadioButtons)  -->
+    <Style Selector="Button.RibbonFileTabButton">
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Padding" Value="10 2" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource AcceptColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="3 3 0 0" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.RibbonFileTabButton /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AcceptColor}" />
+    </Style>
+    <Style Selector="Button.RibbonFileTabButton:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource GitColor}" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+
+    <!--  Ribbon tab button (RadioButton with no indicator)  -->
+    <Style Selector="RadioButton.RibbonTabButton">
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Padding" Value="10 2" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="3 3 0 0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="RibbonTabRoot"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{DynamicResource SecondaryColor}"
+                        BorderThickness="0"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton.RibbonTabButton:pointerover /template/ Border#RibbonTabRoot">
+        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+    <Style Selector="RadioButton.RibbonTabButton:checked /template/ Border#RibbonTabRoot">
+        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="BorderThickness" Value="1 1 1 0" />
+    </Style>
+
+    <!--  Ribbon group container  -->
+    <Style Selector="Border.RibbonGroup">
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="BorderThickness" Value="0 0 1 0" />
+        <Setter Property="Padding" Value="6 4 6 0" />
+        <Setter Property="Margin" Value="0 2 0 0" />
+    </Style>
+
+    <!--  Ribbon button  -->
+    <Style Selector="Button.RibbonButton">
+        <Setter Property="Width" Value="52" />
+        <Setter Property="Padding" Value="4 6" />
+        <Setter Property="Margin" Value="1 0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="3" />
+    </Style>
+
+    <!--  Ribbon button icon  -->
+    <Style Selector="TextBlock.RibbonButtonIcon">
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="Foreground" Value="{DynamicResource IconColor}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <!--  Ribbon button label  -->
+    <Style Selector="TextBlock.RibbonButtonLabel">
+        <Setter Property="FontSize" Value="9" />
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="MaxWidth" Value="48" />
+    </Style>
+
+    <!--  Ribbon group label  -->
+    <Style Selector="TextBlock.RibbonGroupLabel">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        <Setter Property="Opacity" Value="0.55" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0 3 0 3" />
+    </Style>
+
     <Style Selector="TextBlock.SelectInfo">
         <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
         <Setter Property="VerticalAlignment" Value="Center" />

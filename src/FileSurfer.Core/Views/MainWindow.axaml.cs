@@ -490,6 +490,76 @@ public partial class MainWindow : Window
     /// <summary>
     /// Opens the application settings window.
     /// </summary>
+    private void RibbonHomeTabSelected(object? sender, RoutedEventArgs e)
+    {
+        RibbonHomeTab.IsVisible = true;
+        RibbonShareTab.IsVisible = false;
+        RibbonViewTab.IsVisible = false;
+    }
+
+    private void RibbonShareTabSelected(object? sender, RoutedEventArgs e)
+    {
+        RibbonHomeTab.IsVisible = false;
+        RibbonShareTab.IsVisible = true;
+        RibbonViewTab.IsVisible = false;
+    }
+
+    private void RibbonViewTabSelected(object? sender, RoutedEventArgs e)
+    {
+        RibbonHomeTab.IsVisible = false;
+        RibbonShareTab.IsVisible = false;
+        RibbonViewTab.IsVisible = true;
+    }
+
+    private void OnPasteShortcutClicked(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel?.SelectedFiles.FirstOrDefault() is FileSystemEntryViewModel entry)
+            _viewModel.CreateShortcutCommand.Execute(entry).Subscribe();
+    }
+
+    private void OnPropertiesClicked(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel?.SelectedFiles.FirstOrDefault() is FileSystemEntryViewModel entry)
+            _viewModel.ShowPropertiesCommand.Execute(entry).Subscribe();
+    }
+
+    private void OnEmailClicked(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null || _viewModel.SelectedFiles.Count == 0)
+            return;
+
+        string fileList = string.Join(
+            "%0D%0A",
+            _viewModel.SelectedFiles.Select(f => f.PathToEntry)
+        );
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                $"mailto:?subject=Shared files&body={Uri.EscapeDataString(fileList)}")
+                { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    private void OnPrintClicked(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null)
+            return;
+
+        foreach (FileSystemEntryViewModel entry in _viewModel.SelectedFiles.Where(e => !e.IsDirectory))
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                    entry.PathToEntry)
+                    { Verb = "print", UseShellExecute = true });
+            }
+            catch { }
+        }
+    }
+
+    private void CloseWindow(object sender, RoutedEventArgs e) => Close();
+
     private void TerminalButtonPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.GetCurrentPoint(null).Properties.IsLeftButtonPressed)

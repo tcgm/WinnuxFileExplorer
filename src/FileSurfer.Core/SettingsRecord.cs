@@ -57,6 +57,7 @@ public record SettingsRecord
     public string openIn { get; set; } = RootDir;
     public bool useDarkMode { get; set; } = true;
     public string displayMode { get; set; } = nameof(DisplayMode.ListView);
+    public string ribbonMode { get; set; } = nameof(RibbonMode.Tabbed);
     public string defaultSort { get; set; } = nameof(SortBy.Name);
     public int fileSizeUnitLimit { get; set; } = 4096;
     public bool sortReversed { get; set; } = false;

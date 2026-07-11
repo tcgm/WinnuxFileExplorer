@@ -603,6 +603,17 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// </summary>
     public bool SelectionNotEmpty => SelectedFiles.Count > 0;
 
+    public bool IsRibbonTabbed
+    {
+        get => _isRibbonTabbed;
+        set => this.RaiseAndSetIfChanged(ref _isRibbonTabbed, value);
+    }
+    private bool _isRibbonTabbed;
+
+    public ReactiveCommand<Unit, Unit> MoveToCommand { get; }
+    public ReactiveCommand<Unit, Unit> CopyToCommand { get; }
+    public ReactiveCommand<Unit, Unit> ToggleRibbonModeCommand { get; }
+
     /// <summary>
     /// Gets whether backward navigation is currently possible.
     /// </summary>
@@ -699,6 +710,10 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         );
         GoUpCommand = ReactiveCommand.CreateFromTask(GoUpAsync);
         GoHomeCommand = ReactiveCommand.CreateFromTask(GoHomeAsync);
+        MoveToCommand = ReactiveCommand.CreateFromTask(MoveToAsync, localSelection);
+        CopyToCommand = ReactiveCommand.CreateFromTask(CopyToAsync, localSelection);
+        ToggleRibbonModeCommand = ReactiveCommand.Create(ToggleRibbonMode);
+        _isRibbonTabbed = FileSurferSettings.RibbonMode == RibbonMode.Tabbed;
         ReloadCommand = ReactiveCommand.Create(HardReload, notSearching);
         OpenTerminalCommand = ReactiveCommand.Create(OpenTerminal, localNotSearching);
         OpenElevatedTerminalCommand = ReactiveCommand.Create(OpenElevatedTerminal, localNotSearching);
@@ -824,6 +839,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             _refreshTimer.Start();
         }
 
+        IsRibbonTabbed = FileSurferSettings.RibbonMode == RibbonMode.Tabbed;
         _setDarkMode(FileSurferSettings.UseDarkMode);
         if (reload)
             HardReload();

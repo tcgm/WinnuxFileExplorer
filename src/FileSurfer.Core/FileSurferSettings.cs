@@ -11,6 +11,15 @@ using FileSurfer.Core.ViewModels;
 namespace FileSurfer.Core;
 
 /// <summary>
+/// Defines the toolbar display style.
+/// </summary>
+public enum RibbonMode
+{
+    Tabbed,
+    Grouped,
+}
+
+/// <summary>
 /// Defines the display modes available in FileSurfer for viewing <see cref="FileSystemEntryViewModel"/>s.
 /// </summary>
 public enum DisplayMode
@@ -117,6 +126,7 @@ public static class FileSurferSettings
             openIn = OpenIn,
             useDarkMode = UseDarkMode,
             displayMode = DisplayMode.ToString(),
+            ribbonMode = RibbonMode.ToString(),
             defaultSort = SortingMode.ToString(),
             fileSizeUnitLimit = FileSizeUnitLimit,
             sortReversed = SortReversed,
@@ -194,6 +204,8 @@ public static class FileSurferSettings
     /// Defines the view mode for displaying files and folders.
     /// </summary>
     public static DisplayMode DisplayMode { get; set; }
+
+    public static RibbonMode RibbonMode { get; set; }
 
     /// <summary>
     /// Specifies the default sorting method for files and folders.
@@ -356,6 +368,7 @@ public static class FileSurferSettings
         OpenIn = SanitizeName(settings.openIn, InvalidPathChars, defaultSettings.openIn);
         UseDarkMode = settings.useDarkMode;
         DisplayMode = SafeParseEnum<DisplayMode>(settings.displayMode);
+        RibbonMode = SafeParseEnum<RibbonMode>(settings.ribbonMode);
         SortingMode = SafeParseEnum<SortBy>(settings.defaultSort);
 
         FileSizeUnitLimit = ClampValue(
