@@ -263,113 +263,172 @@
                     <Panel>
                     <!--  Home tab  -->
                     <StackPanel x:Name="RibbonHomeTab" Orientation="Horizontal">
-                        <!--  Clipboard group  -->
+                        <!--  Clipboard group: Pin(tall) | Copy/Cut/CopyPath(3 small) | Paste(2-row tall)+PasteShortcut(small)  -->
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Clipboard" />
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Classes="RibbonButton StateButton"
+                                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
                                             Command="{Binding AddToQuickAccessCommand}"
                                             CommandParameter="{x:Null}"
+                                            VerticalAlignment="Stretch"
                                             ToolTip.Tip="Pin to Quick access">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF08D;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Pin to Quick&#x0a;access" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding CopyCommand}" HotKey="Ctrl+C" ToolTip.Tip="Copy">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0C5;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Copy" />
+                                    <Button Grid.Column="1"
+                                            Grid.Row="0"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding CopyCommand}"
+                                            HotKey="Ctrl+C"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Copy">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0C5;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Copy" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding PasteCommand}" HotKey="Ctrl+V" ToolTip.Tip="Paste">
+                                    <Button Grid.Column="1"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding CutCommand}"
+                                            HotKey="Ctrl+X"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Cut">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0190;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Cut" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="1"
+                                            Grid.Row="2"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding CopyPathCommand}"
+                                            CommandParameter="{x:Null}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Copy path">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF24D;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Copy path" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="2"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="2"
+                                            Classes="RibbonButton StateButton"
+                                            Command="{Binding PasteCommand}"
+                                            HotKey="Ctrl+V"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Paste">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF0192;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Paste" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton"
+                                    <Button Grid.Column="2"
+                                            Grid.Row="2"
+                                            Classes="RibbonSmallButton StateButton"
                                             Click="OnPasteShortcutClicked"
                                             IsEnabled="{Binding SelectionNotEmpty}"
+                                            VerticalAlignment="Stretch"
                                             ToolTip.Tip="Paste shortcut">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0C1;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Paste&#x0a;shortcut" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0C1;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Paste shortcut" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding CutCommand}" HotKey="Ctrl+X" ToolTip.Tip="Cut">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0190;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Cut" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Classes="RibbonButton StateButton"
-                                            Command="{Binding CopyPathCommand}"
-                                            CommandParameter="{x:Null}"
-                                            ToolTip.Tip="Copy path">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF24D;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Copy&#x0a;path" />
-                                        </StackPanel>
-                                    </Button>
-                                </StackPanel>
+                                </Grid>
                             </DockPanel>
                         </Border>
-                        <!--  Organize group  -->
+                        <!--  Organize group: MoveTo(tall) | CopyTo(tall) | Delete(2-row)+Rename(small)  -->
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Organize" />
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding MoveToCommand}" ToolTip.Tip="Move to...">
+                                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            Command="{Binding MoveToCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Move to...">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF047;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Move&#x0a;to" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding CopyToCommand}" ToolTip.Tip="Copy to...">
+                                    <Button Grid.Column="1"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            Command="{Binding CopyToCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Copy to...">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF0EC;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Copy&#x0a;to" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding MoveToTrashCommand}" HotKey="Delete" ToolTip.Tip="Move to Trash">
+                                    <Button Grid.Column="2"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="2"
+                                            Classes="RibbonButton StateButton"
+                                            Command="{Binding MoveToTrashCommand}"
+                                            HotKey="Delete"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Delete">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF014;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Delete" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton"
+                                    <Button Grid.Column="2"
+                                            Grid.Row="2"
+                                            Classes="RibbonSmallButton StateButton"
                                             Click="OnRenameClicked"
                                             HotKey="F2"
                                             IsEnabled="{Binding SelectionNotEmpty}"
+                                            VerticalAlignment="Stretch"
                                             ToolTip.Tip="Rename">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0455;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Rename" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0455;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Rename" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                </Grid>
                             </DockPanel>
                         </Border>
-                        <!--  New group  -->
+                        <!--  New group: NewItem/EasyAccess(2 small) | NewFolder(tall)  -->
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="New" />
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Classes="RibbonButton StateButton" ToolTip.Tip="New item">
+                                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Classes="RibbonSmallButton StateButton"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="New item">
                                         <Button.Flyout>
                                             <MenuFlyout>
                                                 <MenuItem Classes="MenuOption" Command="{Binding NewDirCommand}" Header="Folder" />
                                                 <MenuItem Classes="MenuOption" Command="{Binding NewFileCommand}" Header="Text file" />
                                             </MenuFlyout>
                                         </Button.Flyout>
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF067;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="New&#x0a;item" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF067;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="New item" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" ToolTip.Tip="Easy access">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Easy access">
                                         <Button.Flyout>
                                             <MenuFlyout>
                                                 <MenuItem Classes="MenuOption"
@@ -378,128 +437,243 @@
                                                           Header="Add to Quick access" />
                                             </MenuFlyout>
                                         </Button.Flyout>
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF005;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Easy&#x0a;access" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF005;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Easy access" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding NewDirCommand}" HotKey="Ctrl+Shift+N" ToolTip.Tip="New Folder">
+                                    <Button Grid.Column="1"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            Command="{Binding NewDirCommand}"
+                                            HotKey="Ctrl+Shift+N"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="New Folder">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xEA80;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="New&#x0a;folder" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                </Grid>
                             </DockPanel>
                         </Border>
-                        <!--  Open group  -->
+                        <!--  Open group: Open(tall) | Edit/Properties/History(3 small)  -->
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Open" />
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding OpenEntriesCommand}" ToolTip.Tip="Open">
+                                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            Command="{Binding OpenEntriesCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Open">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF115;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Open" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding OpenInNotepadCommand}" ToolTip.Tip="Edit (open in editor)">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF044;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Edit" />
+                                    <Button Grid.Column="1"
+                                            Grid.Row="0"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding OpenInNotepadCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Edit (open in editor)">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF044;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Edit" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Click="OnPropertiesClicked" ToolTip.Tip="Properties">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF05A;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Properties" />
+                                    <Button Grid.Column="1"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="OnPropertiesClicked"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Properties">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF05A;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Properties" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding UndoCommand}" ToolTip.Tip="History (Undo last operation)">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF017;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="History" />
+                                    <Button Grid.Column="1"
+                                            Grid.Row="2"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding UndoCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="History (Undo last operation)">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF017;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="History" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                </Grid>
                             </DockPanel>
                         </Border>
-                        <!--  Select group  -->
+                        <!--  Select group: all 3 small, stacked  -->
                         <Border Classes="RibbonGroup" BorderThickness="0">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Select" />
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding SelectAllCommand}" ToolTip.Tip="Select All">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF14A;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Select all" />
+                                <Grid ColumnDefinitions="Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding SelectAllCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Select All">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF14A;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Select all" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding SelectNoneCommand}" ToolTip.Tip="Select None">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0C8;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Select none" />
+                                    <Button Grid.Column="0"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding SelectNoneCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Select None">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0C8;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Select none" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding InvertSelectionCommand}" ToolTip.Tip="Invert Selection">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF074;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Invert&#x0a;selection" />
+                                    <Button Grid.Column="0"
+                                            Grid.Row="2"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding InvertSelectionCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Invert Selection">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF074;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Invert selection" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                </Grid>
                             </DockPanel>
                         </Border>
                     </StackPanel>
                     <!--  Share tab (initially hidden)  -->
                     <StackPanel x:Name="RibbonShareTab" IsVisible="False" Orientation="Horizontal">
-                        <!--  Send group  -->
+                        <!--  Send group: Email(tall) | Burn/Print/Zip(3 small) | Fax(small)  -->
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Send" />
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Classes="RibbonButton StateButton"
+                                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
                                             Click="OnEmailClicked"
                                             IsEnabled="{Binding SelectionNotEmpty}"
+                                            VerticalAlignment="Stretch"
                                             ToolTip.Tip="Email">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF0E0;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Email" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding AddToArchiveCommand}" ToolTip.Tip="Zip (compress to archive)">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF1C6;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Zip" />
+                                    <Button Grid.Column="1"
+                                            Grid.Row="0"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="OnBurnToDiscClicked"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Burn to disc">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF51F;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Burn to disc" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton"
+                                    <Button Grid.Column="1"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
                                             Click="OnPrintClicked"
                                             IsEnabled="{Binding SelectionNotEmpty}"
+                                            VerticalAlignment="Stretch"
                                             ToolTip.Tip="Print">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF02F;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Print" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF02F;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Print" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Grid.Row="2"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding AddToArchiveCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Zip (compress to archive)">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF1C6;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Zip" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="2"
+                                            Grid.Row="0"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="OnFaxClicked"
+                                            IsEnabled="{Binding SelectionNotEmpty}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Fax">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF1AC;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Fax" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
                             </DockPanel>
                         </Border>
-                        <!--  Advanced group  -->
+                        <!--  Share with group: Specific people(tall) | Remove access(small)  -->
+                        <Border Classes="RibbonGroup">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Share with" />
+                                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            Click="OnShareWithClicked"
+                                            IsEnabled="{Binding SelectionNotEmpty}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Share with specific people">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0C0;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Specific&#x0a;people..." />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="1"
+                                            Grid.Row="0"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="OnRemoveAccessClicked"
+                                            IsEnabled="{Binding SelectionNotEmpty}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Remove access">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF023;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Remove access" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                        <!--  Advanced group: Advanced security(tall)  -->
                         <Border Classes="RibbonGroup" BorderThickness="0">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Advanced" />
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Classes="RibbonButton StateButton"
-                                            Click="OnPasteShortcutClicked"
+                                <Grid ColumnDefinitions="Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            Click="OnAdvancedSecurityClicked"
                                             IsEnabled="{Binding SelectionNotEmpty}"
-                                            ToolTip.Tip="Create shortcut for selection">
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Advanced security settings">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0C1;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Create&#x0a;shortcut" />
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF132;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Advanced&#x0a;security" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                </Grid>
                             </DockPanel>
                         </Border>
                     </StackPanel>

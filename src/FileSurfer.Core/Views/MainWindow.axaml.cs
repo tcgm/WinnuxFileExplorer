@@ -558,6 +558,71 @@ public partial class MainWindow : Window
         }
     }
 
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern bool SHObjectProperties(nint hwnd, uint shopObjectType, string pszObjectName, string? pszPropertyPage);
+
+    private void OnBurnToDiscClicked(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                "explorer.exe", "shell:PublicBurning")
+                { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    private void OnFaxClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null)
+            return;
+
+        foreach (FileSystemEntryViewModel entry in _viewModel.SelectedFiles.Where(e => !e.IsDirectory))
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                    entry.PathToEntry) { Verb = "printto", UseShellExecute = true });
+            }
+            catch { }
+        }
+    }
+
+    private void OnShareWithClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel?.SelectedFiles.FirstOrDefault() is not FileSystemEntryViewModel entry)
+            return;
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                entry.PathToEntry) { Verb = "share", UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    private void OnRemoveAccessClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel?.SelectedFiles.FirstOrDefault() is not FileSystemEntryViewModel entry)
+            return;
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                entry.PathToEntry) { Verb = "share", UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    private void OnAdvancedSecurityClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel?.SelectedFiles.FirstOrDefault() is not FileSystemEntryViewModel entry)
+            return;
+
+        try { SHObjectProperties(0, 0x2, entry.PathToEntry, "Security"); }
+        catch { }
+    }
+
     private void CloseWindow(object sender, RoutedEventArgs e) => Close();
 
     private void TerminalButtonPointerPressed(object? sender, PointerPressedEventArgs e)

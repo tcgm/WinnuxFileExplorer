@@ -570,10 +570,39 @@
         <Setter Property="Margin" Value="0 2 0 0" />
     </Style>
 
+    <!--  Small ribbon button (icon left + text right, stacks 2–3 per column)  -->
+    <Style Selector="Button.RibbonSmallButton">
+        <Setter Property="Padding" Value="3 0" />
+        <Setter Property="Margin" Value="1 0" />
+        <Setter Property="MinWidth" Value="100" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="3" />
+    </Style>
+
+    <Style Selector="TextBlock.RibbonSmallButtonIcon">
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource IconColor}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Width" Value="16" />
+        <Setter Property="TextAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.RibbonSmallButtonLabel">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="4 0 0 0" />
+    </Style>
+
     <!--  Ribbon button  -->
     <Style Selector="Button.RibbonButton">
         <Setter Property="Width" Value="52" />
-        <Setter Property="Padding" Value="4 6" />
+        <Setter Property="Padding" Value="2 2" />
         <Setter Property="Margin" Value="1 0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
@@ -586,7 +615,7 @@
     <!--  Ribbon button icon  -->
     <Style Selector="TextBlock.RibbonButtonIcon">
         <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
-        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontSize" Value="16" />
         <Setter Property="Foreground" Value="{DynamicResource IconColor}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
