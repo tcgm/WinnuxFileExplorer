@@ -60,6 +60,11 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
     /// </summary>
     public string Name => FileSystemEntry.Name;
 
+    public string DisplayName =>
+        !IsDirectory && !FileSurferSettings.ShowExtensions
+            ? System.IO.Path.GetFileNameWithoutExtension(Name)
+            : Name;
+
     /// <summary>
     /// Holds the <see cref="DateTime"/> of this entry's last modification date.
     /// </summary>

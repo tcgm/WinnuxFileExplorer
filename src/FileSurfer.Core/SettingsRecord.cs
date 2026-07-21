@@ -72,6 +72,8 @@ public record SettingsRecord
     public int synchronizerPollingInterval { get; set; } = 3000;
     public List<string> quickAccess { get; set; } = new();
     public bool syncHiddenFiles { get; set; } = false;
+    public bool showExtensions { get; set; } = true;
+    public bool showItemCheckboxes { get; set; } = false;
 
     static SettingsRecord()
     {

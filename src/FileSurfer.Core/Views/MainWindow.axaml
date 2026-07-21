@@ -3,8 +3,10 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:core="clr-namespace:FileSurfer.Core"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:anim="https://github.com/whistyun/AnimatedImage.Avalonia"
         xmlns:helpers="clr-namespace:FileSurfer.Core.Views.Helpers"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vlc="clr-namespace:LibVLCSharp.Avalonia;assembly=LibVLCSharp.Avalonia"
         xmlns:vm="clr-namespace:FileSurfer.Core.ViewModels"
         Title="FileSurfer"
         MinWidth="910"
@@ -38,10 +40,12 @@
         <helpers:SortArrowConverter x:Key="SortArrowConverter" />
         <helpers:SameObjectConverter x:Key="SameObjectConverter" />
         <helpers:IsNotEmptyConverter x:Key="IsNotEmptyConverter" />
+        <helpers:BoolToCheckboxIconConverter x:Key="BoolToCheckboxIconConverter" />
 
         <DataTemplate x:Key="ListViewTemplate" x:DataType="{x:Type vm:FileSystemEntryViewModel}">
             <Grid Height="36">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="24" />
                     <ColumnDefinition Width="30" />
                     <ColumnDefinition Width="*" MinWidth="90" MaxWidth="400" />
                     <ColumnDefinition Width="160" />
@@ -50,29 +54,37 @@
                     <ColumnDefinition Width="100" />
                 </Grid.ColumnDefinitions>
 
-                <Image Grid.Column="0"
+                <CheckBox Grid.Column="0"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"
+                          Classes="ItemCheckbox"
+                          IsChecked="{Binding $parent[ListBoxItem].IsSelected}"
+                          IsHitTestVisible="False"
+                          IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ShowItemCheckboxes}" />
+
+                <Image Grid.Column="1"
                        Width="28"
                        Height="28"
                        Margin="0 0 13 0"
                        Opacity="{Binding Opacity}"
                        Source="{Binding Icon}" />
 
-                <Canvas Grid.Column="1">
+                <Canvas Grid.Column="2">
                     <TextBlock Canvas.Top="8"
                                Width="{Binding $parent[Canvas].Bounds.Width}"
                                Classes="FileInfo"
                                FontSize="15"
                                FontWeight="Regular"
-                               Text="{Binding Name}" />
+                               Text="{Binding DisplayName}" />
                 </Canvas>
 
-                <TextBlock Grid.Column="2" Classes="FileInfo" Text="{Binding LastModified}" />
+                <TextBlock Grid.Column="3" Classes="FileInfo" Text="{Binding LastModified}" />
 
-                <TextBlock Grid.Column="3" Classes="FileInfo" Text="{Binding Type}" />
+                <TextBlock Grid.Column="4" Classes="FileInfo" Text="{Binding Type}" />
 
-                <TextBlock Grid.Column="4" Classes="FileInfo" Text="{Binding Size}" TextAlignment="Right" />
+                <TextBlock Grid.Column="5" Classes="FileInfo" Text="{Binding Size}" TextAlignment="Right" />
 
-                <CheckBox Grid.Column="5"
+                <CheckBox Grid.Column="6"
                           Classes="StagedCheckbox"
                           Click="StagedToggle"
                           IsChecked="{Binding Staged}"
@@ -134,9 +146,16 @@
                               Click="StagedToggle"
                               IsChecked="{Binding Staged}"
                               IsVisible="{Binding VersionControlled}" />
+                    <CheckBox HorizontalAlignment="Left"
+                              VerticalAlignment="Top"
+                              Margin="2 2 0 0"
+                              Classes="ItemCheckbox"
+                              IsChecked="{Binding $parent[ListBoxItem].IsSelected}"
+                              IsHitTestVisible="False"
+                              IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ShowItemCheckboxes}" />
                 </Grid>
 
-                <TextBlock Classes="IconViewInfo" Text="{Binding Name}" />
+                <TextBlock Classes="IconViewInfo" Text="{Binding DisplayName}" />
             </StackPanel>
         </DataTemplate>
 
@@ -679,75 +698,299 @@
                     </StackPanel>
                     <!--  View tab (initially hidden)  -->
                     <StackPanel x:Name="RibbonViewTab" IsVisible="False" Orientation="Horizontal">
+                        <!--  Panes group: 3 small toggle buttons  -->
+                        <Border Classes="RibbonGroup">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Panes" />
+                                <Grid ColumnDefinitions="Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="TogglePreviewPane"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Toggle preview pane">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF1EC;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Preview pane" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="0"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="ToggleNavigationPane"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Toggle navigation pane">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0E8;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Navigation pane" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="0"
+                                            Grid.Row="2"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="ToggleDetailsPane"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Toggle details pane">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF05A;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Details pane" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                        <!--  Layout group: Details+Icons large | Extra large/Small/List/Tiles/Content small  -->
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Layout" />
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Classes="RibbonButton StateButton" Click="ListView" IsEnabled="{Binding !Searching}" ToolTip.Tip="Details view">
+                                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            Click="ListView"
+                                            IsEnabled="{Binding !Searching}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Details view">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF0571;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Details" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Click="IconView" IsEnabled="{Binding !Searching}" ToolTip.Tip="Icons view">
+                                    <Button Grid.Column="1"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            Click="IconView"
+                                            IsEnabled="{Binding !Searching}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Medium icons view">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF0573;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Icons" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                    <Button Grid.Column="2"
+                                            Grid.Row="0"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="ExtraLargeIconView"
+                                            IsEnabled="{Binding !Searching}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Extra large icons">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0EE;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Extra large icons" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="2"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="LargeIconView"
+                                            IsEnabled="{Binding !Searching}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Large icons">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF248;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Large icons" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="2"
+                                            Grid.Row="2"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="SmallIconView"
+                                            IsEnabled="{Binding !Searching}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Small icons">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF03A;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Small icons" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="3"
+                                            Grid.Row="0"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="ListView"
+                                            IsEnabled="{Binding !Searching}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="List view">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF00B;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="List" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="3"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="TilesView"
+                                            IsEnabled="{Binding !Searching}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Tiles view">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF009;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Tiles" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="3"
+                                            Grid.Row="2"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="ContentView"
+                                            IsEnabled="{Binding !Searching}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Content view">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0DB;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Content" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
                             </DockPanel>
                         </Border>
+                        <!--  Current view group: Sort+GroupBy(large) | AddColumns/SizeToFit(small)  -->
                         <Border Classes="RibbonGroup">
                             <DockPanel>
-                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Sort" />
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Name}" ToolTip.Tip="Sort by Name">
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Current view" />
+                                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Sort by">
+                                        <Button.Flyout>
+                                            <MenuFlyout>
+                                                <MenuItem Classes="MenuOption" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Name}" Header="Name" />
+                                                <MenuItem Classes="MenuOption" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Date}" Header="Date modified" />
+                                                <MenuItem Classes="MenuOption" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Type}" Header="Type" />
+                                                <MenuItem Classes="MenuOption" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Size}" Header="Size" />
+                                                <Separator />
+                                                <MenuItem Classes="MenuOption" Click="SortAscending" Header="Ascending" />
+                                                <MenuItem Classes="MenuOption" Click="SortDescending" Header="Descending" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF15D;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Name" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Sort" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Date}" ToolTip.Tip="Sort by Date">
+                                    <Button Grid.Column="1"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Group by">
+                                        <Button.Flyout>
+                                            <MenuFlyout>
+                                                <MenuItem Classes="MenuOption" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Name}" Header="Name" />
+                                                <MenuItem Classes="MenuOption" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Date}" Header="Date modified" />
+                                                <MenuItem Classes="MenuOption" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Type}" Header="Type" />
+                                                <MenuItem Classes="MenuOption" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Size}" Header="Size" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF073;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Date" />
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0DC;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Group&#x0a;by" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Type}" ToolTip.Tip="Sort by Type">
+                                    <Button Grid.Column="2"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="2"
+                                            Classes="RibbonButton StateButton"
+                                            Command="{Binding SizeAllColumnsToFitCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Add columns">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF15C;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Type" />
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0FE;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Add&#x0a;columns" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Size}" ToolTip.Tip="Sort by Size">
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF160;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Size" />
+                                    <Button Grid.Column="2"
+                                            Grid.Row="2"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding SizeAllColumnsToFitCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Size all columns to fit">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF07E;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Size all columns to fit" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                </Grid>
                             </DockPanel>
                         </Border>
+                        <!--  Show/hide group: 3 small toggle buttons  -->
+                        <Border Classes="RibbonGroup">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Show/hide" />
+                                <Grid ColumnDefinitions="Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding ToggleItemCheckboxesCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Toggle item check boxes">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon"
+                                                       Text="{Binding ShowItemCheckboxes, Converter={StaticResource BoolToCheckboxIconConverter}}" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Item check boxes" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="0"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding ToggleExtensionsCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Toggle file name extensions">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon"
+                                                       Text="{Binding ShowExtensions, Converter={StaticResource BoolToCheckboxIconConverter}}" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="File name extensions" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="0"
+                                            Grid.Row="2"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Command="{Binding ToggleHiddenItemsCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Toggle hidden items">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon"
+                                                       Text="{Binding ShowHiddenFiles, Converter={StaticResource BoolToCheckboxIconConverter}}" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Hidden items" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
+                        <!--  Options group  -->
                         <Border Classes="RibbonGroup" BorderThickness="0">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Options" />
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Classes="RibbonButton StateButton"
-                                            Command="{Binding ToggleRibbonModeCommand}"
-                                            ToolTip.Tip="Switch to compact toolbar">
+                                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.Column="0"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            Command="{Binding HideSelectedItemsCommand}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Hide selected items">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0C9;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Compact" />
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF070;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Hide&#x0a;selected" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="RibbonButton StateButton" Click="OpenSettings" ToolTip.Tip="Settings">
+                                    <Button Grid.Column="1"
+                                            Grid.Row="0"
+                                            Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            Click="OpenSettings"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Folder Options">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF013;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Settings" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Options" />
                                         </StackPanel>
                                     </Button>
-                                </StackPanel>
+                                </Grid>
                             </DockPanel>
                         </Border>
                     </StackPanel>
@@ -1020,12 +1263,14 @@
             </Grid>
         </DockPanel>
 
-        <Grid DockPanel.Dock="Bottom" RowDefinitions="* 24">
-            <Grid Grid.Row="0">
+        <Grid DockPanel.Dock="Bottom" RowDefinitions="* Auto 24">
+            <Grid x:Name="MainContentGrid" Grid.Row="0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="200" MinWidth="100" />
+                    <ColumnDefinition Width="200" MinWidth="0" />
                     <ColumnDefinition Width="9" />
                     <ColumnDefinition Width="*" MinWidth="200" />
+                    <ColumnDefinition Width="0" />
+                    <ColumnDefinition Width="0" />
                 </Grid.ColumnDefinitions>
 
                 <ScrollViewer Padding="4 10 0 3">
@@ -1135,30 +1380,39 @@
                 <Grid Grid.Column="2" RowDefinitions="Auto Auto * Auto Auto">
                     <Grid x:Name="ListViewLabelsPanel"
                           Height="30"
-                          Margin="65 0 0 0"
+                          Margin="35 0 0 0"
                           IsVisible="{Binding ItemTemplate, ElementName=FileDisplay, Converter={StaticResource SameObjectConverter}, ConverterParameter={StaticResource ListViewTemplate}}"
                           RowDefinitions="*">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" MinWidth="90 " MaxWidth="400" />
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="*" MinWidth="90" MaxWidth="400" />
                             <ColumnDefinition Width="160" />
                             <ColumnDefinition Width="130" />
+                            <ColumnDefinition Width="90" />
                             <ColumnDefinition Width="100" />
-                            <ColumnDefinition Width="130" />
                         </Grid.ColumnDefinitions>
 
-                        <Border BorderThickness="0" Classes="LabelBorder">
+                        <CheckBox Grid.Column="0"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Classes="ItemCheckbox"
+                                  IsVisible="{Binding ShowItemCheckboxes}"
+                                  Click="SelectAllCheckboxClicked" />
+
+                        <Border Grid.Column="2" BorderThickness="0" Classes="LabelBorder">
                             <Label Classes="InfoLabel" Content="Name" />
                         </Border>
-                        <Border Grid.Column="1" Classes="LabelBorder">
+                        <Border Grid.Column="3" Classes="LabelBorder">
                             <Label Classes="InfoLabel" Content="Modified" />
                         </Border>
-                        <Border Grid.Column="2" Classes="LabelBorder">
+                        <Border Grid.Column="4" Classes="LabelBorder">
                             <Label Classes="InfoLabel" Content="Type" />
                         </Border>
-                        <Border Grid.Column="3" Classes="LabelBorder">
+                        <Border Grid.Column="5" Classes="LabelBorder">
                             <Label Classes="InfoLabel" Content="Size" />
                         </Border>
-                        <Border Grid.Column="4" Classes="LabelBorder" IsVisible="{Binding IsVersionControlled}">
+                        <Border Grid.Column="6" Classes="LabelBorder" IsVisible="{Binding IsVersionControlled}">
                             <Label Classes="InfoLabel" Content="Staged" />
                         </Border>
                     </Grid>
@@ -1313,9 +1567,144 @@
                         </Grid>
                     </Border>
                 </Grid>
+
+                <GridSplitter Grid.Column="3" Classes="GridSplitter" />
+
+                <!--  Preview pane (Col 4, hidden by default)  -->
+                <Border x:Name="PreviewPane"
+                        Grid.Column="4"
+                        BorderBrush="{DynamicResource SecondaryColor}"
+                        BorderThickness="0 0 0 0">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top"
+                                   Classes="SidebarLabel"
+                                   Margin="8 8 0 4"
+                                   Text="Preview" />
+                        <StackPanel x:Name="PreviewPanePlaceholder"
+                                    DockPanel.Dock="Top"
+                                    Margin="12 20"
+                                    VerticalAlignment="Center">
+                            <TextBlock Classes="FileInfo"
+                                       HorizontalAlignment="Center"
+                                       Opacity="0.5"
+                                       Text="Select a file to preview" />
+                        </StackPanel>
+                        <DockPanel x:Name="PreviewPaneContent" IsVisible="False" Margin="8">
+                            <!--  Filename pinned to top  -->
+                            <TextBlock x:Name="PreviewFileName"
+                                       DockPanel.Dock="Top"
+                                       Classes="FileInfo"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Margin="0 4 0 0"
+                                       TextWrapping="Wrap"
+                                       HorizontalAlignment="Center"
+                                       TextAlignment="Center" />
+                            <Separator DockPanel.Dock="Top" Margin="0 6" />
+                            <!--  Metadata pinned to bottom  -->
+                            <Grid DockPanel.Dock="Bottom"
+                                  ColumnDefinitions="Auto *"
+                                  RowDefinitions="Auto Auto Auto">
+                                <TextBlock Grid.Column="0" Grid.Row="0" Classes="FileInfo" Opacity="0.6" Text="Type " />
+                                <TextBlock x:Name="PreviewFileType" Grid.Column="1" Grid.Row="0" Classes="FileInfo" TextWrapping="Wrap" />
+                                <TextBlock Grid.Column="0" Grid.Row="1" Classes="FileInfo" Opacity="0.6" Text="Size " />
+                                <TextBlock x:Name="PreviewFileSize" Grid.Column="1" Grid.Row="1" Classes="FileInfo" />
+                                <TextBlock Grid.Column="0" Grid.Row="2" Classes="FileInfo" Opacity="0.6" Text="Modified " />
+                                <TextBlock x:Name="PreviewFileDate" Grid.Column="1" Grid.Row="2" Classes="FileInfo" TextWrapping="Wrap" />
+                            </Grid>
+                            <!--  Content area fills remaining height  -->
+                            <Grid>
+                                <!--  Actual image — fills entire content area for image files  -->
+                                <Image x:Name="PreviewImage"
+                                       IsVisible="False"
+                                       Stretch="Uniform"
+                                       VerticalAlignment="Stretch"
+                                       HorizontalAlignment="Center" />
+                                <!--  Type icon — centered for non-image files  -->
+                                <Image x:Name="PreviewPaneIcon"
+                                       Width="64"
+                                       Height="64"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                                <!--  Text preview — scrollable, fills content area for text files  -->
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                              IsVisible="{Binding #PreviewText.IsVisible}">
+                                    <TextBlock x:Name="PreviewText"
+                                               Classes="FileInfo"
+                                               FontSize="11"
+                                               IsVisible="False"
+                                               TextWrapping="Wrap" />
+                                </ScrollViewer>
+                                <!--  Video player — fills content area for video files  -->
+                                <vlc:VideoView x:Name="VideoPreview" IsVisible="False" />
+                                <!--  Video control bar overlaid at the bottom  -->
+                                <Border x:Name="VideoControls"
+                                        IsVisible="False"
+                                        VerticalAlignment="Bottom"
+                                        Background="#AA000000"
+                                        Padding="8 5">
+                                    <DockPanel LastChildFill="True">
+                                        <Button x:Name="VideoPlayPauseButton"
+                                                DockPanel.Dock="Left"
+                                                Padding="6 2"
+                                                Margin="0 0 6 0"
+                                                Background="Transparent"
+                                                Foreground="White"
+                                                Click="VideoPlayPauseClicked">▶</Button>
+                                        <TextBlock x:Name="VideoTimeDisplay"
+                                                   DockPanel.Dock="Right"
+                                                   Foreground="White"
+                                                   FontSize="10"
+                                                   VerticalAlignment="Center"
+                                                   Margin="6 0 0 0"
+                                                   Text="0:00 / 0:00" />
+                                        <Slider x:Name="VideoSeekBar"
+                                                Minimum="0"
+                                                Maximum="1"
+                                                Value="0"
+                                                VerticalAlignment="Center"
+                                                PointerPressed="VideoSeekBarPressed"
+                                                PointerReleased="VideoSeekBarReleased" />
+                                    </DockPanel>
+                                </Border>
+                            </Grid>
+                        </DockPanel>
+                    </DockPanel>
+                </Border>
             </Grid>
 
-            <Border Grid.Row="1" BorderBrush="{DynamicResource SecondaryColor}" BorderThickness="0 1 0 0">
+            <!--  Details pane (Row 1, hidden by default)  -->
+            <Border x:Name="DetailsPane"
+                    Grid.Row="1"
+                    Height="80"
+                    IsVisible="False"
+                    BorderBrush="{DynamicResource SecondaryColor}"
+                    BorderThickness="0 1 0 1"
+                    Padding="12 0">
+                <DockPanel LastChildFill="False" VerticalAlignment="Center">
+                    <Image x:Name="DetailsPaneIcon"
+                           DockPanel.Dock="Left"
+                           Width="48"
+                           Height="48"
+                           Margin="0 0 12 0" />
+                    <StackPanel DockPanel.Dock="Left" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock x:Name="DetailsPaneName"
+                                   Classes="FileInfo"
+                                   FontSize="13"
+                                   FontWeight="SemiBold" />
+                        <TextBlock x:Name="DetailsPaneType" Classes="FileInfo" Opacity="0.7" />
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Right"
+                                Margin="0 0 24 0"
+                                Spacing="2"
+                                VerticalAlignment="Center">
+                        <TextBlock x:Name="DetailsPaneSize" Classes="FileInfo" HorizontalAlignment="Right" />
+                        <TextBlock x:Name="DetailsPaneDate" Classes="FileInfo" HorizontalAlignment="Right" Opacity="0.7" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Row="2" BorderBrush="{DynamicResource SecondaryColor}" BorderThickness="0 1 0 0">
                 <DockPanel LastChildFill="False">
                     <TextBlock Classes="SelectInfo" Text="{Binding SelectionInfo}" />
 

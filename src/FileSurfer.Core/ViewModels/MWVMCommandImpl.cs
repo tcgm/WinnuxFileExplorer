@@ -218,6 +218,30 @@ public sealed partial class MainWindowViewModel
         FileSurferSettings.RibbonMode = IsRibbonTabbed ? RibbonMode.Tabbed : RibbonMode.Grouped;
     }
 
+    private void ToggleHiddenItems()
+    {
+        FileSurferSettings.ShowHiddenFiles = !FileSurferSettings.ShowHiddenFiles;
+        ShowHiddenFiles = FileSurferSettings.ShowHiddenFiles;
+        HardReload();
+    }
+
+    private void ToggleExtensions()
+    {
+        FileSurferSettings.ShowExtensions = !FileSurferSettings.ShowExtensions;
+        ShowExtensions = FileSurferSettings.ShowExtensions;
+        HardReload();
+    }
+
+    private void ToggleItemCheckboxes()
+    {
+        FileSurferSettings.ShowItemCheckboxes = !FileSurferSettings.ShowItemCheckboxes;
+        ShowItemCheckboxes = FileSurferSettings.ShowItemCheckboxes;
+    }
+
+    private void SizeAllColumnsToFit() { }
+
+    private void HideSelectedItems() => SelectNone();
+
     private async Task MoveToAsync()
     {
         if (SelectedFiles.Count == 0 || !CurrentLocation.FileSystem.IsLocal())

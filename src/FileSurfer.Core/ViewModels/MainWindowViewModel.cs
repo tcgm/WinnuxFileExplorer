@@ -613,6 +613,32 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<Unit, Unit> MoveToCommand { get; }
     public ReactiveCommand<Unit, Unit> CopyToCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleRibbonModeCommand { get; }
+    public ReactiveCommand<Unit, Unit> ToggleHiddenItemsCommand { get; }
+    public ReactiveCommand<Unit, Unit> ToggleExtensionsCommand { get; }
+    public ReactiveCommand<Unit, Unit> ToggleItemCheckboxesCommand { get; }
+    public ReactiveCommand<Unit, Unit> SizeAllColumnsToFitCommand { get; }
+    public ReactiveCommand<Unit, Unit> HideSelectedItemsCommand { get; }
+
+    public bool ShowHiddenFiles
+    {
+        get => _showHiddenFiles;
+        private set => this.RaiseAndSetIfChanged(ref _showHiddenFiles, value);
+    }
+    private bool _showHiddenFiles;
+
+    public bool ShowExtensions
+    {
+        get => _showExtensions;
+        private set => this.RaiseAndSetIfChanged(ref _showExtensions, value);
+    }
+    private bool _showExtensions;
+
+    public bool ShowItemCheckboxes
+    {
+        get => _showItemCheckboxes;
+        private set => this.RaiseAndSetIfChanged(ref _showItemCheckboxes, value);
+    }
+    private bool _showItemCheckboxes;
 
     /// <summary>
     /// Gets whether backward navigation is currently possible.
@@ -714,6 +740,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         CopyToCommand = ReactiveCommand.CreateFromTask(CopyToAsync, localSelection);
         ToggleRibbonModeCommand = ReactiveCommand.Create(ToggleRibbonMode);
         _isRibbonTabbed = FileSurferSettings.RibbonMode == RibbonMode.Tabbed;
+        ToggleHiddenItemsCommand = ReactiveCommand.Create(ToggleHiddenItems);
+        ToggleExtensionsCommand = ReactiveCommand.Create(ToggleExtensions);
+        ToggleItemCheckboxesCommand = ReactiveCommand.Create(ToggleItemCheckboxes);
+        SizeAllColumnsToFitCommand = ReactiveCommand.Create(SizeAllColumnsToFit);
+        HideSelectedItemsCommand = ReactiveCommand.Create(HideSelectedItems, localSelection);
         ReloadCommand = ReactiveCommand.Create(HardReload, notSearching);
         OpenTerminalCommand = ReactiveCommand.Create(OpenTerminal, localNotSearching);
         OpenElevatedTerminalCommand = ReactiveCommand.Create(OpenElevatedTerminal, localNotSearching);
@@ -840,6 +871,9 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         }
 
         IsRibbonTabbed = FileSurferSettings.RibbonMode == RibbonMode.Tabbed;
+        ShowHiddenFiles = FileSurferSettings.ShowHiddenFiles;
+        ShowExtensions = FileSurferSettings.ShowExtensions;
+        ShowItemCheckboxes = FileSurferSettings.ShowItemCheckboxes;
         _setDarkMode(FileSurferSettings.UseDarkMode);
         if (reload)
             HardReload();

@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
+using AnimatedImage.Avalonia;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -13,6 +15,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileSurfer.Core.ViewModels;
 using FileSurfer.Core.Views.Helpers;
+using LibVLCSharp.Shared;
 
 namespace FileSurfer.Core.Views;
 
@@ -75,9 +78,20 @@ public partial class MainWindow : Window
     private void ViewModelLoaded(object? sender, EventArgs e)
     {
         if (DataContext is MainWindowViewModel viewModel && _viewModel is null)
+        {
             _viewModel = viewModel;
+            if (_viewModel.ShowItemCheckboxes)
+                FileDisplay.SelectionMode = SelectionMode.Multiple | SelectionMode.Toggle;
+            _viewModel.SelectedFiles.CollectionChanged += OnSelectedFilesChanged;
+        }
 
         ClearFocus();
+    }
+
+    private void OnSelectedFilesChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        UpdatePreviewContent();
+        UpdateDetailsContent();
     }
 
     /// <summary>
@@ -113,6 +127,12 @@ public partial class MainWindow : Window
                 _backupDeleteKeyBinding.Gesture = _viewModel.IsLocal
                     ? new KeyGesture(Key.None)
                     : new KeyGesture(Key.Delete);
+                break;
+
+            case nameof(MainWindowViewModel.ShowItemCheckboxes):
+                FileDisplay.SelectionMode = _viewModel.ShowItemCheckboxes
+                    ? SelectionMode.Multiple | SelectionMode.Toggle
+                    : SelectionMode.Multiple;
                 break;
 
             case nameof(MainWindowViewModel.BreadcrumbSegments):
@@ -190,25 +210,26 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Opens the item that was double tapped or goes to the parent directory of the current directory.
+    /// Opens the item that was double tapped. Double-tapping empty space does nothing.
     /// </summary>
     private void FilesDoubleTapped(object sender, TappedEventArgs e)
     {
-        if (sender is ListBox listBox)
-        {
-            Visual? hitElement = (Visual?)listBox.InputHitTest(e.GetPosition(listBox));
-            while (hitElement is not null)
-            {
-                if (hitElement is CheckBox)
-                    return;
+        if (sender is not ListBox listBox)
+            return;
 
-                hitElement = hitElement.GetVisualParent();
+        Visual? hit = (Visual?)listBox.InputHitTest(e.GetPosition(listBox));
+        while (hit is not null)
+        {
+            if (hit is CheckBox)
+                return;
+
+            if (hit is ListBoxItem { DataContext: FileSystemEntryViewModel entry })
+            {
+                _viewModel?.OpenEntryCommand.Execute(entry).Subscribe();
+                return;
             }
 
-            if (listBox.SelectedItem is FileSystemEntryViewModel entry)
-                _viewModel?.OpenEntryCommand.Execute(entry).Subscribe();
-            else
-                _viewModel?.GoUpCommand.Execute().Subscribe();
+            hit = hit.GetVisualParent();
         }
     }
 
@@ -623,6 +644,345 @@ public partial class MainWindow : Window
         catch { }
     }
 
+    private void SelectAllCheckboxClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox { IsChecked: true })
+            FileDisplay.SelectAll();
+        else
+            FileDisplay.SelectedItems?.Clear();
+    }
+
+    private bool _navPaneVisible = true;
+    private bool _previewPaneVisible;
+    private bool _detailsPaneVisible;
+
+    private void ToggleNavigationPane(object? sender, RoutedEventArgs e)
+    {
+        _navPaneVisible = !_navPaneVisible;
+        MainContentGrid.ColumnDefinitions[0].Width = _navPaneVisible ? new GridLength(200) : new GridLength(0);
+        MainContentGrid.ColumnDefinitions[1].Width = _navPaneVisible ? new GridLength(9) : new GridLength(0);
+    }
+
+    private void TogglePreviewPane(object? sender, RoutedEventArgs e)
+    {
+        _previewPaneVisible = !_previewPaneVisible;
+        MainContentGrid.ColumnDefinitions[3].Width = _previewPaneVisible ? new GridLength(9) : new GridLength(0);
+        MainContentGrid.ColumnDefinitions[4].Width = _previewPaneVisible ? new GridLength(250) : new GridLength(0);
+        if (_previewPaneVisible)
+            UpdatePreviewContent();
+        else
+            StopVideo();
+    }
+
+    private void ToggleDetailsPane(object? sender, RoutedEventArgs e)
+    {
+        _detailsPaneVisible = !_detailsPaneVisible;
+        DetailsPane.IsVisible = _detailsPaneVisible;
+        if (_detailsPaneVisible)
+            UpdateDetailsContent();
+    }
+
+    private static readonly HashSet<string> GifExtensions = new(StringComparer.OrdinalIgnoreCase)
+    { ".gif" };
+
+    private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tiff", ".tif", ".ico",
+    };
+
+    private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp4", ".mov", ".avi", ".mkv", ".wmv", ".webm",
+        ".flv", ".m4v", ".ts", ".3gp", ".mpg", ".mpeg",
+    };
+
+    private LibVLC? _libVlc;
+    private MediaPlayer? _mediaPlayer;
+
+    private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".txt", ".md", ".log", ".cs", ".py", ".js", ".ts", ".json", ".xml", ".html",
+        ".css", ".yaml", ".yml", ".ini", ".toml", ".csv", ".bat", ".sh", ".ps1",
+        ".cfg", ".config", ".gitignore", ".env", ".tsx", ".jsx", ".rs", ".go",
+        ".java", ".cpp", ".c", ".h", ".hpp", ".sql", ".rb", ".php", ".swift",
+    };
+
+    private static readonly HashSet<string> ReservedNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CON", "PRN", "AUX", "NUL",
+        "COM0", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT0", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    };
+
+    private static bool IsSafeLocalFile(string path, long maxBytes)
+    {
+        if (string.IsNullOrEmpty(path)) return false;
+        if (path.StartsWith(@"\\", StringComparison.Ordinal)) return false;
+        if (!System.IO.Path.IsPathRooted(path)) return false;
+        // Reject alternate data stream notation (colon after drive-letter colon at index 1)
+        if (path.IndexOf(':', 2) >= 0) return false;
+        try
+        {
+            string full = System.IO.Path.GetFullPath(path);
+            if (ReservedNames.Contains(System.IO.Path.GetFileNameWithoutExtension(full)))
+                return false;
+            var info = new System.IO.FileInfo(full);
+            if (!info.Exists) return false;
+            // Reject symlinks/junctions: the resolved target could be a network path
+            if ((info.Attributes & System.IO.FileAttributes.ReparsePoint) != 0) return false;
+            return info.Length <= maxBytes;
+        }
+        catch { return false; }
+    }
+
+    // Verifies file bytes match the declared image format before passing to the decoder
+    private static bool HasExpectedImageHeader(string path, string ext)
+    {
+        try
+        {
+            Span<byte> buf = stackalloc byte[12];
+            using var fs = new System.IO.FileStream(
+                path, System.IO.FileMode.Open, System.IO.FileAccess.Read,
+                System.IO.FileShare.Read, 12, System.IO.FileOptions.SequentialScan);
+            int n = fs.Read(buf);
+            return ext switch
+            {
+                ".jpg" or ".jpeg" => n >= 2 && buf[0] == 0xFF && buf[1] == 0xD8,
+                ".png"  => n >= 4 && buf[0] == 0x89 && buf[1] == 0x50 && buf[2] == 0x4E && buf[3] == 0x47,
+                ".gif"  => n >= 3 && buf[0] == 0x47 && buf[1] == 0x49 && buf[2] == 0x46,
+                ".bmp"  => n >= 2 && buf[0] == 0x42 && buf[1] == 0x4D,
+                ".webp" => n >= 12 && buf[8] == 0x57 && buf[9] == 0x45 && buf[10] == 0x42 && buf[11] == 0x50,
+                ".tiff" or ".tif" => n >= 4
+                    && ((buf[0] == 0x49 && buf[1] == 0x49 && buf[2] == 0x2A && buf[3] == 0x00)
+                     || (buf[0] == 0x4D && buf[1] == 0x4D && buf[2] == 0x00 && buf[3] == 0x2A)),
+                ".ico"  => n >= 4 && buf[0] == 0x00 && buf[1] == 0x00 && buf[2] == 0x01 && buf[3] == 0x00,
+                _ => true,
+            };
+        }
+        catch { return false; }
+    }
+
+    private async Task EnsureMediaPlayerAsync()
+    {
+        if (_libVlc != null) return;
+        // LibVLC init is heavy — keep it off the UI thread to avoid freezing
+        (LibVLC libVlc, MediaPlayer player) = await Task.Run(() =>
+        {
+            var lv = new LibVLC();
+            return (lv, new MediaPlayer(lv));
+        });
+        _libVlc = libVlc;
+        _mediaPlayer = player;
+        _mediaPlayer.PositionChanged += OnVideoPositionChanged;
+        _mediaPlayer.EndReached += OnVideoEndReached;
+        VideoPreview.MediaPlayer = _mediaPlayer;
+    }
+
+    private void StopVideo()
+    {
+        _mediaPlayer?.Stop();
+        VideoPreview.IsVisible = false;
+        VideoControls.IsVisible = false;
+        VideoSeekBar.Value = 0;
+        VideoTimeDisplay.Text = "0:00 / 0:00";
+        VideoPlayPauseButton.Content = "▶";
+    }
+
+    private void OnVideoPositionChanged(object? sender, MediaPlayerPositionChangedEventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_isSeeking) return;
+            VideoSeekBar.Value = e.Position;
+            long ms = _mediaPlayer?.Time ?? 0;
+            long total = _mediaPlayer?.Length ?? 0;
+            VideoTimeDisplay.Text = $"{FormatTime(ms)} / {FormatTime(total)}";
+        });
+    }
+
+    private void OnVideoEndReached(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(() => VideoPlayPauseButton.Content = "▶");
+    }
+
+    private static string FormatTime(long ms)
+    {
+        if (ms <= 0) return "0:00";
+        var ts = TimeSpan.FromMilliseconds(ms);
+        return ts.Hours > 0 ? ts.ToString(@"h\:mm\:ss") : ts.ToString(@"m\:ss");
+    }
+
+    private bool _isSeeking;
+
+    private void VideoSeekBarPressed(object? sender, PointerPressedEventArgs e) => _isSeeking = true;
+
+    private void VideoSeekBarReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_mediaPlayer != null)
+            _mediaPlayer.Position = (float)VideoSeekBar.Value;
+        _isSeeking = false;
+    }
+
+    private void VideoPlayPauseClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_mediaPlayer is null) return;
+        if (_mediaPlayer.IsPlaying)
+        {
+            _mediaPlayer.Pause();
+            VideoPlayPauseButton.Content = "▶";
+        }
+        else
+        {
+            _mediaPlayer.Play();
+            VideoPlayPauseButton.Content = "⏸";
+        }
+    }
+
+    private string _previewingPath = string.Empty;
+
+    private async void UpdatePreviewContent()
+    {
+        // Always stop first — covers deselect, folder navigation, pane clear
+        StopVideo();
+        ImageBehavior.SetAnimatedSource(PreviewImage, null!);
+
+        if (!_previewPaneVisible || _viewModel is null || _viewModel.SelectedFiles.Count == 0)
+        {
+            PreviewPanePlaceholder.IsVisible = true;
+            PreviewPaneContent.IsVisible = false;
+            return;
+        }
+
+        FileSystemEntryViewModel entry = _viewModel.SelectedFiles[0];
+        string path = entry.PathToEntry;
+        _previewingPath = path;
+
+        PreviewPanePlaceholder.IsVisible = false;
+        PreviewPaneContent.IsVisible = true;
+
+        PreviewPaneIcon.Source = entry.Icon;
+        PreviewPaneIcon.IsVisible = true;
+        PreviewImage.Source = null;
+        PreviewImage.IsVisible = false;
+        PreviewText.Text = null;
+        PreviewText.IsVisible = false;
+
+        PreviewFileName.Text = entry.DisplayName;
+        PreviewFileType.Text = entry.Type;
+        PreviewFileSize.Text = entry.IsDirectory ? string.Empty : entry.Size;
+        PreviewFileDate.Text = entry.LastModTime.ToString("g");
+
+        if (entry.IsDirectory)
+            return;
+
+        string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+
+        if (GifExtensions.Contains(ext))
+        {
+            const long MaxGifBytes = 50 * 1024 * 1024; // 50 MB
+            if (!IsSafeLocalFile(path, MaxGifBytes))
+                return;
+            ImageBehavior.SetAnimatedSource(PreviewImage, new Uri(path));
+            PreviewImage.IsVisible = true;
+            PreviewPaneIcon.IsVisible = false;
+        }
+        else if (VideoExtensions.Contains(ext))
+        {
+            if (!IsSafeLocalFile(path, long.MaxValue))
+                return;
+            await EnsureMediaPlayerAsync();
+            if (_previewingPath != path) return; // selection changed during init
+            using var media = new Media(_libVlc!, new Uri(path));
+            _mediaPlayer!.Play(media);
+            VideoPreview.IsVisible = true;
+            VideoControls.IsVisible = true;
+            VideoPlayPauseButton.Content = "⏸";
+            PreviewPaneIcon.IsVisible = false;
+        }
+        else if (ImageExtensions.Contains(ext))
+        {
+            const long MaxImageBytes = 100 * 1024 * 1024; // 100 MB
+            if (!IsSafeLocalFile(path, MaxImageBytes))
+                return;
+
+            Avalonia.Media.Imaging.Bitmap? bmp = await Task.Run(() =>
+            {
+                try
+                {
+                    if (!HasExpectedImageHeader(path, ext))
+                        return null;
+                    return new Avalonia.Media.Imaging.Bitmap(path);
+                }
+                catch { return null; }
+            });
+
+            if (_previewingPath != path || bmp is null)
+                return;
+
+            PreviewImage.Source = bmp;
+            PreviewImage.IsVisible = true;
+            PreviewPaneIcon.IsVisible = false;
+        }
+        else if (TextExtensions.Contains(ext))
+        {
+            const long MaxTextBytes = 5 * 1024 * 1024; // 5 MB — guards ReadAllText memory use
+            if (!IsSafeLocalFile(path, MaxTextBytes))
+                return;
+
+            string? text = await Task.Run(() =>
+            {
+                try
+                {
+                    const int MaxChars = 4000;
+                    string t = System.IO.File.ReadAllText(path);
+                    return t.Length > MaxChars ? t[..MaxChars] + "…" : t;
+                }
+                catch { return null; }
+            });
+
+            if (_previewingPath != path || text is null)
+                return;
+
+            PreviewText.Text = text;
+            PreviewText.IsVisible = true;
+        }
+    }
+
+    private void UpdateDetailsContent()
+    {
+        if (!_detailsPaneVisible || _viewModel is null || _viewModel.SelectedFiles.Count == 0)
+            return;
+
+        FileSystemEntryViewModel entry = _viewModel.SelectedFiles[0];
+        DetailsPaneIcon.Source = entry.Icon;
+        DetailsPaneName.Text = entry.DisplayName;
+        DetailsPaneType.Text = entry.Type;
+        DetailsPaneSize.Text = entry.IsDirectory ? string.Empty : entry.Size;
+        DetailsPaneDate.Text = entry.LastModTime.ToString("g");
+    }
+
+    private void SortAscending(object? sender, RoutedEventArgs e)
+    {
+        FileSurferSettings.SortReversed = false;
+        _viewModel?.ReloadCommand.Execute().Subscribe();
+    }
+
+    private void SortDescending(object? sender, RoutedEventArgs e)
+    {
+        FileSurferSettings.SortReversed = true;
+        _viewModel?.ReloadCommand.Execute().Subscribe();
+    }
+
+    private void ExtraLargeIconView(object? sender = null, RoutedEventArgs? e = null) => IconView();
+
+    private void LargeIconView(object? sender = null, RoutedEventArgs? e = null) => IconView();
+
+    private void SmallIconView(object? sender = null, RoutedEventArgs? e = null) => ListView();
+
+    private void TilesView(object? sender = null, RoutedEventArgs? e = null) => IconView();
+
+    private void ContentView(object? sender = null, RoutedEventArgs? e = null) => ListView();
+
     private void CloseWindow(object sender, RoutedEventArgs e) => Close();
 
     private void TerminalButtonPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -791,6 +1151,9 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnClosing(object? sender, WindowClosingEventArgs? e)
     {
+        _mediaPlayer?.Stop();
+        _mediaPlayer?.Dispose();
+        _libVlc?.Dispose();
         _viewModel?.Dispose();
         FileSurferSettings.SaveSettings();
     }

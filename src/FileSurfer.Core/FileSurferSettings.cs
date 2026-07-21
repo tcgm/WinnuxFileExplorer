@@ -141,6 +141,8 @@ public static class FileSurferSettings
             synchronizerPollingInterval = SynchronizerPollingInterval,
             quickAccess = QuickAccess,
             syncHiddenFiles = SyncHiddenFiles,
+            showExtensions = ShowExtensions,
+            showItemCheckboxes = ShowItemCheckboxes,
         };
 
     private static string _previousSettingsJson = string.Empty;
@@ -284,6 +286,16 @@ public static class FileSurferSettings
     public static bool SyncHiddenFiles { get; set; }
 
     /// <summary>
+    /// Specifies whether file name extensions are shown in the file list.
+    /// </summary>
+    public static bool ShowExtensions { get; set; }
+
+    /// <summary>
+    /// Specifies whether item checkboxes are shown in the file list.
+    /// </summary>
+    public static bool ShowItemCheckboxes { get; set; }
+
+    /// <summary>
     /// List of SFTP connections defined by the user.
     /// </summary>
     public static List<SftpConnection> SftpConnections { get; set; }
@@ -399,6 +411,8 @@ public static class FileSurferSettings
 
         QuickAccess = settings.quickAccess ?? new List<string>();
         SyncHiddenFiles = settings.syncHiddenFiles;
+        ShowExtensions = settings.showExtensions;
+        ShowItemCheckboxes = settings.showItemCheckboxes;
 
         OnSettingsChange?.Invoke();
     }

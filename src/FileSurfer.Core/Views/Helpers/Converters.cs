@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using Avalonia.Data.Converters;
 using FileSurfer.Core.ViewModels;
@@ -62,4 +62,16 @@ public sealed class SameObjectConverter : OneWayConverter
 public sealed class IsNotEmptyConverter : OneWayConverter
 {
     protected override object ConvertInternal(object? value, object? parameter) => value is not 0;
+}
+
+/// <summary>
+/// Converts a boolean to a checked or unchecked checkbox icon glyph (FontAwesome via Nerd Font).
+/// </summary>
+public sealed class BoolToCheckboxIconConverter : OneWayConverter
+{
+    private const string Checked = "";   // fa-check-square
+    private const string Unchecked = ""; // fa-square-o
+
+    protected override object ConvertInternal(object? value, object? parameter) =>
+        value is true ? Checked : Unchecked;
 }
