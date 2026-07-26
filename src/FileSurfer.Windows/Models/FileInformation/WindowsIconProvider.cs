@@ -33,6 +33,14 @@ public sealed class WindowsIconProvider : BaseIconProvider
         ".appref-ms",
     ];
 
+    // These extensions produce per-file thumbnails — must bypass the extension cache
+    private static readonly HashSet<string> HaveUniqueThumbnails = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff", ".tif",
+        ".heic", ".heif", ".raw", ".cr2", ".nef", ".arw", ".dng",
+        ".mp4", ".mov", ".avi", ".mkv", ".wmv", ".pdf",
+    };
+
     private readonly ConcurrentDictionary<string, Bitmap> _icons = new();
     private readonly IconWorker _iconWorker = new();
     private readonly object _genericIconLock = new();
@@ -60,7 +68,7 @@ public sealed class WindowsIconProvider : BaseIconProvider
         if (string.IsNullOrWhiteSpace(extension))
             return await GetGenericFileIcon(filePath);
 
-        if (HaveUniqueIcons.Contains(extension))
+        if (HaveUniqueIcons.Contains(extension) || HaveUniqueThumbnails.Contains(extension))
             return await CreateIconTask(filePath) ?? await GetGenericFileIcon(filePath);
 
         if (_icons.TryGetValue(extension, out Bitmap? cachedIcon))
