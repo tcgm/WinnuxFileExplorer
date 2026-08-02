@@ -159,6 +159,90 @@
             </StackPanel>
         </DataTemplate>
 
+        <DataTemplate x:Key="LargeIconViewTemplate" x:DataType="{x:Type vm:FileSystemEntryViewModel}">
+            <StackPanel Width="110" Spacing="10">
+                <Grid>
+                    <Image Width="90"
+                           Height="90"
+                           Margin="5 5 5 2"
+                           Opacity="{Binding Opacity}"
+                           Source="{Binding Icon}" />
+                    <CheckBox Margin="0 0 5 -5"
+                              HorizontalAlignment="Right"
+                              VerticalAlignment="Bottom"
+                              Classes="StagedCheckbox"
+                              Click="StagedToggle"
+                              IsChecked="{Binding Staged}"
+                              IsVisible="{Binding VersionControlled}" />
+                    <CheckBox HorizontalAlignment="Left"
+                              VerticalAlignment="Top"
+                              Margin="2 2 0 0"
+                              Classes="ItemCheckbox"
+                              IsChecked="{Binding $parent[ListBoxItem].IsSelected}"
+                              IsHitTestVisible="False"
+                              IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ShowItemCheckboxes}" />
+                </Grid>
+
+                <TextBlock Classes="IconViewInfo" Text="{Binding DisplayName}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ExtraLargeIconViewTemplate" x:DataType="{x:Type vm:FileSystemEntryViewModel}">
+            <StackPanel Width="150" Spacing="10">
+                <Grid>
+                    <Image Width="128"
+                           Height="128"
+                           Margin="5 5 5 2"
+                           Opacity="{Binding Opacity}"
+                           Source="{Binding Icon}" />
+                    <CheckBox Margin="0 0 5 -5"
+                              HorizontalAlignment="Right"
+                              VerticalAlignment="Bottom"
+                              Classes="StagedCheckbox"
+                              Click="StagedToggle"
+                              IsChecked="{Binding Staged}"
+                              IsVisible="{Binding VersionControlled}" />
+                    <CheckBox HorizontalAlignment="Left"
+                              VerticalAlignment="Top"
+                              Margin="2 2 0 0"
+                              Classes="ItemCheckbox"
+                              IsChecked="{Binding $parent[ListBoxItem].IsSelected}"
+                              IsHitTestVisible="False"
+                              IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ShowItemCheckboxes}" />
+                </Grid>
+
+                <TextBlock Classes="IconViewInfo" Text="{Binding DisplayName}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="HugeIconViewTemplate" x:DataType="{x:Type vm:FileSystemEntryViewModel}">
+            <StackPanel Width="220" Spacing="10">
+                <Grid>
+                    <Image Width="200"
+                           Height="200"
+                           Margin="5 5 5 2"
+                           Opacity="{Binding Opacity}"
+                           Source="{Binding Icon}" />
+                    <CheckBox Margin="0 0 5 -5"
+                              HorizontalAlignment="Right"
+                              VerticalAlignment="Bottom"
+                              Classes="StagedCheckbox"
+                              Click="StagedToggle"
+                              IsChecked="{Binding Staged}"
+                              IsVisible="{Binding VersionControlled}" />
+                    <CheckBox HorizontalAlignment="Left"
+                              VerticalAlignment="Top"
+                              Margin="2 2 0 0"
+                              Classes="ItemCheckbox"
+                              IsChecked="{Binding $parent[ListBoxItem].IsSelected}"
+                              IsHitTestVisible="False"
+                              IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ShowItemCheckboxes}" />
+                </Grid>
+
+                <TextBlock Classes="IconViewInfo" Text="{Binding DisplayName}" />
+            </StackPanel>
+        </DataTemplate>
+
         <ItemsPanelTemplate x:Key="ListViewPanel">
             <VirtualizingStackPanel Orientation="Vertical" />
         </ItemsPanelTemplate>
@@ -166,6 +250,31 @@
         <!--  ReSharper disable Xaml.RedundantResource - used in code behind  -->
         <ItemsPanelTemplate x:Key="IconViewPanel">
             <WrapPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+
+        <DataTemplate x:Key="CompactListViewTemplate" x:DataType="{x:Type vm:FileSystemEntryViewModel}">
+            <Grid Height="22" Width="190">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="22" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Image Grid.Column="0"
+                       Width="16"
+                       Height="16"
+                       Margin="3 0 3 0"
+                       Opacity="{Binding Opacity}"
+                       Source="{Binding Icon}" />
+                <TextBlock Grid.Column="1"
+                           Classes="FileInfo"
+                           FontSize="12"
+                           VerticalAlignment="Center"
+                           Text="{Binding DisplayName}"
+                           TextTrimming="CharacterEllipsis" />
+            </Grid>
+        </DataTemplate>
+
+        <ItemsPanelTemplate x:Key="CompactListViewPanel">
+            <WrapPanel Orientation="Vertical" />
         </ItemsPanelTemplate>
         <!--  ReSharper restore Xaml.RedundantResource  -->
 
@@ -743,10 +852,10 @@
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Layout" />
-                                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" RowDefinitions="20,20,20,20">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
-                                            Grid.RowSpan="3"
+                                            Grid.RowSpan="4"
                                             Classes="RibbonButton StateButton"
                                             Click="ListView"
                                             IsEnabled="{Binding !Searching}"
@@ -759,7 +868,7 @@
                                     </Button>
                                     <Button Grid.Column="1"
                                             Grid.Row="0"
-                                            Grid.RowSpan="3"
+                                            Grid.RowSpan="4"
                                             Classes="RibbonButton StateButton"
                                             Click="IconView"
                                             IsEnabled="{Binding !Searching}"
@@ -773,29 +882,41 @@
                                     <Button Grid.Column="2"
                                             Grid.Row="0"
                                             Classes="RibbonSmallButton StateButton"
+                                            Click="HugeIconView"
+                                            IsEnabled="{Binding !Searching}"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Huge icons">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0EE;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Huge icons" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="2"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
                                             Click="ExtraLargeIconView"
                                             IsEnabled="{Binding !Searching}"
                                             VerticalAlignment="Stretch"
                                             ToolTip.Tip="Extra large icons">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0EE;" />
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF248;" />
                                             <TextBlock Classes="RibbonSmallButtonLabel" Text="Extra large icons" />
                                         </StackPanel>
                                     </Button>
                                     <Button Grid.Column="2"
-                                            Grid.Row="1"
+                                            Grid.Row="2"
                                             Classes="RibbonSmallButton StateButton"
                                             Click="LargeIconView"
                                             IsEnabled="{Binding !Searching}"
                                             VerticalAlignment="Stretch"
                                             ToolTip.Tip="Large icons">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF248;" />
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF03A;" />
                                             <TextBlock Classes="RibbonSmallButtonLabel" Text="Large icons" />
                                         </StackPanel>
                                     </Button>
                                     <Button Grid.Column="2"
-                                            Grid.Row="2"
+                                            Grid.Row="3"
                                             Classes="RibbonSmallButton StateButton"
                                             Click="SmallIconView"
                                             IsEnabled="{Binding !Searching}"
@@ -812,6 +933,18 @@
                                             Click="ListView"
                                             IsEnabled="{Binding !Searching}"
                                             VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Details view">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0571;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Details" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="3"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="CompactListView"
+                                            IsEnabled="{Binding !Searching}"
+                                            VerticalAlignment="Stretch"
                                             ToolTip.Tip="List view">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF00B;" />
@@ -819,7 +952,7 @@
                                         </StackPanel>
                                     </Button>
                                     <Button Grid.Column="3"
-                                            Grid.Row="1"
+                                            Grid.Row="2"
                                             Classes="RibbonSmallButton StateButton"
                                             Click="TilesView"
                                             IsEnabled="{Binding !Searching}"
@@ -831,7 +964,7 @@
                                         </StackPanel>
                                     </Button>
                                     <Button Grid.Column="3"
-                                            Grid.Row="2"
+                                            Grid.Row="3"
                                             Classes="RibbonSmallButton StateButton"
                                             Click="ContentView"
                                             IsEnabled="{Binding !Searching}"
@@ -1714,12 +1847,18 @@
                             Content="&#xF0573;"
                             IsEnabled="{Binding !Searching}"
                             ToolTip.Tip="Icon view" />
+                    <Button Margin="0 0 5 0"
+                            Classes="ViewFormatButton"
+                            Click="CompactListView"
+                            Content="&#xF00B;"
+                            IsEnabled="{Binding !Searching}"
+                            ToolTip.Tip="List view" />
                     <Button Margin="0 0 3 0"
                             Classes="ViewFormatButton"
                             Click="ListView"
                             Content="&#xF0571;"
                             IsEnabled="{Binding !Searching}"
-                            ToolTip.Tip="List view" />
+                            ToolTip.Tip="Details view" />
                 </DockPanel>
             </Border>
         </Grid>

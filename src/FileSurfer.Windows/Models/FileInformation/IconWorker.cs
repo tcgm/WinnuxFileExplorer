@@ -82,16 +82,16 @@ internal sealed class IconWorker : IDisposable
             ".pdf",
         };
 
-    private const int ThumbnailSize = 96;
-
     private sealed class IconRequest
     {
         public string Path { get; }
+        public int Size { get; }
         public TaskCompletionSource<Bitmap?> Completion { get; }
 
-        public IconRequest(string path)
+        public IconRequest(string path, int size)
         {
             Path = path;
+            Size = size;
             Completion = new TaskCompletionSource<Bitmap?>(
                 TaskCreationOptions.RunContinuationsAsynchronously
             );
@@ -114,14 +114,14 @@ internal sealed class IconWorker : IDisposable
     }
 
     /// <summary>
-    /// Queues a file path for icon or thumbnail extraction.
+    /// Queues a file path for icon or thumbnail extraction at the specified pixel size.
     /// </summary>
-    public Task<Bitmap?> Enqueue(string path)
+    public Task<Bitmap?> Enqueue(string path, int size)
     {
         if (_disposing || _queue.IsAddingCompleted)
             return Task.FromResult<Bitmap?>(null);
 
-        IconRequest request = new(path);
+        IconRequest request = new(path, size);
         try
         {
             _queue.Add(request);
@@ -138,7 +138,7 @@ internal sealed class IconWorker : IDisposable
         foreach (IconRequest request in _queue.GetConsumingEnumerable())
             try
             {
-                Bitmap? icon = ExtractIcon(request.Path);
+                Bitmap? icon = ExtractIcon(request.Path, request.Size);
                 request.Completion.SetResult(icon);
             }
             catch (Exception ex)
@@ -171,19 +171,19 @@ internal sealed class IconWorker : IDisposable
         catch { return false; }
     }
 
-    private static Bitmap? ExtractIcon(string path)
+    private static Bitmap? ExtractIcon(string path, int size)
     {
         if (!IsLocalFile(path))
             return null;
 
         string ext = Path.GetExtension(path);
         if (ThumbnailExtensions.Contains(ext))
-            return ExtractThumbnail(path) ?? ExtractAssociatedIcon(path);
+            return ExtractThumbnail(path, size) ?? ExtractAssociatedIcon(path);
 
         return ExtractAssociatedIcon(path);
     }
 
-    private static Bitmap? ExtractThumbnail(string path)
+    private static Bitmap? ExtractThumbnail(string path, int size)
     {
         try
         {
@@ -192,8 +192,8 @@ internal sealed class IconWorker : IDisposable
             if (hr != 0 || raw is not IShellItemImageFactory factory)
                 return null;
 
-            SIZE size = new(ThumbnailSize, ThumbnailSize);
-            hr = factory.GetImage(size, SIIGBF.ResizeToFit, out IntPtr hBitmap);
+            SIZE shellSize = new(size, size);
+            hr = factory.GetImage(shellSize, SIIGBF.ResizeToFit, out IntPtr hBitmap);
             if (hr != 0 || hBitmap == IntPtr.Zero)
                 return null;
 

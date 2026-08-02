@@ -6,6 +6,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
+using FileSurfer.Core;
 using FileSurfer.Core.Models;
 using FileSurfer.Core.Models.FileInformation;
 using FileSurfer.Core.Services.Shell;
@@ -20,7 +21,6 @@ namespace FileSurfer.Linux.Models.FileInformation;
 public sealed class LinuxIconProvider : BaseIconProvider
 {
     private const string GenericMimeType = "unknown";
-    private const int SvgSize = 128;
     private static readonly Task<IContentInspector> MimeInspectorTask = Task.Run(() =>
         new ContentInspectorBuilder
         {
@@ -34,7 +34,7 @@ public sealed class LinuxIconProvider : BaseIconProvider
     private readonly IShellHandler _shellHandler;
     private readonly IReadOnlyList<string> _searchPaths;
     private readonly ConcurrentDictionary<string, string> _extToMime;
-    private readonly ConcurrentDictionary<string, Lazy<Task<Bitmap>>> _mimeToIcon = new();
+    private readonly ConcurrentDictionary<(string mime, int size), Lazy<Task<Bitmap>>> _mimeToIcon = new();
     private readonly Bitmap _themedGenericFileIcon;
 
     /// <summary>
@@ -50,7 +50,7 @@ public sealed class LinuxIconProvider : BaseIconProvider
         _searchPaths = searchPaths;
         _extToMime = new ConcurrentDictionary<string, string>(extToMime);
         _themedGenericFileIcon =
-            ExtractIcon(GenericMimeType) ?? base.GetFileIconAsync(string.Empty).Result;
+            ExtractIcon(GenericMimeType, FileSurferSettings.ThumbnailSize) ?? base.GetFileIconAsync(string.Empty).Result;
     }
 
     private static string NormalizeMime(string mime) =>
@@ -59,11 +59,12 @@ public sealed class LinuxIconProvider : BaseIconProvider
     public override async Task<Bitmap> GetFileIconAsync(string filePath)
     {
         string mimeType = await GetMimeTypeAsync(filePath);
+        int size = FileSurferSettings.ThumbnailSize;
 
         Lazy<Task<Bitmap>> lazy = _mimeToIcon.GetOrAdd(
-            mimeType,
-            m => new Lazy<Task<Bitmap>>(
-                () => Task.Run(() => ExtractIcon(m) ?? _themedGenericFileIcon),
+            (mimeType, size),
+            key => new Lazy<Task<Bitmap>>(
+                () => Task.Run(() => ExtractIcon(key.mime, key.size) ?? _themedGenericFileIcon),
                 LazyThreadSafetyMode.ExecutionAndPublication
             )
         );
@@ -116,13 +117,13 @@ public sealed class LinuxIconProvider : BaseIconProvider
         return NormalizeMime(result.Value);
     }
 
-    private Bitmap? ExtractIcon(string mimeType)
+    private Bitmap? ExtractIcon(string mimeType, int size)
     {
         foreach (string path in _searchPaths)
         {
             string svgPath = Path.Combine(path, mimeType + ".svg");
             if (File.Exists(svgPath))
-                return SvgHelper.RenderSvg(svgPath, SvgSize);
+                return SvgHelper.RenderSvg(svgPath, size);
 
             string pngPath = Path.Combine(path, mimeType + ".png");
             if (File.Exists(pngPath))

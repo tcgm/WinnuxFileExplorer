@@ -33,10 +33,15 @@ public partial class MainWindow : Window
     private readonly KeyBinding? _backupDeleteKeyBinding;
 
     private readonly DataTemplate _iconViewTemplate;
+    private readonly DataTemplate _largeIconViewTemplate;
+    private readonly DataTemplate _extraLargeIconViewTemplate;
+    private readonly DataTemplate _hugeIconViewTemplate;
     private readonly DataTemplate _listViewTemplate;
+    private readonly DataTemplate _compactListViewTemplate;
     private readonly DataTemplate _searchViewTemplate;
     private readonly ItemsPanelTemplate _listViewPanel;
     private readonly ItemsPanelTemplate _iconViewPanel;
+    private readonly ItemsPanelTemplate _compactListViewPanel;
 
     private DataTemplate _previousTemplate;
     private ItemsPanelTemplate _previousPanel;
@@ -51,17 +56,27 @@ public partial class MainWindow : Window
         if (
             Resources["ListViewTemplate"] is not DataTemplate listViewTemplate
             || Resources["IconViewTemplate"] is not DataTemplate iconViewTemplate
+            || Resources["LargeIconViewTemplate"] is not DataTemplate largeIconViewTemplate
+            || Resources["ExtraLargeIconViewTemplate"] is not DataTemplate extraLargeIconViewTemplate
+            || Resources["HugeIconViewTemplate"] is not DataTemplate hugeIconViewTemplate
+            || Resources["CompactListViewTemplate"] is not DataTemplate compactListViewTemplate
             || Resources["SearchViewTemplate"] is not DataTemplate searchViewTemplate
             || Resources["ListViewPanel"] is not ItemsPanelTemplate listViewPanel
             || Resources["IconViewPanel"] is not ItemsPanelTemplate iconViewPanel
+            || Resources["CompactListViewPanel"] is not ItemsPanelTemplate compactListViewPanel
         )
             throw new UnreachableException();
 
         _listViewTemplate = listViewTemplate;
         _iconViewTemplate = iconViewTemplate;
+        _largeIconViewTemplate = largeIconViewTemplate;
+        _extraLargeIconViewTemplate = extraLargeIconViewTemplate;
+        _hugeIconViewTemplate = hugeIconViewTemplate;
+        _compactListViewTemplate = compactListViewTemplate;
         _searchViewTemplate = searchViewTemplate;
         _listViewPanel = listViewPanel;
         _iconViewPanel = iconViewPanel;
+        _compactListViewPanel = compactListViewPanel;
 
         _previousPanel = listViewPanel;
         _previousTemplate = listViewTemplate;
@@ -160,8 +175,14 @@ public partial class MainWindow : Window
 
         _keyBindings.AddRange(KeyBindings);
 
-        if (FileSurferSettings.DisplayMode is DisplayMode.IconView)
-            IconView();
+        switch (FileSurferSettings.DisplayMode)
+        {
+            case DisplayMode.IconView: IconView(); break;
+            case DisplayMode.CompactListView: CompactListView(); break;
+            case DisplayMode.LargeIconView: LargeIconView(); break;
+            case DisplayMode.ExtraLargeIconView: ExtraLargeIconView(); break;
+            case DisplayMode.HugeIconView: HugeIconView(); break;
+        }
     }
 
     private static void ConstructToolTip(Button button)
@@ -503,9 +524,20 @@ public partial class MainWindow : Window
     /// </summary>
     private void IconView(object? sender = null, RoutedEventArgs? e = null)
     {
+        FileSurferSettings.ThumbnailSize = 96;
         FileDisplay.ItemsPanel = _previousPanel = _iconViewPanel;
         FileDisplay.ItemTemplate = _previousTemplate = _iconViewTemplate;
         FileSurferSettings.DisplayMode = DisplayMode.IconView;
+    }
+
+    /// <summary>
+    /// Switches file display to compact multi-column list mode and persists the selected mode.
+    /// </summary>
+    private void CompactListView(object? sender = null, RoutedEventArgs? e = null)
+    {
+        FileDisplay.ItemsPanel = _previousPanel = _compactListViewPanel;
+        FileDisplay.ItemTemplate = _previousTemplate = _compactListViewTemplate;
+        FileSurferSettings.DisplayMode = DisplayMode.CompactListView;
     }
 
     /// <summary>
@@ -973,9 +1005,29 @@ public partial class MainWindow : Window
         _viewModel?.ReloadCommand.Execute().Subscribe();
     }
 
-    private void ExtraLargeIconView(object? sender = null, RoutedEventArgs? e = null) => IconView();
+    private void LargeIconView(object? sender = null, RoutedEventArgs? e = null)
+    {
+        FileSurferSettings.ThumbnailSize = 128;
+        FileDisplay.ItemsPanel = _previousPanel = _iconViewPanel;
+        FileDisplay.ItemTemplate = _previousTemplate = _largeIconViewTemplate;
+        FileSurferSettings.DisplayMode = DisplayMode.LargeIconView;
+    }
 
-    private void LargeIconView(object? sender = null, RoutedEventArgs? e = null) => IconView();
+    private void ExtraLargeIconView(object? sender = null, RoutedEventArgs? e = null)
+    {
+        FileSurferSettings.ThumbnailSize = 196;
+        FileDisplay.ItemsPanel = _previousPanel = _iconViewPanel;
+        FileDisplay.ItemTemplate = _previousTemplate = _extraLargeIconViewTemplate;
+        FileSurferSettings.DisplayMode = DisplayMode.ExtraLargeIconView;
+    }
+
+    private void HugeIconView(object? sender = null, RoutedEventArgs? e = null)
+    {
+        FileSurferSettings.ThumbnailSize = 256;
+        FileDisplay.ItemsPanel = _previousPanel = _iconViewPanel;
+        FileDisplay.ItemTemplate = _previousTemplate = _hugeIconViewTemplate;
+        FileSurferSettings.DisplayMode = DisplayMode.HugeIconView;
+    }
 
     private void SmallIconView(object? sender = null, RoutedEventArgs? e = null) => ListView();
 

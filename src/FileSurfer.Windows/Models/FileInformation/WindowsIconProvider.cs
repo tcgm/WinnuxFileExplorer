@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -5,6 +6,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
+using FileSurfer.Core;
 using FileSurfer.Core.Models.FileInformation;
 
 namespace FileSurfer.Windows.Models.FileInformation;
@@ -83,7 +85,7 @@ public sealed class WindowsIconProvider : BaseIconProvider
     }
 
     private ConfiguredTaskAwaitable<Bitmap?> CreateIconTask(string filePath) =>
-        _iconWorker.Enqueue(filePath).ConfigureAwait(false);
+        _iconWorker.Enqueue(filePath, FileSurferSettings.ThumbnailSize).ConfigureAwait(false);
 
     public override void Dispose()
     {

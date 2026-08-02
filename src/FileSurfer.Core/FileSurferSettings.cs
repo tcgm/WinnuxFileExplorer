@@ -25,14 +25,34 @@ public enum RibbonMode
 public enum DisplayMode
 {
     /// <summary>
-    /// Displays <see cref="FileSystemEntryViewModel"/>s as a list.
+    /// Displays <see cref="FileSystemEntryViewModel"/>s in a table with Name, Modified, Type, and Size columns.
     /// </summary>
     ListView,
 
     /// <summary>
-    /// Displays <see cref="FileSystemEntryViewModel"/>s in a grid with larger icons.
+    /// Displays <see cref="FileSystemEntryViewModel"/>s in a grid with medium (60 px) icons.
     /// </summary>
     IconView,
+
+    /// <summary>
+    /// Displays <see cref="FileSystemEntryViewModel"/>s as a compact multi-column list with small icons.
+    /// </summary>
+    CompactListView,
+
+    /// <summary>
+    /// Displays <see cref="FileSystemEntryViewModel"/>s in a grid with large (90 px) icons.
+    /// </summary>
+    LargeIconView,
+
+    /// <summary>
+    /// Displays <see cref="FileSystemEntryViewModel"/>s in a grid with extra-large (128 px) icons.
+    /// </summary>
+    ExtraLargeIconView,
+
+    /// <summary>
+    /// Displays <see cref="FileSystemEntryViewModel"/>s in a grid with huge (200 px) icons.
+    /// </summary>
+    HugeIconView,
 }
 
 /// <summary>
@@ -206,6 +226,12 @@ public static class FileSurferSettings
     /// Defines the view mode for displaying files and folders.
     /// </summary>
     public static DisplayMode DisplayMode { get; set; }
+
+    /// <summary>
+    /// The thumbnail fetch size in pixels for the active icon view.
+    /// Updated automatically when switching icon-size view modes; not persisted.
+    /// </summary>
+    public static int ThumbnailSize { get; set; } = 96;
 
     public static RibbonMode RibbonMode { get; set; }
 
