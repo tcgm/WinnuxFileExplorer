@@ -1,6 +1,7 @@
 using System;
 using FileSurfer.Core.Models.FileInformation;
 using FileSurfer.Core.Services.FileOperations;
+using FileSurfer.Core.Services.PackageInstaller;
 using FileSurfer.Core.Services.Shell;
 using FileSurfer.Core.Services.VersionControl;
 
@@ -108,6 +109,12 @@ public sealed class LocalFileSystem : IFileSystem
     public required IFileProperties FileProperties { get; init; }
 
     public required IGitIntegration GitIntegration { get; init; }
+
+    /// <summary>
+    /// Gets the optional package installer for this file system, or <see langword="null"/> when
+    /// archive installation is not supported on the current platform.
+    /// </summary>
+    public IPackageInstaller? PackageInstaller { get; init; }
 
     public bool IsReady() => true;
 

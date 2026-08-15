@@ -825,6 +825,50 @@ public sealed partial class MainWindowViewModel
         HardReload();
     }
 
+    private async Task InstallPackageAsync()
+    {
+        Location current = CurrentLocation;
+        IFileSystem fs = current.FileSystem;
+        string cd = current.Path;
+
+        if (
+            !fs.IsLocal()
+            || !(await fs.FileInfoProvider.ExistsAsync(cd)).AsDir
+            || _localFs.PackageInstaller is null
+        )
+            return;
+
+        IFileSystemEntry[] selected = SelectedFiles.ConvertToArray(e => e.FileSystemEntry);
+        if (selected.Length == 0)
+            return;
+
+        foreach (IFileSystemEntry entry in selected)
+        {
+            if (_localFs.PackageInstaller.IsInstallable(entry.PathToEntry))
+                continue;
+
+            ShowError($"\"{entry.Name}\" is not an installable archive.");
+            return;
+        }
+
+        foreach (IFileSystemEntry entry in selected)
+        {
+            string archiveName = entry.Name;
+            IResult result = await _dialogService.BackgroundDialogAsync<IResult>(
+                $"Installing \"{archiveName}\"",
+                (r, ct) => _localFs.PackageInstaller.InstallAsync(entry.PathToEntry, r, ct)
+            );
+
+            if (result.IsOk)
+                _dialogService.InfoDialog(
+                    "Installation complete",
+                    $"\"{archiveName}\" was installed successfully.\nStart Menu and Desktop shortcuts have been created."
+                );
+            else
+                ShowIfError(result);
+        }
+    }
+
     private async Task CopyPathAsync(FileSystemEntryViewModel? entry) =>
         ShowIfError(
             await ClipboardManager.CopyPathToFileAsync(

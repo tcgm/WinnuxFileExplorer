@@ -610,6 +610,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     }
     private bool _isRibbonTabbed;
 
+    public ReactiveCommand<Unit, Task> InstallPackageCommand { get; }
+
     public ReactiveCommand<Unit, Unit> MoveToCommand { get; }
     public ReactiveCommand<Unit, Unit> CopyToCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleRibbonModeCommand { get; }
@@ -726,6 +728,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         );
         AddToArchiveCommand = ReactiveCommand.Create(AddToArchiveAsync, localNotSearching);
         ExtractArchiveCommand = ReactiveCommand.Create(ExtractArchiveAsync, localNotSearching);
+        InstallPackageCommand = ReactiveCommand.Create(InstallPackageAsync, localNotSearching);
         GoBackCommand = ReactiveCommand.CreateFromTask<LocationDisplay?>(
             l => l is null ? GoBackAsync() : GoBackToLocationAsync(l),
             canGoBack

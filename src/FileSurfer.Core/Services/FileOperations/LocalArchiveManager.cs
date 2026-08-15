@@ -47,7 +47,12 @@ public class LocalArchiveManager : IArchiveManager
         ),
         new(".gzip", null),
         new(".tar.gz", null),
+        new(".tar.bz2", null),
+        new(".tar.xz", null),
+        new(".tar.zst", null),
         new(".tgz", null),
+        new(".tbz2", null),
+        new(".txz", null),
         new(".tar", null),
         new(".gz", null),
     ];

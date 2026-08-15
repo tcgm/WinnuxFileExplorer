@@ -12,6 +12,7 @@ using FileSurfer.Core.ViewModels;
 using FileSurfer.Core.Views;
 using FileSurfer.Windows.Models.FileInformation;
 using FileSurfer.Windows.Services.FileOperations;
+using FileSurfer.Windows.Services.PackageInstaller;
 using FileSurfer.Windows.Services.Shell;
 using ReactiveUI.Avalonia;
 
@@ -67,6 +68,7 @@ public class WindowsPlatformBootstrap : IPlatformBootstrap
             FileProperties = new WindowsFileProperties(),
             LocalShellHandler = shellHandler,
             GitIntegration = new LocalGitIntegration(shellHandler),
+            PackageInstaller = new WindowsPackageInstaller(),
         };
 
         AvaloniaDialogService dialogService = new(mainWindow);

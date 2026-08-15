@@ -13,6 +13,7 @@ using FileSurfer.Core.ViewModels;
 using FileSurfer.Core.Views;
 using FileSurfer.Linux.Models.FileInformation;
 using FileSurfer.Linux.Services.FileOperations;
+using FileSurfer.Linux.Services.PackageInstaller;
 using FileSurfer.Linux.Services.Shell;
 using ReactiveUI.Avalonia;
 
@@ -89,6 +90,7 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
             FileProperties = new LinuxFileProperties(new LinuxPropertiesVmFactory()),
             LocalShellHandler = LinuxShellHandler,
             GitIntegration = new LocalGitIntegration(LinuxShellHandler),
+            PackageInstaller = new LinuxPackageInstaller(),
         };
 
         IClipboard clipboard = mainWindow.Clipboard ?? throw new InvalidDataException();

@@ -121,6 +121,12 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
     public bool IsArchived { get; } = false;
 
     /// <summary>
+    /// Specifies if the file is a Linux archive package that can be installed via
+    /// <see cref="Services.PackageInstaller.IPackageInstaller"/>.
+    /// </summary>
+    public bool IsInstallable { get; } = false;
+
+    /// <summary>
     /// Specifies if the open as dialog can be invoked on this entry
     /// </summary>
     public bool SupportsOpenAs { get; }
@@ -157,6 +163,8 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
             ? HiddenOpacity
             : 1;
         IsArchived = fileSystem.ArchiveManager.IsArchived(entry.PathToEntry);
+        if (fileSystem is LocalFileSystem localFs)
+            IsInstallable = localFs.PackageInstaller?.IsInstallable(entry.PathToEntry) ?? false;
         SupportsOpenAs = fileSystem.FileProperties.SupportsOpenAs(entry);
 
         _ = LoadIconAsync(entry, fileSystem.IconProvider);
