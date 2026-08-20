@@ -1,0 +1,7 @@
+# Force LF for anything a Linux shell/Docker daemon has to parse, regardless of a
+# contributor's core.autocrlf setting — a CRLF shebang line silently breaks bash/CI.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

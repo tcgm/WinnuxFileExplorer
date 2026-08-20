@@ -1,0 +1,43 @@
+app-id: io.github.janecea.FileSurfer
+runtime: org.freedesktop.Platform
+runtime-version: '23.08'
+sdk: org.freedesktop.Sdk
+command: filesurfer
+finish-args:
+  # A file manager needs to see the whole filesystem, not just its own sandbox.
+  - --filesystem=host
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --talk-name=org.freedesktop.FileManager1
+modules:
+  - name: filesurfer
+    buildsystem: simple
+    # The .NET app is compiled to a self-contained publish output *before* flatpak-builder
+    # runs (see packaging/docker/flatpak.Dockerfile) so this module only stages already-built
+    # files — flatpak-builder never needs the .NET SDK inside the sandbox.
+    # All sources below live next to this manifest — packaging/docker/flatpak.Dockerfile
+    # stages the dotnet publish output and the shared desktop/appdata/icon files here
+    # before invoking flatpak-builder, so the manifest never reaches outside its own
+    # directory (keeping it portable if this is ever submitted to Flathub).
+    sources:
+      - type: dir
+        path: app
+        dest: app
+      - type: file
+        path: filesurfer-launcher.sh
+      - type: file
+        path: filesurfer.desktop
+      - type: file
+        path: io.github.janecea.FileSurfer.appdata.xml
+      - type: file
+        path: FileSurfer-logo.svg
+    build-commands:
+      - mkdir -p /app/lib/filesurfer
+      - cp -r app/. /app/lib/filesurfer/
+      - chmod +x /app/lib/filesurfer/FileSurfer
+      - install -Dm755 filesurfer-launcher.sh /app/bin/filesurfer
+      - install -Dm644 filesurfer.desktop /app/share/applications/io.github.janecea.FileSurfer.desktop
+      - install -Dm644 io.github.janecea.FileSurfer.appdata.xml /app/share/metainfo/io.github.janecea.FileSurfer.appdata.xml
+      - install -Dm644 FileSurfer-logo.svg /app/share/icons/hicolor/scalable/apps/io.github.janecea.FileSurfer.svg

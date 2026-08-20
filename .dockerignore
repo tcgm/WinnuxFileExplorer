@@ -1,0 +1,10 @@
+.git
+.github
+.vs
+.idea
+docs
+**/bin
+**/obj
+**/publish
+dist
+*.md

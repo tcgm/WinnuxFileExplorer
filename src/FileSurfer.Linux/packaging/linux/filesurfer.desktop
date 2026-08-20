@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=FileSurfer
+GenericName=File Manager
+Comment=A modern, open-source file explorer for Linux
+Exec=filesurfer %F
+Icon=io.github.janecea.FileSurfer
+Terminal=false
+StartupWMClass=FileSurfer
+StartupNotify=true
+Categories=System;FileTools;FileManager;Utility;
+MimeType=inode/directory;
+Keywords=explorer;files;manager;browser;

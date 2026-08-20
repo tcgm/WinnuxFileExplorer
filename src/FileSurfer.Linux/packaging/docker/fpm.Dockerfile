@@ -1,0 +1,71 @@
+# Builds FileSurfer.deb / .rpm / .pkg.tar.zst for Debian-, Red Hat- and Arch-family
+# distros from a single image, using fpm (https://fpm.readthedocs.io) as the packager.
+# Build context is the repo root; run this via packaging/build.sh rather than by hand.
+
+# ---- Stage 1: compile a self-contained publish of the app ----------------------------
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+ARG RID=linux-x64
+WORKDIR /src
+COPY src/ src/
+RUN dotnet publish src/FileSurfer.Linux/FileSurfer.Linux.csproj \
+        -c Release \
+        -r "$RID" \
+        --self-contained true \
+        -p:PublishReadyToRun=true \
+        -o /out/app
+
+# ---- Stage 2: stage the FHS layout and hand it to fpm ---------------------------------
+FROM debian:bookworm-slim AS package
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ruby ruby-dev build-essential rpm libarchive-tools zstd librsvg2-bin \
+    && gem install --no-document fpm \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG APP_VERSION=0.1.0
+ARG ITERATION=1
+ARG DEB_ARCH=amd64
+ARG RPM_ARCH=x86_64
+ARG PACMAN_ARCH=x86_64
+ARG APP_ID=io.github.janecea.FileSurfer
+
+WORKDIR /work
+COPY --from=build /out/app/ stage/usr/lib/filesurfer/
+COPY src/FileSurfer.Linux/packaging/linux/filesurfer-launcher.sh stage/usr/bin/filesurfer
+COPY src/FileSurfer.Linux/packaging/linux/filesurfer.desktop stage/usr/share/applications/${APP_ID}.desktop
+COPY src/FileSurfer.Linux/packaging/linux/io.github.janecea.FileSurfer.appdata.xml stage/usr/share/metainfo/${APP_ID}.appdata.xml
+COPY src/FileSurfer.Core/Assets/FileSurfer-logo.svg stage/usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg
+
+# Keep the bundled AppStream metadata's <release> in sync with the actual package
+# version being built, rather than whatever was last committed in the source file.
+RUN sed -i \
+        -e "s/<release version=\"[^\"]*\"/<release version=\"${APP_VERSION}\"/" \
+        -e "s/date=\"[^\"]*\"/date=\"$(date -u +%Y-%m-%d)\"/" \
+        stage/usr/share/metainfo/${APP_ID}.appdata.xml
+
+RUN chmod 755 stage/usr/bin/filesurfer stage/usr/lib/filesurfer/FileSurfer && \
+    for size in 16 32 48 64 128 256; do \
+        dir="stage/usr/share/icons/hicolor/${size}x${size}/apps"; \
+        mkdir -p "$dir"; \
+        rsvg-convert -w "$size" -h "$size" \
+            "stage/usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg" \
+            -o "$dir/${APP_ID}.png"; \
+    done
+
+RUN mkdir -p /out && \
+    common_args="-s dir -C stage -n filesurfer -v ${APP_VERSION} --iteration ${ITERATION} \
+        --license GPL-3.0-only \
+        --vendor JANECEA \
+        --maintainer JANECEA \
+        --url https://github.com/JANECEA/FileSurfer \
+        --description 'A modern, open-source file explorer for Linux, built with AvaloniaUI.' \
+        --category utils \
+        --depends trash-cli" && \
+    eval fpm $common_args -t deb --architecture "${DEB_ARCH}" \
+        -p "/out/filesurfer_${APP_VERSION}-${ITERATION}_${DEB_ARCH}.deb" usr && \
+    eval fpm $common_args -t rpm --architecture "${RPM_ARCH}" \
+        -p "/out/filesurfer-${APP_VERSION}-${ITERATION}.${RPM_ARCH}.rpm" usr && \
+    eval fpm $common_args -t pacman --architecture "${PACMAN_ARCH}" \
+        -p "/out/filesurfer-${APP_VERSION}-${ITERATION}-${PACMAN_ARCH}.pkg.tar.zst" usr
+
+FROM scratch AS export
+COPY --from=package /out/ /

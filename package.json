@@ -9,8 +9,9 @@
     "build": "dotnet build src/FileSurfer.Core/FileSurfer.Core.csproj && dotnet build src/FileSurfer.Linux/FileSurfer.Linux.csproj",
     "build:all": "dotnet build src/FileSurfer.sln",
     "test": "dotnet test src/FileSurfer.sln --filter \"FullyQualifiedName!~FileSurfer.Windows\"",
-    "publish:linux": "bash src/FileSurfer.Linux/publish.sh",
-    "publish:win": "src\\FileSurfer.Windows\\publish.bat"
+    "publish:linux": "node scripts/run-bash.js src/FileSurfer.Linux/publish.sh",
+    "publish:win": "src\\FileSurfer.Windows\\publish.bat",
+    "package:linux": "node scripts/run-bash.js src/FileSurfer.Linux/packaging/build.sh"
   },
   "engines": {
     "node": ">=18"

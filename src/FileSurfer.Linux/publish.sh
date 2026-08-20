@@ -1,5 +1,8 @@
 #!/bin/bash
 set -e
+# Paths below are relative to this script's own directory, not the caller's cwd
+# (npm run invokes it from the repo root).
+cd "$(dirname "${BASH_SOURCE[0]}")"
 PROJ="FileSurfer.Linux.csproj"
 OUT_BASE="bin/Publish/net8.0/"
 

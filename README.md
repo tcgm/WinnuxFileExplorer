@@ -94,6 +94,15 @@ To build FileSurfer from source on Windows, you'll need the following:
    ```  
 2. Locate the compiled executable at: ` ".../src/FileSurfer.Linux/bin/Release/net8.0/FileSurfer" `
 
+#### **Packaging (.deb / .rpm / Arch / Flatpak)**
+To build installable packages instead of running from a build output folder, use the
+Docker-based packaging pipeline — it only needs Docker on the host:
+```bash
+npm run package:linux
+```
+Produces a `.deb`, `.rpm`, an Arch `.pkg.tar.zst`, and a `.flatpak` bundle in `dist/linux/`.
+See [`src/FileSurfer.Linux/packaging/README.md`](src/FileSurfer.Linux/packaging/README.md) for details.
+
 ---
 
 ## 📚 **Documentation (WIP)**  

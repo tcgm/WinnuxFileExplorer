@@ -1,0 +1,110 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Determine version
+        id: version
+        shell: pwsh
+        run: |
+          if ("${{ github.ref }}" -like "refs/tags/*") {
+            $version = "${{ github.ref_name }}" -replace '^v', ''
+          } else {
+            $version = (Get-Content package.json | ConvertFrom-Json).version
+          }
+          "value=$version" >> $env:GITHUB_OUTPUT
+
+      # publish.bat locates MSBuild itself via vswhere; windows-latest ships a full
+      # VS 2022 install (needed for the Shell32/IWshRuntimeLibrary COM references).
+      - name: Publish win-x64 / win-arm64
+        shell: cmd
+        run: src\FileSurfer.Windows\publish.bat
+
+      - name: Zip published output
+        shell: pwsh
+        run: |
+          $publishDir = "src/FileSurfer.Windows/bin/Publish/net8.0-windows"
+          $version = "${{ steps.version.outputs.value }}"
+          foreach ($rid in @("win-x64", "win-arm64")) {
+            Compress-Archive -Path "$publishDir/$rid/*" -DestinationPath "FileSurfer-$rid-$version.zip"
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: filesurfer-windows
+          path: FileSurfer-*.zip
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Determine version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$(node -p "require('./package.json').version")"
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      # Builds entirely inside Docker (see src/FileSurfer.Linux/packaging/) — no .NET SDK,
+      # fpm, or flatpak-builder needed on the runner itself.
+      - name: Build .deb / .rpm / Arch / Flatpak packages
+        run: npm run package:linux -- --version "${{ steps.version.outputs.value }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: filesurfer-linux
+          path: dist/linux/**
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    needs: [windows, linux]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Flatten artifacts into one directory
+        run: |
+          mkdir -p release-assets
+          find artifacts -type f -exec cp {} release-assets/ \;
+          ls -la release-assets
+
+      - name: Create release and upload assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            release-assets/* \
+            --repo "${{ github.repository }}" \
+            --title "${{ github.ref_name }}" \
+            --generate-notes
