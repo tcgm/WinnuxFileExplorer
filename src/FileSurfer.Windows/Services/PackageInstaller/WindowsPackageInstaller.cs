@@ -130,7 +130,11 @@ public class WindowsPackageInstaller : IPackageInstaller
         {
             Directory.CreateDirectory(tempDir);
             await using Stream stream = File.OpenRead(archivePath);
-            using IReader reader = ReaderFactory.Open(stream);
+            await using IAsyncReader reader = await ReaderFactory.OpenAsyncReader(
+                stream,
+                new ReaderOptions(),
+                ct
+            );
 
             while (await reader.MoveToNextEntryAsync(ct))
             {
