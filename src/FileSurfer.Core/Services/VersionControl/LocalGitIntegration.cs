@@ -295,7 +295,7 @@ public class LocalGitIntegration : IGitIntegration
 
             Stash? stash = _currentRepo.Stashes.Add(
                 signature,
-                "Stash invoked by: FileSurfer",
+                "Stash invoked by: Winnux Explorer",
                 StashModifiers.IncludeUntracked
             );
             return stash is null

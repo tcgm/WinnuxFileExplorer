@@ -7,7 +7,7 @@
     <ApplicationIcon>..\FileSurfer.Core\Assets\FileSurfer-logo.ico</ApplicationIcon>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <RootNamespace>FileSurfer.Linux</RootNamespace>
-    <AssemblyName>FileSurfer</AssemblyName>
+    <AssemblyName>WinnuxExplorer</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

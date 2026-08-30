@@ -1,6 +1,6 @@
 # Linux packaging
 
-Builds FileSurfer for the three major Linux packaging-format families plus Flatpak,
+Builds Winnux Explorer for the three major Linux packaging-format families plus Flatpak,
 entirely inside Docker. The only requirement on the host is Docker (with `buildx`,
 bundled by default in current Docker Desktop / Docker Engine) — not the .NET SDK,
 `fpm`, or `flatpak-builder`.
@@ -15,10 +15,10 @@ Artifacts land in `dist/linux/<arch>/`:
 
 | File | Covers | Built with |
 |---|---|---|
-| `filesurfer_<version>-<iter>_<deb-arch>.deb` | Debian, Ubuntu, Mint, Pop!\_OS, ... | [`fpm.Dockerfile`](docker/fpm.Dockerfile) |
-| `filesurfer-<version>-<iter>.<rpm-arch>.rpm` | Fedora, RHEL, openSUSE, ... | [`fpm.Dockerfile`](docker/fpm.Dockerfile) |
-| `filesurfer-<version>-<iter>-<pacman-arch>.pkg.tar.zst` | Arch, Manjaro, EndeavourOS, ... | [`fpm.Dockerfile`](docker/fpm.Dockerfile) |
-| `FileSurfer.flatpak` | Any distro with Flatpak | [`flatpak.Dockerfile`](docker/flatpak.Dockerfile) |
+| `winnuxexplorer_<version>-<iter>_<deb-arch>.deb` | Debian, Ubuntu, Mint, Pop!\_OS, ... | [`fpm.Dockerfile`](docker/fpm.Dockerfile) |
+| `winnuxexplorer-<version>-<iter>.<rpm-arch>.rpm` | Fedora, RHEL, openSUSE, ... | [`fpm.Dockerfile`](docker/fpm.Dockerfile) |
+| `winnuxexplorer-<version>-<iter>-<pacman-arch>.pkg.tar.zst` | Arch, Manjaro, EndeavourOS, ... | [`fpm.Dockerfile`](docker/fpm.Dockerfile) |
+| `WinnuxExplorer.flatpak` | Any distro with Flatpak | [`flatpak.Dockerfile`](docker/flatpak.Dockerfile) |
 
 ## How it works
 
@@ -29,12 +29,12 @@ Both Dockerfiles are multi-stage:
 2. **`package`** — stages the published output plus the shared desktop entry, AppStream
    metadata, and icons (rasterized from [`FileSurfer-logo.svg`](../../FileSurfer.Core/Assets/FileSurfer-logo.svg)
    at build time) into the target layout, then hands it to the packager:
-   - `fpm.Dockerfile` stages an FHS tree (`usr/bin`, `usr/lib/filesurfer`, `usr/share/...`)
+   - `fpm.Dockerfile` stages an FHS tree (`usr/bin`, `usr/lib/winnuxexplorer`, `usr/share/...`)
      and runs [`fpm`](https://fpm.readthedocs.io) three times (`-t deb`, `-t rpm`, `-t pacman`)
      to build all three native packages from that one staged tree.
    - `flatpak.Dockerfile` uses the `bilelmoussaoui/flatpak-github-actions` image, which
      ships `flatpak-builder` with `org.freedesktop.Platform`/`Sdk` `23.08` preinstalled,
-     and stages [`flatpak/io.github.janecea.FileSurfer.yml`](flatpak/io.github.janecea.FileSurfer.yml)
+     and stages [`flatpak/io.github.tcgm.WinnuxExplorer.yml`](flatpak/io.github.tcgm.WinnuxExplorer.yml)
      plus its sources into `/work`. That manifest's one module just copies in the
      already-built binaries — it never compiles anything inside the Flatpak sandbox.
 3. **`export`** — for deb/rpm/pacman, a trailing `FROM scratch` stage holding just the
@@ -67,14 +67,21 @@ packaging/build.sh [--version X.Y.Z] [--arch x64[,arm64]] [--only deb,rpm,arch,f
 
 ## Shared packaging assets (`linux/`)
 
-- [`filesurfer.desktop`](linux/filesurfer.desktop) — the `.desktop` entry, used as-is by
-  the deb/rpm/pacman build and copied into the Flatpak module.
-- [`io.github.janecea.FileSurfer.appdata.xml`](linux/io.github.janecea.FileSurfer.appdata.xml) —
-  AppStream metadata (feeds GNOME/KDE software centers).
-- [`filesurfer-launcher.sh`](linux/filesurfer-launcher.sh) — thin `/usr/bin/filesurfer`
-  wrapper that `exec`s the real binary in `/usr/lib/filesurfer/`. Flatpak has its own
-  variant ([`flatpak/filesurfer-launcher.sh`](flatpak/filesurfer-launcher.sh)) pointing at
-  `/app/lib/filesurfer/` instead, since the sandbox roots everything under `/app`.
+- [`filesurfer.desktop`](linux/filesurfer.desktop) — the `.desktop` entry (`Name=Winnux
+  Explorer`, `Exec=winnuxexplorer`), used as-is by the deb/rpm/pacman build and copied
+  into the Flatpak module. Kept this filename rather than renaming it — it's just a
+  source file in this repo, not something installed under that name.
+- [`io.github.tcgm.WinnuxExplorer.appdata.xml`](linux/io.github.tcgm.WinnuxExplorer.appdata.xml) —
+  AppStream metadata (feeds GNOME/KDE software centers). The app ID and package/binary
+  name (`winnuxexplorer`, not `filesurfer`) both live under `tcgm`'s own namespace rather
+  than upstream's `io.github.janecea.FileSurfer` / `filesurfer`, so this fork's packages
+  can't collide with (or be mistaken for) upstream FileSurfer's own if both are ever
+  installed side by side.
+- [`filesurfer-launcher.sh`](linux/filesurfer-launcher.sh) — thin `/usr/bin/winnuxexplorer`
+  wrapper that `exec`s the real binary at `/usr/lib/winnuxexplorer/WinnuxExplorer`. Flatpak
+  has its own variant ([`flatpak/filesurfer-launcher.sh`](flatpak/filesurfer-launcher.sh))
+  pointing at `/app/lib/winnuxexplorer/` instead, since the sandbox roots everything under
+  `/app`.
 
 ## CI
 

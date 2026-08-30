@@ -4,7 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:FileSurfer.Core.ViewModels"
-        Title="{Binding EntryVm.Name, StringFormat=Properties for: {0} -- FileSurfer}"
+        Title="{Binding EntryVm.Name, StringFormat=Properties for: {0} -- Winnux Explorer}"
         Width="420"
         Height="465"
         MinWidth="420"

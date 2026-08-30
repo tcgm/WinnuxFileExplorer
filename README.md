@@ -1,14 +1,22 @@
 <p align="center">
-  <img src=".github/images/FileSurfer-logo.png" alt="FileSurfer Logo" height="70">
+  <img src=".github/images/FileSurfer-logo.png" alt="Winnux Explorer Logo" height="70">
 </p>
-<h1 align="center">FileSurfer</h1>
+<h1 align="center">Winnux Explorer</h1>
 <h3 align="center">A Modern, Open-Source File Explorer for Linux and Windows</h3>
 
 ---
 
-FileSurfer is an open-source file explorer for Linux and Windows built with AvaloniaUI.
-FileSurfer is designed for convenience and efficiency, targeting technical users while still providing a familiar and modern interface.
+Winnux Explorer is an open-source file explorer for Linux and Windows built with AvaloniaUI,
+forked from [FileSurfer](https://github.com/JANECEA/FileSurfer).
+Winnux Explorer is designed for convenience and efficiency, targeting technical users while still providing a familiar and modern interface.
 Your feedback is very welcome: if you encounter any bugs or have suggestions, please open an issue here on GitHub!
+
+---
+
+## 👥 **Contributors**
+
+- **[JANECEA](https://github.com/JANECEA)** — original author and maintainer.
+- **[TCGM](https://github.com/tcgm)** — ribbon UI and navigation overhaul, media preview and thumbnail support, the archive package installer (Windows and Linux), and the Docker-based Linux packaging pipeline (`.deb`/`.rpm`/Arch/Flatpak) and CI.
 
 ---
 
@@ -42,11 +50,11 @@ Make sure to have the following command line tools installed!:
 - [**xdg-mime**](https://linux.die.net/man/1/xdg-mime): for resolving file mimetypes (most likely already installed).
 
 ### **Download and Install**  
-1. Download the latest release from the [Releases Page](https://github.com/JANECEA/FileSurfer/releases/latest).  
+1. Download the latest release from the [Releases Page](https://github.com/tcgm/WinnuxFileExplorer/releases/latest).  
 2. Just extract the `.zip`, open the executable file.
 
 ### **Build from Source**  
-If you want to customize FileSurfer, you can build it from source. 
+If you want to customize Winnux Explorer, you can build it from source. 
 <br>
 See the following section for detailed instructions.  
 
@@ -55,7 +63,7 @@ See the following section for detailed instructions.
 ## 🛠️ **Building from Source**  
 
 ### **On Windows**
-To build FileSurfer from source on Windows, you'll need the following:  
+To build Winnux Explorer from source on Windows, you'll need the following:  
 
 #### **Prerequisites**  
 - [**.NET 8.0 SDK**](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
@@ -69,14 +77,14 @@ To build FileSurfer from source on Windows, you'll need the following:
    dotnet restore <path to FileSurfer.Windows.csproj>  
    msbuild <path to FileSurfer.sln> /t:publish /p:Configuration=Release /p:DeployOnBuild=true  
    ```  
-2. Locate the compiled executable at: ` "...\src\FileSurfer.Windows\bin\Release\net8.0-windows\FileSurfer.exe" `
+2. Locate the compiled executable at: ` "...\src\FileSurfer.Windows\bin\Release\net8.0-windows\WinnuxExplorer.exe" `
 
 *(You can also use Visual Studio 2022/2026 to build the project.)*  
 
 ---
 
 ### **On Linux**
-To build FileSurfer from source on Windows, you'll need the following:  
+To build Winnux Explorer from source on Windows, you'll need the following:  
 
 #### **Prerequisites**  
 - [**.NET 8.0 SDK**](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
@@ -92,7 +100,7 @@ To build FileSurfer from source on Windows, you'll need the following:
    ```bash  
    dotnet build  <path to FileSurfer.Linux.csproj> -c Release
    ```  
-2. Locate the compiled executable at: ` ".../src/FileSurfer.Linux/bin/Release/net8.0/FileSurfer" `
+2. Locate the compiled executable at: ` ".../src/FileSurfer.Linux/bin/Release/net8.0/WinnuxExplorer" `
 
 #### **Packaging (.deb / .rpm / Arch / Flatpak)**
 To build installable packages instead of running from a build output folder, use the
@@ -107,14 +115,14 @@ See [`src/FileSurfer.Linux/packaging/README.md`](src/FileSurfer.Linux/packaging/
 
 ## 📚 **Documentation (WIP)**  
 
-- **[User Guide](docs/UserGuide/UserGuide.md)**: Learn how to use FileSurfer's features.  
-- **[Doxygen](https://janecea.github.io/FileSurfer/)**: Look around the generated doxygen documentation.
+- **[User Guide](docs/UserGuide/UserGuide.md)**: Learn how to use Winnux Explorer's features.  
+- **[Doxygen](https://tcgm.github.io/WinnuxFileExplorer/)**: Look around the generated doxygen documentation.
 
 ---
 
 ## 📦 **Dependencies**
 
-FileSurfer relies on the following dependencies:  
+Winnux Explorer relies on the following dependencies:  
 
 ### **Common**
 

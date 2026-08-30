@@ -2,6 +2,10 @@
   "name": "winnux-file-explorer",
   "version": "0.1.0",
   "description": "Windows 10 File Explorer UX for Linux, built with C# and Avalonia UI",
+  "author": "JANECEA",
+  "contributors": [
+    "TCGM <thecrazygamemaster@gmail.com> (https://github.com/tcgm)"
+  ],
   "scripts": {
     "start": "node scripts/start.js",
     "start:linux": "dotnet run --project src/FileSurfer.Linux/FileSurfer.Linux.csproj",

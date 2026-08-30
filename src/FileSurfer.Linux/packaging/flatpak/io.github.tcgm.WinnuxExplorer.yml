@@ -1,8 +1,8 @@
-app-id: io.github.janecea.FileSurfer
+app-id: io.github.tcgm.WinnuxExplorer
 runtime: org.freedesktop.Platform
 runtime-version: '23.08'
 sdk: org.freedesktop.Sdk
-command: filesurfer
+command: winnuxexplorer
 finish-args:
   # A file manager needs to see the whole filesystem, not just its own sandbox.
   - --filesystem=host
@@ -12,7 +12,7 @@ finish-args:
   - --device=dri
   - --talk-name=org.freedesktop.FileManager1
 modules:
-  - name: filesurfer
+  - name: winnuxexplorer
     buildsystem: simple
     # The .NET app is compiled to a self-contained publish output *before* flatpak-builder
     # runs (see packaging/docker/flatpak.Dockerfile) so this module only stages already-built
@@ -30,14 +30,14 @@ modules:
       - type: file
         path: filesurfer.desktop
       - type: file
-        path: io.github.janecea.FileSurfer.appdata.xml
+        path: io.github.tcgm.WinnuxExplorer.appdata.xml
       - type: file
         path: FileSurfer-logo.svg
     build-commands:
-      - mkdir -p /app/lib/filesurfer
-      - cp -r app/. /app/lib/filesurfer/
-      - chmod +x /app/lib/filesurfer/FileSurfer
-      - install -Dm755 filesurfer-launcher.sh /app/bin/filesurfer
-      - install -Dm644 filesurfer.desktop /app/share/applications/io.github.janecea.FileSurfer.desktop
-      - install -Dm644 io.github.janecea.FileSurfer.appdata.xml /app/share/metainfo/io.github.janecea.FileSurfer.appdata.xml
-      - install -Dm644 FileSurfer-logo.svg /app/share/icons/hicolor/scalable/apps/io.github.janecea.FileSurfer.svg
+      - mkdir -p /app/lib/winnuxexplorer
+      - cp -r app/. /app/lib/winnuxexplorer/
+      - chmod +x /app/lib/winnuxexplorer/WinnuxExplorer
+      - install -Dm755 filesurfer-launcher.sh /app/bin/winnuxexplorer
+      - install -Dm644 filesurfer.desktop /app/share/applications/io.github.tcgm.WinnuxExplorer.desktop
+      - install -Dm644 io.github.tcgm.WinnuxExplorer.appdata.xml /app/share/metainfo/io.github.tcgm.WinnuxExplorer.appdata.xml
+      - install -Dm644 FileSurfer-logo.svg /app/share/icons/hicolor/scalable/apps/io.github.tcgm.WinnuxExplorer.svg

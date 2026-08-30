@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.janecea.FileSurfer</id>
-  <name>FileSurfer</name>
+  <id>io.github.tcgm.WinnuxExplorer</id>
+  <name>Winnux Explorer</name>
   <summary>A modern, open-source file explorer for Linux</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
   <description>
     <p>
-      FileSurfer is an open-source file explorer built with AvaloniaUI, designed
+      Winnux Explorer is an open-source file explorer built with AvaloniaUI, designed
       for convenience and efficiency while targeting technical users with a
       familiar, modern interface.
     </p>
@@ -21,11 +21,15 @@
       <li>Undo and redo for most file operations</li>
     </ul>
   </description>
-  <launchable type="desktop-id">io.github.janecea.FileSurfer.desktop</launchable>
-  <url type="homepage">https://github.com/JANECEA/FileSurfer</url>
-  <url type="bugtracker">https://github.com/JANECEA/FileSurfer/issues</url>
+  <launchable type="desktop-id">io.github.tcgm.WinnuxExplorer.desktop</launchable>
+  <developer id="io.github.tcgm">
+    <name>JANECEA &amp; TCGM</name>
+  </developer>
+  <url type="homepage">https://github.com/tcgm/WinnuxFileExplorer</url>
+  <url type="bugtracker">https://github.com/tcgm/WinnuxFileExplorer/issues</url>
+  <url type="contact">https://github.com/tcgm</url>
   <provides>
-    <binary>filesurfer</binary>
+    <binary>winnuxexplorer</binary>
   </provides>
   <content_rating type="oars-1.1" />
   <releases>

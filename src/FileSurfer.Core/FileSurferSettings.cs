@@ -97,9 +97,20 @@ public static class FileSurferSettings
 {
     private static readonly char[] InvalidFileNameChars = Path.GetInvalidFileNameChars();
     private static readonly char[] InvalidPathChars = Path.GetInvalidPathChars();
-    private static readonly string FileSurferDataDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+    private static readonly string ApplicationDataDir = Environment.GetFolderPath(
+        Environment.SpecialFolder.ApplicationData
+    );
+
+    // Pre-rename data directory ("FileSurfer", the upstream project this was forked from).
+    // MigrateLegacyDataDir copies its contents over on first run under the new name so
+    // existing users don't lose their settings.
+    private static readonly string LegacyFileSurferDataDir = Path.Combine(
+        ApplicationDataDir,
         "FileSurfer"
+    );
+    private static readonly string FileSurferDataDir = Path.Combine(
+        ApplicationDataDir,
+        "WinnuxExplorer"
     );
 
     /// <summary>
@@ -334,6 +345,8 @@ public static class FileSurferSettings
     /// </summary>
     public static void Initialize(IDefaultSettingsProvider settingsProvider)
     {
+        MigrateLegacyDataDir();
+
         try
         {
             string sftpConnections = File.ReadAllText(SftpConnectionsFilePath, Encoding.UTF8);
@@ -464,6 +477,32 @@ public static class FileSurferSettings
             return upperBound;
 
         return value;
+    }
+
+    /// <summary>
+    /// One-time copy of settings from the pre-rename "FileSurfer" data directory into the
+    /// current "WinnuxExplorer" one, so upgrading users don't lose their settings. No-ops
+    /// once the new directory exists.
+    /// </summary>
+    private static void MigrateLegacyDataDir()
+    {
+        if (Directory.Exists(FileSurferDataDir) || !Directory.Exists(LegacyFileSurferDataDir))
+            return;
+
+        try
+        {
+            Directory.CreateDirectory(FileSurferDataDir);
+            foreach (string filePath in Directory.EnumerateFiles(LegacyFileSurferDataDir))
+                File.Copy(
+                    filePath,
+                    Path.Combine(FileSurferDataDir, Path.GetFileName(filePath)),
+                    overwrite: false
+                );
+        }
+        catch
+        {
+            // Non-fatal — worst case, settings fall back to defaults.
+        }
     }
 
     /// <summary>

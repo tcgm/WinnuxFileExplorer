@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds FileSurfer's Linux distribution packages entirely inside Docker — the host only
-# needs Docker (with buildx) installed, not the .NET SDK, fpm, or flatpak-builder.
+# Builds Winnux Explorer's Linux distribution packages entirely inside Docker — the host
+# only needs Docker (with buildx) installed, not the .NET SDK, fpm, or flatpak-builder.
 #
 # Produces, per requested CPU architecture, into dist/linux/<arch>/:
-#   - filesurfer_<version>-<iter>_<deb-arch>.deb            (Debian, Ubuntu, Mint, Pop!_OS, ...)
-#   - filesurfer-<version>-<iter>.<rpm-arch>.rpm             (Fedora, RHEL, openSUSE, ...)
-#   - filesurfer-<version>-<iter>-<pacman-arch>.pkg.tar.zst  (Arch, Manjaro, EndeavourOS, ...)
-#   - FileSurfer.flatpak                                     (any distro with Flatpak)
+#   - winnuxexplorer_<version>-<iter>_<deb-arch>.deb            (Debian, Ubuntu, Mint, Pop!_OS, ...)
+#   - winnuxexplorer-<version>-<iter>.<rpm-arch>.rpm             (Fedora, RHEL, openSUSE, ...)
+#   - winnuxexplorer-<version>-<iter>-<pacman-arch>.pkg.tar.zst  (Arch, Manjaro, EndeavourOS, ...)
+#   - WinnuxExplorer.flatpak                                     (any distro with Flatpak)
 #
 # Usage:
 #   packaging/build.sh [--version X.Y.Z] [--arch x64[,arm64]] [--only deb,rpm,arch,flatpak]
@@ -46,7 +46,7 @@ done
 
 want() { [[ ",$ONLY," == *",$1,"* ]]; }
 
-echo "Building FileSurfer $VERSION for: $ARCHES (targets: $ONLY)"
+echo "Building Winnux Explorer $VERSION for: $ARCHES (targets: $ONLY)"
 cd "$REPO_ROOT"
 
 IFS=',' read -ra ARCH_LIST <<< "$ARCHES"
@@ -76,7 +76,7 @@ for arch in "${ARCH_LIST[@]}"; do
 
     if want flatpak && [[ "$arch" == "x64" ]]; then
         echo "== $arch: flatpak =="
-        IMAGE_TAG="filesurfer-flatpak-builder:$arch"
+        IMAGE_TAG="winnuxexplorer-flatpak-builder:$arch"
         docker buildx build \
             --file src/FileSurfer.Linux/packaging/docker/flatpak.Dockerfile \
             --build-arg RID="$RID" \
@@ -91,7 +91,7 @@ for arch in "${ARCH_LIST[@]}"; do
         docker run --rm --privileged \
             -v "$REPO_ROOT/$OUT_DIR:/out" \
             "$IMAGE_TAG" \
-            sh -c 'flatpak-builder --disable-rofiles-fuse --force-clean --repo=/tmp/repo build-dir io.github.janecea.FileSurfer.yml && flatpak build-bundle /tmp/repo /out/FileSurfer.flatpak io.github.janecea.FileSurfer'
+            sh -c 'flatpak-builder --disable-rofiles-fuse --force-clean --repo=/tmp/repo build-dir io.github.tcgm.WinnuxExplorer.yml && flatpak build-bundle /tmp/repo /out/WinnuxExplorer.flatpak io.github.tcgm.WinnuxExplorer'
     elif want flatpak; then
         echo "== $arch: skipping flatpak (only x64 is supported for now) =="
     fi
