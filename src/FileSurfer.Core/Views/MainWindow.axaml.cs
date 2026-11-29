@@ -176,6 +176,17 @@ public partial class MainWindow : Window
 
             // Explorer opens the contextual Manage tab on entering the Recycle Bin and drops it
             // (back to Home) on leaving.
+            // This PC swaps Home and Share for Computer.
+            case nameof(MainWindowViewModel.IsThisPc):
+                if (_viewModel.IsThisPc)
+                {
+                    if (HomeTabButton.IsChecked == true || ShareTabButton.IsChecked == true)
+                        ComputerTabButton.IsChecked = true;
+                }
+                else if (ComputerTabButton.IsChecked == true)
+                    HomeTabButton.IsChecked = true;
+                break;
+
             case nameof(MainWindowViewModel.IsRecycleBin):
                 if (_viewModel.IsRecycleBin)
                     BinTabButton.IsChecked = true;
@@ -1515,6 +1526,7 @@ public partial class MainWindow : Window
         (ArchiveTabButton, RibbonArchiveTab),
         (DriveTabButton, RibbonDriveTab),
         (PictureTabButton, RibbonPictureTab),
+        (ComputerTabButton, RibbonComputerTab),
     ];
 
     private void ShowRibbonTab(Control panel)
@@ -1549,7 +1561,7 @@ public partial class MainWindow : Window
     private void LeaveTabIfHidden(RadioButton button)
     {
         if (button.IsChecked == true && !button.IsVisible)
-            HomeTabButton.IsChecked = true;
+            (_viewModel?.IsThisPc == true ? ComputerTabButton : HomeTabButton).IsChecked = true;
     }
 
     private void FillExtractToPanel()
@@ -1613,6 +1625,15 @@ public partial class MainWindow : Window
     }
 
     private void OnEjectContextDriveClicked(object? sender, RoutedEventArgs e) => _viewModel?.EjectContextDrive();
+
+    private nint OwnerHandle => TryGetPlatformHandle()?.Handle ?? 0;
+
+    private void OnMapNetworkDriveClicked(object? sender, RoutedEventArgs e) => _viewModel?.MapNetworkDrive(OwnerHandle);
+
+    private void OnDisconnectNetworkDriveClicked(object? sender, RoutedEventArgs e) =>
+        _viewModel?.DisconnectNetworkDrive(OwnerHandle);
+
+    private void OnConnectToServerClicked(object? sender, RoutedEventArgs e) => _viewModel?.ConnectToServerAsync();
 
     private async void OnRotateLeftClicked(object? sender, RoutedEventArgs e)
     {

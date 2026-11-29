@@ -181,6 +181,11 @@ public sealed class AvaloniaDialogService : IDialogService
             return string.IsNullOrEmpty(result) ? null : result;
         });
 
+    public Task<Shell.NetworkCredentials?> CredentialsDialogAsync(Shell.NetworkAuthRequest request) =>
+        Dispatcher.UIThread.InvokeAsync(async () =>
+            await new CredentialsWindow { Request = request }.ShowDialog<Shell.NetworkCredentials?>(_parentWindow)
+        );
+
     public Task<string?> SuggestInputDialogAsync(
         string title,
         string context,

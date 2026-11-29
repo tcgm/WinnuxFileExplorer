@@ -449,12 +449,21 @@
                                      Content="Home"
                                      GroupName="RibbonTabs"
                                      IsChecked="True"
+                                     IsVisible="{Binding !IsThisPc}"
                                      Checked="RibbonHomeTabSelected" />
                         <RadioButton x:Name="ShareTabButton"
                                      Classes="RibbonTabButton"
                                      Content="Share"
                                      GroupName="RibbonTabs"
+                                     IsVisible="{Binding !IsThisPc}"
                                      Checked="RibbonShareTabSelected" />
+                        <!--  This PC's Computer tab (in place of Home and Share)  -->
+                        <RadioButton x:Name="ComputerTabButton"
+                                     Classes="RibbonTabButton"
+                                     Content="Computer"
+                                     GroupName="RibbonTabs"
+                                     IsVisible="{Binding IsThisPc}"
+                                     Checked="RibbonContextualTabSelected" />
                         <RadioButton x:Name="ViewTabButton"
                                      Classes="RibbonTabButton"
                                      Content="View"
@@ -1072,6 +1081,47 @@
                         </Border>
                     </StackPanel>
                     <!--  Contextual "Drive Tools > Manage" tab  -->
+                    <StackPanel x:Name="RibbonComputerTab" IsVisible="False" Orientation="Horizontal">
+                        <Border Classes="RibbonGroup">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Location" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="RibbonButton StateButton" Click="OnPropertiesClicked" VerticalAlignment="Stretch" ToolTip.Tip="Show the properties of the selected drive">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF05A;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Properties" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="RibbonGroup" BorderThickness="0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Network" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="RibbonButton StateButton" Click="OnMapNetworkDriveClicked" IsVisible="{Binding CanMapNetworkDrives}" VerticalAlignment="Stretch" ToolTip.Tip="Connect a shared network folder to a drive letter">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0C1;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Map network&#x0a;drive" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="RibbonButton StateButton" Click="OnDisconnectNetworkDriveClicked" IsVisible="{Binding CanMapNetworkDrives}" VerticalAlignment="Stretch" ToolTip.Tip="Disconnect a mapped network drive">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF127;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Disconnect&#x0a;network drive" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="RibbonButton StateButton" Click="OnConnectToServerClicked" IsVisible="{Binding CanConnectToServer}" VerticalAlignment="Stretch" ToolTip.Tip="Open a network share or server (smb://, sftp://, ftp://, dav://)">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF233;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Connect to&#x0a;server" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+
                     <StackPanel x:Name="RibbonDriveTab" IsVisible="False" Orientation="Horizontal">
                         <Border Classes="RibbonGroup" BorderThickness="0">
                             <DockPanel>

@@ -73,6 +73,7 @@ public class WindowsPlatformBootstrap : IPlatformBootstrap
             PackageInstaller = new WindowsPackageInstaller(),
             TemplateProvider = new ShellNewTemplates(),
             Elevation = new UacElevation(),
+            NetworkMounter = new WNetMounter(),
         };
         return localFileSystem;
     }

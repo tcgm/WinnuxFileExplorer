@@ -132,6 +132,11 @@ public sealed class LocalFileSystem : IFileSystem
     /// </summary>
     public Services.Shell.IElevation? Elevation { get; init; }
 
+    /// <summary>
+    /// Gets how network locations typed in the address bar are mounted, if the platform can.
+    /// </summary>
+    public Services.Shell.INetworkMounter? NetworkMounter { get; init; }
+
     public bool IsReady() => true;
 
     public bool IsLocal() => true;

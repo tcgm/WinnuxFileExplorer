@@ -760,6 +760,8 @@ public sealed partial class MainWindowViewModel
 
     private Task SetNewLocationAsync(string path)
     {
+        if (NetworkUri.IsNetwork(path))
+            return OpenNetworkLocationAsync(path.Trim());
         if (ThisPcFileSystem.IsRootPath(path))
             return SetLocationAsync(ThisPcLocation);
         if (RecycleBinFileSystem.IsRootPath(path) && _session.RecycleBin.IsSupported)
@@ -770,6 +772,28 @@ public sealed partial class MainWindowViewModel
             ? _localFs
             : CurrentLocation.FileSystem;
         return SetLocationAsync(fs.GetLocation(path));
+    }
+
+    /// <summary>
+    /// Opens smb://, sftp://, ftp://... typed in the address bar: mounted through the platform
+    /// (GVfs on Linux, asking for a login in "Enter network credentials"), then browsed at the
+    /// folder it appears at.
+    /// </summary>
+    private async Task OpenNetworkLocationAsync(string uri)
+    {
+        if (_localFs.NetworkMounter is not { } mounter || !mounter.CanMount(uri))
+        {
+            ShowIfError(SimpleResult.Error($"Winnux can't open \"{uri}\" on this system."));
+            return;
+        }
+
+        ValueResult<string> mounted = await mounter.MountAsync(uri, _dialogService.CredentialsDialogAsync, CancellationToken.None);
+        if (!mounted.IsOk)
+        {
+            ShowIfError(mounted);
+            return;
+        }
+        await SetLocationAsync(_localFs.GetLocation(mounted.Value));
     }
 
     private Location ThisPcLocation => new(_session.ThisPc, ThisPcFileSystem.RootPath);

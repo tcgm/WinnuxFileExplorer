@@ -238,6 +238,12 @@ public interface IDialogService
     public Task<string?> InputDialogAsync(string title, string context, bool secret);
 
     /// <summary>
+    /// Shows "Enter network credentials" for a network location that wants a login.
+    /// </summary>
+    /// <returns>The answers (used once, never stored), or null when cancelled.</returns>
+    public Task<Shell.NetworkCredentials?> CredentialsDialogAsync(Shell.NetworkAuthRequest request);
+
+    /// <summary>
     /// Shows an input dialog with suggested options and returns user-entered or selected text.
     /// </summary>
     /// <param name="title">

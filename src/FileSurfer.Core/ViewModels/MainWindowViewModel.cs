@@ -545,6 +545,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             SetSearchWaterMark(value);
             this.RaisePropertyChanged(nameof(IsLocal));
             this.RaisePropertyChanged(nameof(IsRecycleBin));
+            this.RaisePropertyChanged(nameof(IsThisPc));
             RaiseContextualTabsChanged();
             UpdateActiveTabTitle(value);
             UpdateDirWatcher();
@@ -835,6 +836,21 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// Gets whether the Recycle Bin is the current location (shows its Manage tab and menu items).
     /// </summary>
     public bool IsRecycleBin => _currentLocation?.FileSystem is RecycleBinFileSystem;
+
+    /// <summary>
+    /// Gets whether This PC is open (its ribbon has Computer in place of Home and Share).
+    /// </summary>
+    public bool IsThisPc => _currentLocation?.FileSystem is ThisPcFileSystem;
+
+    /// <summary>
+    /// Gets whether This PC's Computer tab offers Map / Disconnect network drive (Windows).
+    /// </summary>
+    public bool CanMapNetworkDrives => _localFs.NetworkMounter?.CanMapDrives == true;
+
+    /// <summary>
+    /// Gets whether This PC's Computer tab offers Connect to server (GVfs on Linux).
+    /// </summary>
+    public bool CanConnectToServer => _localFs.NetworkMounter?.CanMount("smb://server/share") == true;
 
     /// <summary>
     /// Gets whether this platform can show the Recycle Bin.

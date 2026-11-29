@@ -99,6 +99,7 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
                 Environment.GetFolderPath(Environment.SpecialFolder.Templates)
             ),
             Elevation = new PkexecElevation() is { IsAvailable: true } pkexec ? pkexec : null,
+            NetworkMounter = new GioMounter(),
         };
         return localFileSystem;
     }

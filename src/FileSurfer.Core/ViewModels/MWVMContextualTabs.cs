@@ -115,6 +115,49 @@ public sealed partial class MainWindowViewModel
     }
 
     /// <summary>
+    /// Computer › Map network drive: the platform's dialog; This PC is refreshed to show it.
+    /// </summary>
+    public void MapNetworkDrive(nint owner)
+    {
+        if (_localFs.NetworkMounter is not { } mounter)
+            return;
+        ShowIfError(mounter.MapNetworkDrive(owner));
+        HardReload();
+    }
+
+    /// <summary>
+    /// Computer › Disconnect network drive.
+    /// </summary>
+    public void DisconnectNetworkDrive(nint owner)
+    {
+        if (_localFs.NetworkMounter is not { } mounter)
+            return;
+        ShowIfError(mounter.DisconnectNetworkDrive(owner));
+        HardReload();
+    }
+
+    /// <summary>
+    /// Computer › Connect to server: asks for an address (smb://, sftp://, ftp://, dav://...)
+    /// and opens it as if typed in the address bar.
+    /// </summary>
+    public async Task ConnectToServerAsync()
+    {
+        string? address = await _dialogService.InputDialogAsync(
+            "Connect to server",
+            "Server address (for example smb://server/share, sftp://user@host or ftp://host):",
+            secret: false
+        );
+        if (string.IsNullOrWhiteSpace(address))
+            return;
+        if (!Services.Shell.NetworkUri.IsNetwork(address))
+        {
+            ShowError($"\"{address.Trim()}\" isn't a server address. Start it with smb://, sftp://, ftp:// or dav://.");
+            return;
+        }
+        await SetNewLocationAsync(address.Trim());
+    }
+
+    /// <summary>
     /// Search Tools › Open file location: leaves the search for the folder holding the selected
     /// result, with the result selected.
     /// </summary>
