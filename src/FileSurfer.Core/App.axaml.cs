@@ -212,7 +212,7 @@ public class App : Application, IFileManagerHost
             initialDir ?? FileSurferSettings.OpenIn,
             session,
             dialogService,
-            SetDarkMode
+            SetTheme
         )
         {
             SftpFsFactory = new SftpFileSystemFactory(dialogService),
@@ -258,6 +258,13 @@ public class App : Application, IFileManagerHost
         FileSurferSettings.SaveSettings();
     }
 
-    private void SetDarkMode(bool darkMode) =>
-        RequestedThemeVariant = darkMode ? ThemeVariant.Dark : ThemeVariant.Light;
+    // System maps to ThemeVariant.Default, which follows the platform's light/dark setting (the
+    // freedesktop color-scheme portal on Linux, the app theme on Windows) and its changes.
+    private void SetTheme(AppTheme theme) =>
+        RequestedThemeVariant = theme switch
+        {
+            AppTheme.Light => ThemeVariant.Light,
+            AppTheme.Dark => ThemeVariant.Dark,
+            _ => ThemeVariant.Default,
+        };
 }

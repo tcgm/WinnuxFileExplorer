@@ -68,7 +68,15 @@
                     <StackPanel Spacing="12">
                         <TextBlock Classes="Section" Text="Appearance" />
 
-                        <CheckBox VerticalAlignment="Center" Content="Use Dark Mode" IsChecked="{Binding UseDarkMode}" />
+                        <Grid Margin="0 5 0 5" ColumnDefinitions="140 *">
+                            <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Theme:" />
+                            <ComboBox Grid.Column="1"
+                                      Width="150"
+                                      Margin="5 0 0 0"
+                                      ItemsSource="{Binding ThemeOptions}"
+                                      SelectedItem="{Binding Theme}"
+                                      ToolTip.Tip="System follows your desktop's light or dark setting" />
+                        </Grid>
 
                         <Grid Margin="0 5 0 5" ColumnDefinitions="140 *">
                             <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="File Size Unit Limit:" />

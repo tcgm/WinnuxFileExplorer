@@ -57,6 +57,7 @@ public record SettingsRecord
     public bool openInLastLocation { get; set; } = true;
     public string openIn { get; set; } = RootDir;
     public bool useDarkMode { get; set; } = true;
+    public string theme { get; set; } = nameof(AppTheme.System);
     public string displayMode { get; set; } = nameof(DisplayMode.ListView);
     public string ribbonMode { get; set; } = nameof(RibbonMode.Tabbed);
     public string defaultSort { get; set; } = nameof(SortBy.Name);

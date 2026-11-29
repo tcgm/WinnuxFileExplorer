@@ -104,7 +104,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     private readonly LocalFileSystem _localFs;
     private readonly AppSession _session;
     private readonly IDialogService _dialogService;
-    private readonly Action<bool> _setDarkMode;
+    private readonly Action<AppTheme> _setTheme;
 
     private readonly List<string> _localPathsOrdered = new();
     private readonly HashSet<string> _localPaths = new();
@@ -1078,21 +1078,21 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// <param name="dialogService">
     /// The dialog service used to present input, confirmation, info, and progress dialogs.
     /// </param>
-    /// <param name="setDarkMode">
+    /// <param name="setTheme">
     /// Callback that applies theme changes at the application level.
     /// </param>
     public MainWindowViewModel(
         string initialDir,
         AppSession session,
         IDialogService dialogService,
-        Action<bool> setDarkMode
+        Action<AppTheme> setTheme
     )
     {
         _session = session;
         _localFs = session.LocalFs;
         CurrentLocation = new Location(_localFs, _localFs.LocalFileInfoProvider.GetRoot()); // Placeholder
         _dialogService = dialogService;
-        _setDarkMode = setDarkMode;
+        _setTheme = setTheme;
 
         _searchManager = new SearchManager(SetSearchStatus, entry => FileEntries.Add(entry));
         _dirWatcher.Changed += () => Dispatcher.UIThread.Post(OnWatchedDirChanged);
@@ -1366,7 +1366,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         ShowHiddenFiles = FileSurferSettings.ShowHiddenFiles;
         ShowExtensions = FileSurferSettings.ShowExtensions;
         ShowItemCheckboxes = FileSurferSettings.ShowItemCheckboxes;
-        _setDarkMode(FileSurferSettings.UseDarkMode);
+        _setTheme(FileSurferSettings.Theme);
         if (reload)
             HardReload();
     }

@@ -144,6 +144,16 @@ public sealed class SettingsWindowViewModel : ReactiveObject
     public bool UseDarkMode { get; set; }
 
     /// <summary>
+    /// Gets or sets the colour theme (System, Light or Dark).
+    /// </summary>
+    public string Theme { get; set; } = nameof(AppTheme.System);
+
+    /// <summary>
+    /// Gets the theme choices.
+    /// </summary>
+    public IEnumerable<string> ThemeOptions { get; } = Enum.GetValues<AppTheme>().Select(t => t.ToString());
+
+    /// <summary>
     /// Gets or sets the selected file display mode.
     /// </summary>
     public string DisplayMode { get; set; }
@@ -297,6 +307,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
         OpenInLastLocation = settings.openInLastLocation;
         OpenIn = settings.openIn;
         UseDarkMode = settings.useDarkMode;
+        Theme = settings.theme;
         DisplayMode = settings.displayMode;
         DefaultSort = settings.defaultSort;
         FileSizeUnitLimit = settings.fileSizeUnitLimit;
@@ -334,6 +345,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             openInLastLocation = OpenInLastLocation,
             openIn = OpenIn.Trim(),
             useDarkMode = UseDarkMode,
+            theme = Theme,
             displayMode = DisplayMode,
             defaultSort = DefaultSort,
             fileSizeUnitLimit = FileSizeUnitLimit ?? FileSizeUnitLimitLowerBound,

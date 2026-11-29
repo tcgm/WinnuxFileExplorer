@@ -21,6 +21,16 @@ public enum RibbonMode
 }
 
 /// <summary>
+/// The app's colour theme: follow the system's light/dark setting, or force one.
+/// </summary>
+public enum AppTheme
+{
+    System,
+    Light,
+    Dark,
+}
+
+/// <summary>
 /// Defines the display modes available in FileSurfer for viewing <see cref="FileSystemEntryViewModel"/>s.
 /// </summary>
 public enum DisplayMode
@@ -189,6 +199,7 @@ public static class FileSurferSettings
             openInLastLocation = OpenInLastLocation,
             openIn = OpenIn,
             useDarkMode = UseDarkMode,
+            theme = Theme.ToString(),
             displayMode = DisplayMode.ToString(),
             ribbonMode = RibbonMode.ToString(),
             defaultSort = SortingMode.ToString(),
@@ -272,6 +283,11 @@ public static class FileSurferSettings
     /// Indicates whether the application uses a dark theme.
     /// </summary>
     public static bool UseDarkMode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the colour theme (System follows the desktop's light/dark preference).
+    /// </summary>
+    public static AppTheme Theme { get; set; }
 
     /// <summary>
     /// Defines the view mode for displaying files and folders.
@@ -447,12 +463,23 @@ public static class FileSurferSettings
                     SettingsRecord.SerializerOptions
                 ) ?? throw new InvalidDataException();
 
+            MigrateLegacySettings(_previousSettingsJson, settings);
             ImportSettings(settings);
         }
         catch
         {
             ImportSettings(DefaultSettings);
         }
+    }
+
+    /// <summary>
+    /// Adjusts settings read from <paramref name="json"/> written by older versions: a file
+    /// without "theme" keeps the look chosen with "Use Dark Mode" instead of following the system.
+    /// </summary>
+    public static void MigrateLegacySettings(string json, SettingsRecord settings)
+    {
+        if (!json.Contains("\"theme\"", StringComparison.Ordinal))
+            settings.theme = (settings.useDarkMode ? AppTheme.Dark : AppTheme.Light).ToString();
     }
 
     /// <summary>
@@ -494,6 +521,7 @@ public static class FileSurferSettings
         OpenInLastLocation = settings.openInLastLocation;
         OpenIn = SanitizeName(settings.openIn, InvalidPathChars, defaultSettings.openIn);
         UseDarkMode = settings.useDarkMode;
+        Theme = SafeParseEnum<AppTheme>(settings.theme);
         DisplayMode = SafeParseEnum<DisplayMode>(settings.displayMode);
         RibbonMode = SafeParseEnum<RibbonMode>(settings.ribbonMode);
         SortingMode = SafeParseEnum<SortBy>(settings.defaultSort);
