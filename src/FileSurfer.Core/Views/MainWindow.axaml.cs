@@ -578,17 +578,43 @@ public partial class MainWindow : Window
         if (_viewModel is null || _viewModel.SelectedFiles.Count == 0)
             return;
 
-        string fileList = string.Join(
-            "%0D%0A",
-            _viewModel.SelectedFiles.Select(f => f.PathToEntry)
-        );
+        string[] paths = _viewModel.SelectedFiles.Select(f => f.PathToEntry).ToArray();
+        if (OperatingSystem.IsLinux() && TryXdgEmail(paths))
+            return;
+
+        // Fallback: mailto: can't carry attachments, so list the paths in the body. The body is
+        // escaped once, as a whole (it used to embed pre-escaped "%0D%0A" and escape it again).
+        string body = string.Join("\r\n", paths);
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                $"mailto:?subject=Shared files&body={Uri.EscapeDataString(fileList)}")
+                $"mailto:?subject={Uri.EscapeDataString("Shared files")}&body={Uri.EscapeDataString(body)}")
                 { UseShellExecute = true });
         }
         catch { }
+    }
+
+    // xdg-email (xdg-utils) opens the user's mail client with the files attached, like Explorer's
+    // Send to > Mail recipient.
+    private static bool TryXdgEmail(string[] paths)
+    {
+        try
+        {
+            System.Diagnostics.ProcessStartInfo psi = new("xdg-email") { UseShellExecute = false };
+            psi.ArgumentList.Add("--subject");
+            psi.ArgumentList.Add("Shared files");
+            foreach (string path in paths.Where(System.IO.File.Exists))
+            {
+                psi.ArgumentList.Add("--attach");
+                psi.ArgumentList.Add(path);
+            }
+            using System.Diagnostics.Process? process = System.Diagnostics.Process.Start(psi);
+            return process is not null;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private void OnPrintClicked(object sender, RoutedEventArgs e)
