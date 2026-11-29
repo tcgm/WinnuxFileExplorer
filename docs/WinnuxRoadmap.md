@@ -205,7 +205,7 @@ These are restyled to fit the Win10 UI and optional where sensible.
 | **Elevation for file operations** | Missing | Missing | polkit helper / UAC retry. |
 | **Desktop integration** | Partial | Partial | The .desktop file registers `inode/directory` (Done). Missing: single instance, `org.freedesktop.FileManager1` (ShowItems/ShowFolders for browsers' "Show in folder"), accepting file paths and `file://` URIs. |
 | **Theme** | Missing | Missing | The app forces Dark/Light. **Target:** use `ThemeVariant.Default` to follow the system / portal color-scheme and accent color. |
-| **Performance on large folders** | Hazard | Moderate | 10k items mean 10k `Task.Run` icon loads with no throttle or cancellation and 10k individual collection adds. Startup does synchronous icon-theme scans and process spawns on the UI thread. Needs a bounded, viewport-aware loader and batched adds. |
+| **Performance on large folders** | Partial | Moderate | Icon/thumbnail loads now go through `IconLoadScheduler` (2–6 at a time; queued loads are cancelled on navigation, a full rebuild or a search), and change-triggered reloads keep unchanged entries. Still to do: viewport-aware loading and batched collection adds (10k individual adds). Startup does synchronous icon-theme scans and process spawns on the UI thread. Needs a bounded, viewport-aware loader and batched adds. |
 
 ### Packaging
 

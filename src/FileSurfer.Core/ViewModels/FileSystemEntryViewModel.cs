@@ -170,8 +170,16 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
         _ = LoadIconAsync(entry, fileSystem.IconProvider);
     }
 
-    private async Task LoadIconAsync(FileEntryInfo entry, IIconProvider iconProvider) =>
-        Icon = await Task.Run(() => iconProvider.GetFileIconAsync(entry.PathToEntry));
+    private async Task LoadIconAsync(FileEntryInfo entry, IIconProvider iconProvider)
+    {
+        IconLoadScheduler scheduler = IconLoadScheduler.Shared;
+        Bitmap? icon = await scheduler.RunAsync<Bitmap>(
+            async () => await iconProvider.GetFileIconAsync(entry.PathToEntry),
+            scheduler.CurrentToken
+        );
+        if (icon is not null)
+            Icon = icon;
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FileSystemEntryViewModel"/> class for a directory.
@@ -203,8 +211,16 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
         _ = LoadIconAsync(entry, fileSystem.IconProvider);
     }
 
-    private async Task LoadIconAsync(DirectoryEntryInfo entry, IIconProvider iconProvider) =>
-        Icon = await Task.Run(() => iconProvider.GetDirectoryIconAsync(entry.PathToEntry));
+    private async Task LoadIconAsync(DirectoryEntryInfo entry, IIconProvider iconProvider)
+    {
+        IconLoadScheduler scheduler = IconLoadScheduler.Shared;
+        Bitmap? icon = await scheduler.RunAsync<Bitmap>(
+            async () => await iconProvider.GetDirectoryIconAsync(entry.PathToEntry),
+            scheduler.CurrentToken
+        );
+        if (icon is not null)
+            Icon = icon;
+    }
 
     /// <summary>
     /// Updates version-control flags shown for this entry based on a new Git status value.

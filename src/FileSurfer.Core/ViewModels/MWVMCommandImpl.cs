@@ -402,6 +402,11 @@ public sealed partial class MainWindowViewModel
             foreach (FileSystemEntryViewModel vm in FileEntries)
                 previous.TryAdd(vm.PathToEntry, vm);
         }
+        else
+        {
+            // Every current entry is being replaced: drop their queued icon/thumbnail loads.
+            IconLoadScheduler.Shared.CancelPending();
+        }
         _reuseUnchangedEntries = false;
 
         FileSystemEntryViewModel[] dirs = contents.Dirs.ConvertToArray(entry =>
@@ -740,6 +745,7 @@ public sealed partial class MainWindowViewModel
             await _searchManager.CancelSearchAsync();
         }
         Searching = true;
+        IconLoadScheduler.Shared.CancelPending();
         FileEntries.Clear();
 
         int? foundEntries = await _searchManager.SearchAsync(fs, searchQuery, currentDir);
