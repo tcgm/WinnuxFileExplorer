@@ -33,6 +33,29 @@ public interface IPlatformBootstrap
     /// Returns the platform-specific provider used to initialize default application settings.
     /// </summary>
     public IDefaultSettingsProvider GetDefaultSettingsProvider();
+
+    /// <summary>
+    /// Starts platform desktop integration (on Linux, the org.freedesktop.FileManager1 service
+    /// behind browsers' "Show in folder"). Called once, after the first window is created.
+    /// </summary>
+    public void StartDesktopIntegration(IFileManagerHost host) { }
+}
+
+/// <summary>
+/// What desktop integration can ask the app to do. Calls may come from any thread.
+/// </summary>
+public interface IFileManagerHost
+{
+    /// <summary>
+    /// Opens a window for each folder.
+    /// </summary>
+    public void ShowFolders(IReadOnlyList<string> folderPaths);
+
+    /// <summary>
+    /// Opens the folders containing the items, with the items selected; with
+    /// <paramref name="showProperties"/>, also opens the first item's properties.
+    /// </summary>
+    public void ShowItems(IReadOnlyList<string> itemPaths, bool showProperties);
 }
 
 /// <summary>
@@ -41,7 +64,7 @@ public interface IPlatformBootstrap
 /// It configures global resources, themes, and the windows, ensuring that the application's settings and appearance are properly applied.
 /// </para>
 /// </summary>
-public class App : Application
+public class App : Application, IFileManagerHost
 {
     public static IPlatformBootstrap? Bootstrap { get; set; }
 
@@ -93,6 +116,7 @@ public class App : Application
             desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
             desktop.Exit += (_, _) => OnExit();
             desktop.MainWindow = OpenWindowInProcess(initialDir);
+            Bootstrap.StartDesktopIntegration(this);
         }
         base.OnFrameworkInitializationCompleted();
     }
@@ -135,6 +159,33 @@ public class App : Application
         window.Show();
         window.Activate();
     }
+
+    public void ShowFolders(IReadOnlyList<string> folderPaths) =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            foreach (string folder in folderPaths.Where(Directory.Exists))
+                OpenWindow(folder);
+        });
+
+    public void ShowItems(IReadOnlyList<string> itemPaths, bool showProperties) =>
+        Dispatcher.UIThread.Post(async () =>
+        {
+            if (_session is null)
+                return;
+
+            // One window per containing folder, with that folder's items selected.
+            foreach (IGrouping<string, string> group in itemPaths
+                .Where(p => File.Exists(p) || Directory.Exists(p))
+                .GroupBy(p => Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(p)) ?? p))
+            {
+                MainWindow window = OpenWindowInProcess(group.Key);
+                window.Show();
+                window.Activate();
+                if (window.DataContext is MainWindowViewModel vm)
+                    await vm.SelectPathsAsync(group.ToList(), showProperties);
+                showProperties = false;
+            }
+        });
 
     private TopLevel? ActiveWindow() =>
         _windows.FirstOrDefault(w => w.IsActive) ?? _windows.FirstOrDefault();

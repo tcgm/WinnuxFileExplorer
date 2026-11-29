@@ -49,7 +49,11 @@ public static class StartupArgs
         return null;
     }
 
-    private static string? ToLocalPath(string arg)
+    /// <summary>
+    /// Turns a path or <c>file://</c> URI into a local path; <see langword="null"/> for anything
+    /// else (other URI schemes, blanks).
+    /// </summary>
+    public static string? ToLocalPath(string arg)
     {
         if (string.IsNullOrWhiteSpace(arg))
             return null;

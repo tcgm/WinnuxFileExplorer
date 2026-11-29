@@ -11,7 +11,7 @@ finish-args:
   # the X11 socket whenever Wayland is available, which leaves the app with no display at all.
   - --socket=x11
   - --device=dri
-  - --talk-name=org.freedesktop.FileManager1
+  - --own-name=org.freedesktop.FileManager1
   # Drives: list, mount, unmount and eject volumes through udisks2.
   - --system-talk-name=org.freedesktop.UDisks2
 modules:

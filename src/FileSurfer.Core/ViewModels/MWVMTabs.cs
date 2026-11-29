@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive;
@@ -66,6 +68,38 @@ public sealed partial class MainWindowViewModel
     /// Raised when the last tab is closed (Ctrl+W on the only tab closes the window).
     /// </summary>
     public event Action? LastTabClosed;
+
+    /// <summary>
+    /// Selects the entries at <paramref name="paths"/> once the folder has loaded (desktop "Show
+    /// in folder"), optionally opening the first one's properties.
+    /// </summary>
+    public async Task SelectPathsAsync(IReadOnlyCollection<string> paths, bool showProperties)
+    {
+        HashSet<string> wanted = paths.Select(p => Path.TrimEndingDirectorySeparator(p)).ToHashSet(StringComparer.Ordinal);
+        string? folder = wanted.Select(Path.GetDirectoryName).FirstOrDefault();
+
+        // A new window is still navigating to its folder (which resets the list): wait until
+        // it shows that folder and the entries are there, for up to five seconds.
+        FileSystemEntryViewModel[] matches = [];
+        for (int attempt = 0; attempt < 50 && matches.Length == 0; attempt++)
+        {
+            if (attempt > 0)
+                await Task.Delay(100);
+            if (folder is not null && Path.TrimEndingDirectorySeparator(CurrentLocation.Path) != folder)
+                continue;
+            if (!_loadOp.IsCompleted)
+                await _loadOp.LoadTask;
+            matches = FileEntries.Where(e => wanted.Contains(e.PathToEntry)).ToArray();
+        }
+        if (matches.Length == 0)
+            return;
+
+        SelectedFiles.Clear();
+        foreach (FileSystemEntryViewModel entry in matches)
+            SelectedFiles.Add(entry);
+        if (showProperties)
+            ShowProperties(matches[0]);
+    }
 
     private UndoRedoHandler<Location> NewHistory() =>
         new(() =>

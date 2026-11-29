@@ -47,6 +47,14 @@ internal static class Program
 /// </summary>
 public class LinuxPlatformBootstrap : IPlatformBootstrap
 {
+    private static FileManager1Service? _fileManager1;
+
+    public void StartDesktopIntegration(IFileManagerHost host) =>
+        _fileManager1 ??= FileManager1Service.StartIfDefault(
+            host,
+            () => DesktopAppDatabase.LoadFromSystem().DefaultFor("inode/directory")?.Id
+        );
+
     private static readonly LinuxShellHandler LinuxShellHandler = new();
 
     private static LinuxIconProvider GetIconProvider()
