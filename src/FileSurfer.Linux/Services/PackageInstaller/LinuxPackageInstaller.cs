@@ -268,9 +268,8 @@ public class LinuxPackageInstaller : IPackageInstaller
         if (existing is not null)
         {
             string content = File.ReadAllText(existing);
-            // Patch the Exec= line to point to the actual installed path
-            content = PatchDesktopExecLine(content, executablePath);
-            return content;
+            // Point Exec= at the installed program, keeping its arguments and field codes.
+            return DesktopEntryWriter.PatchExec(content, executablePath);
         }
 
         // Generate a minimal .desktop file
@@ -280,24 +279,11 @@ public class LinuxPackageInstaller : IPackageInstaller
             Version=1.0
             Type=Application
             Name={displayName}
-            Exec={executablePath}
+            Exec={DesktopEntryWriter.GeneratedExec(executablePath)}
             Path={installDir}
             Terminal=false
             Categories=Application;
             """;
-    }
-
-    private static string PatchDesktopExecLine(string content, string executablePath)
-    {
-        System.Text.StringBuilder sb = new();
-        foreach (string line in content.Split('\n'))
-        {
-            if (line.TrimStart().StartsWith("Exec=", StringComparison.Ordinal))
-                sb.AppendLine($"Exec={executablePath}");
-            else
-                sb.AppendLine(line);
-        }
-        return sb.ToString();
     }
 
     private static string ToDisplayName(string appName)

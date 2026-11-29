@@ -217,7 +217,7 @@ These are restyled to fit the Win10 UI and optional where sensible.
 | Flatpak runtime | 23.08 is end-of-life. |
 | Flatpak install paths | The package installer writes to `~/.var/app/...`, where the host can't see it. |
 | deb/rpm/pacman dependencies | Nothing is declared (trash-cli is no longer needed). Missing: resvg, xdg-utils, util-linux, which, polkit, libicu and the X11 libs, plus ffmpeg as Recommends. Alternatively, drop the CLI dependencies (see below). |
-| Package-installer `.desktop` files | `Exec=` is written unquoted and drops the `%U`/`%F` field codes. |
+| ~~Package-installer `.desktop` files~~ | **Fixed:** `Exec=` is quoted per the Desktop Entry spec (`DesktopEntryWriter`). Patching a bundled entry replaces only the program, keeping arguments and `%U`/`%F` (actions and `TryExec=` too), and generated entries get `%F`. The round-trip tests also exposed that our own `.desktop` parser skipped the spec's string unescaping (`\`, `\s`…), so "Open with" could mangle such Exec lines. That is fixed too. |
 
 **Direction:** replace shell-outs with in-process implementations wherever practical: native Trash spec, Svg.Skia instead of resvg, shared-mime-info parsing instead of xdg-mime, udisks2 over D-Bus instead of lsblk. Each one removes a runtime dependency and makes the Flatpak work.
 

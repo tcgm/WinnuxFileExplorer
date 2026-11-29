@@ -43,7 +43,7 @@ public sealed record DesktopEntry(
             if (!inEntry || line.StartsWith('#') || line.IndexOf('=') is not (> 0 and var eq))
                 continue;
 
-            values.TryAdd(line[..eq].Trim(), line[(eq + 1)..].Trim());
+            values.TryAdd(line[..eq].Trim(), UnescapeString(line[(eq + 1)..].Trim()));
         }
 
         if (values.GetValueOrDefault("Type") is { } type && type != "Application")
@@ -67,6 +67,38 @@ public sealed record DesktopEntry(
             IsTrue(values, "Hidden"),
             IsTrue(values, "Terminal")
         );
+    }
+
+    /// <summary>
+    /// The spec's string escapes (\s, \n, \t, \r, \\), applied to every value before anything
+    /// else; Exec's quoting rules come after, which is why a literal backslash in a quoted Exec
+    /// argument is written as four backslashes.
+    /// </summary>
+    public static string UnescapeString(string value)
+    {
+        if (!value.Contains('\\'))
+            return value;
+
+        StringBuilder result = new(value.Length);
+        for (int i = 0; i < value.Length; i++)
+        {
+            if (value[i] != '\\' || i + 1 >= value.Length)
+            {
+                result.Append(value[i]);
+                continue;
+            }
+            char next = value[++i];
+            result.Append(next switch
+            {
+                's' => " ",
+                'n' => "\n",
+                't' => "\t",
+                'r' => "\r",
+                '\\' => "\\",
+                _ => "\\" + next, // not a string escape (e.g. \" for Exec): leave it for later
+            });
+        }
+        return result.ToString();
     }
 
     private static bool IsTrue(Dictionary<string, string> values, string key) =>
