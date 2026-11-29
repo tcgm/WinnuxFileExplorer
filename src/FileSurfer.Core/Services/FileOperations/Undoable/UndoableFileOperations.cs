@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading;
+using System.Threading;
 using System.Threading.Tasks;
 using FileSurfer.Core.Extensions;
 using FileSurfer.Core.Models;
@@ -112,14 +113,21 @@ public sealed class MoveFilesTo : UndoableFileOperation
         _destinationDir = destinationDir;
     }
 
+    // Only moves across volumes transfer bytes; same-volume moves are renames.
+    protected override long MeasureInvokeBytes(CancellationToken ct) =>
+        FileIoHandler is IProgressFileIo io
+            ? io.MeasureBytes(
+                Entries.Select(e => e.PathToEntry).Where(p => !io.IsRenameMove(p, _destinationDir)),
+                ct
+            )
+            : 0;
+
     protected override IResult InvokeAction(IFileSystemEntry entry, int index)
     {
         if (DestinationConflict.Check(_infoProvider, _destinationDir, entry.Name) is { } conflict)
             return conflict;
 
-        return entry is DirectoryEntry
-            ? FileIoHandler.MoveDirTo(entry.PathToEntry, _destinationDir)
-            : FileIoHandler.MoveFileTo(entry.PathToEntry, _destinationDir);
+        return Move(entry is DirectoryEntry, entry.PathToEntry, _destinationDir);
     }
 
     protected override IResult UndoAction(IFileSystemEntry entry, int index)
@@ -129,10 +137,17 @@ public sealed class MoveFilesTo : UndoableFileOperation
         if (DestinationConflict.Check(_infoProvider, oldParentDir, entry.Name) is { } conflict)
             return conflict;
 
-        return entry is DirectoryEntry
-            ? FileIoHandler.MoveDirTo(newPath, oldParentDir)
-            : FileIoHandler.MoveFileTo(newPath, oldParentDir);
+        return Move(entry is DirectoryEntry, newPath, oldParentDir);
     }
+
+    private IResult Move(bool isDir, string path, string destinationDir) =>
+        (FileIoHandler, isDir) switch
+        {
+            (IProgressFileIo io, true) => io.MoveDirTo(path, destinationDir, Reporter, Token),
+            (IProgressFileIo io, false) => io.MoveFileTo(path, destinationDir, Reporter, Token),
+            (_, true) => FileIoHandler.MoveDirTo(path, destinationDir),
+            _ => FileIoHandler.MoveFileTo(path, destinationDir),
+        };
 }
 
 /// <summary>
@@ -180,10 +195,17 @@ public sealed class CopyFilesTo : UndoableFileOperation
         if (DestinationConflict.Check(_infoProvider, _destinationDir, entry.Name) is { } conflict)
             return conflict;
 
-        return entry is DirectoryEntry
-            ? FileIoHandler.CopyDirTo(entry.PathToEntry, _destinationDir)
-            : FileIoHandler.CopyFileTo(entry.PathToEntry, _destinationDir);
+        return (FileIoHandler, entry is DirectoryEntry) switch
+        {
+            (IProgressFileIo io, true) => io.CopyDirTo(entry.PathToEntry, _destinationDir, Reporter, Token),
+            (IProgressFileIo io, false) => io.CopyFileTo(entry.PathToEntry, _destinationDir, Reporter, Token),
+            (_, true) => FileIoHandler.CopyDirTo(entry.PathToEntry, _destinationDir),
+            _ => FileIoHandler.CopyFileTo(entry.PathToEntry, _destinationDir),
+        };
     }
+
+    protected override long MeasureInvokeBytes(CancellationToken ct) =>
+        FileIoHandler is IProgressFileIo io ? io.MeasureBytes(Entries.Select(e => e.PathToEntry), ct) : 0;
 
     protected override IResult UndoAction(IFileSystemEntry entry, int index)
     {
@@ -236,9 +258,16 @@ public sealed class DuplicateFiles : UndoableFileOperation
     }
 
     protected override IResult InvokeAction(IFileSystemEntry entry, int index) =>
-        entry is DirectoryEntry
-            ? FileIoHandler.DuplicateDir(entry.PathToEntry, _copyNames[index])
-            : FileIoHandler.DuplicateFile(entry.PathToEntry, _copyNames[index]);
+        (FileIoHandler, entry is DirectoryEntry) switch
+        {
+            (IProgressFileIo io, true) => io.DuplicateDir(entry.PathToEntry, _copyNames[index], Reporter, Token),
+            (IProgressFileIo io, false) => io.DuplicateFile(entry.PathToEntry, _copyNames[index], Reporter, Token),
+            (_, true) => FileIoHandler.DuplicateDir(entry.PathToEntry, _copyNames[index]),
+            _ => FileIoHandler.DuplicateFile(entry.PathToEntry, _copyNames[index]),
+        };
+
+    protected override long MeasureInvokeBytes(CancellationToken ct) =>
+        FileIoHandler is IProgressFileIo io ? io.MeasureBytes(Entries.Select(e => e.PathToEntry), ct) : 0;
 
     protected override IResult UndoAction(IFileSystemEntry entry, int index) =>
         entry is DirectoryEntry

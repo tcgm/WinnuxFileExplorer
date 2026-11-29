@@ -138,7 +138,7 @@ These come before any new features.
 | Feature | Status | Notes |
 |---|---|---|
 | Background copy/move without blocking the UI | Done | |
-| Progress dialog: bytes, speed, time left, speed graph, pause, More/Fewer details | Missing | There's only an item-count bar and Cancel. A single large file shows 0% and can't be cancelled. Cross-filesystem copies report no progress. |
+| Progress dialog: bytes, speed, time left, speed graph, pause, More/Fewer details | Done | Copy, cross-volume move and duplicate report bytes. Pause and Cancel work mid-file; a cancelled copy leaves no partial file. Windows copies through CopyFileEx, which keeps alternate data streams such as the Mark of the Web. Linux copies keep permissions and timestamps and recreate symlinks as links. Still to do: SFTP and other cross-filesystem copies show only item counts, and each operation gets its own window rather than one combined window. |
 | One combined window for several operations | Missing | Each operation opens its own window. |
 | Replace / Skip / Compare conflict dialog, "Do this for all" | Missing | See §0. |
 | Folder merge confirmation | Missing | |

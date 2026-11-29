@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 using Avalonia.Threading;
 using FileSurfer.Core.Views.Dialogs;
 using ReactiveUI;
@@ -77,11 +78,124 @@ public sealed class ProgressReporter : ReactiveObject
         Dispatcher.UIThread.Post(
             () =>
             {
-                Fraction = fraction;
+                // With a byte total the dialog derives the fraction from bytes instead.
+                if (!HasByteTotal)
+                    Fraction = fraction;
                 CurrentItem = item;
             },
             DispatcherPriority.Background
         );
+    }
+
+    /// <summary>
+    /// Sets the displayed fraction directly (UI thread); used by the dialog in byte mode.
+    /// </summary>
+    public void SetFraction(double fraction) => Fraction = fraction;
+
+    // ---- Byte progress (copies and cross-volume moves). Written from the worker thread, read by
+    // the dialog's timer, so these are plain interlocked counters rather than reactive properties.
+    private long _totalBytes;
+    private long _doneBytes;
+
+    /// <summary>
+    /// Gets whether the operation announced how many bytes it will transfer.
+    /// </summary>
+    public bool HasByteTotal => Interlocked.Read(ref _totalBytes) > 0;
+
+    /// <summary>
+    /// Gets the total number of bytes the operation will transfer (0 if unknown).
+    /// </summary>
+    public long TotalBytes => Interlocked.Read(ref _totalBytes);
+
+    /// <summary>
+    /// Gets the number of bytes transferred so far.
+    /// </summary>
+    public long DoneBytes => Interlocked.Read(ref _doneBytes);
+
+    /// <summary>
+    /// Announces how many bytes the operation will transfer; progress then follows bytes rather
+    /// than item counts.
+    /// </summary>
+    public void BeginBytes(long totalBytes)
+    {
+        Interlocked.Exchange(ref _doneBytes, 0);
+        Interlocked.Exchange(ref _totalBytes, totalBytes);
+        if (totalBytes > 0)
+            Dispatcher.UIThread.Post(() => IsIndeterminate = false, DispatcherPriority.Background);
+    }
+
+    /// <summary>
+    /// Records <paramref name="bytes"/> more bytes transferred. Cheap; call it per chunk.
+    /// </summary>
+    public void AddBytes(long bytes) => Interlocked.Add(ref _doneBytes, bytes);
+
+    // ---- Item counts ("Items remaining").
+    private int _totalItems;
+    private int _doneItems;
+
+    /// <summary>
+    /// Gets the number of top-level items the operation processes (0 if unknown).
+    /// </summary>
+    public int TotalItems => Volatile.Read(ref _totalItems);
+
+    /// <summary>
+    /// Gets the number of top-level items finished so far.
+    /// </summary>
+    public int DoneItems => Volatile.Read(ref _doneItems);
+
+    internal void SetItems(int done, int total)
+    {
+        Volatile.Write(ref _totalItems, total);
+        Volatile.Write(ref _doneItems, done);
+    }
+
+    // ---- Pause. The operation calls WaitIfPaused between chunks and between items.
+    private readonly ManualResetEventSlim _running = new(true);
+
+    /// <summary>
+    /// Gets whether the operation checks <see cref="WaitIfPaused"/>, so the dialog can offer Pause.
+    /// </summary>
+    public bool CanPause
+    {
+        get => _canPause;
+        private set => this.RaiseAndSetIfChanged(ref _canPause, value);
+    }
+    private bool _canPause;
+
+    /// <summary>
+    /// Gets or sets whether the operation is paused (set from the UI thread).
+    /// </summary>
+    public bool IsPaused
+    {
+        get => !_running.IsSet;
+        set
+        {
+            if (value == IsPaused)
+                return;
+            if (value)
+                _running.Reset();
+            else
+                _running.Set();
+            this.RaisePropertyChanged();
+        }
+    }
+
+    /// <summary>
+    /// Marks the operation as pausable; posted so it can be called from the worker thread.
+    /// </summary>
+    public void EnablePause() =>
+        Dispatcher.UIThread.Post(() => CanPause = true, DispatcherPriority.Background);
+
+    /// <summary>
+    /// Blocks the calling (worker) thread while the operation is paused.
+    /// </summary>
+    /// <exception cref="System.OperationCanceledException">
+    /// <paramref name="ct"/> was cancelled while paused.
+    /// </exception>
+    public void WaitIfPaused(CancellationToken ct)
+    {
+        if (!_running.IsSet)
+            _running.Wait(ct);
     }
 
     /// <summary>
@@ -144,6 +258,7 @@ public sealed class CountingReporter
         _progressReporter = progressReporter;
         _totalCount = totalCount == 0 ? 1.0 : totalCount;
         _progressReporter.IsIndeterminate = false;
+        _progressReporter.SetItems(0, (int)totalCount);
     }
 
     /// <summary>
@@ -155,6 +270,7 @@ public sealed class CountingReporter
     public void ReportItem(string? item = null)
     {
         _progressReporter.Report(_finishedCount / _totalCount, item);
+        _progressReporter.SetItems((int)_finishedCount, (int)_totalCount);
         _finishedCount++;
     }
 }

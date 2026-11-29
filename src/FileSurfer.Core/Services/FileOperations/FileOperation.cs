@@ -78,7 +78,39 @@ public abstract class FileOperation : IFileOperation
     /// A task that returns the aggregated operation result for all processed entries.
     /// </returns>
     public Task<IResult> InvokeAsync(ProgressReporter reporter, CancellationToken ct) =>
-        Task.Run(() => InvokeInternal(InvokeAction, InvokeVerb, reporter, ct), ct);
+        Task.Run(
+            () =>
+            {
+                try
+                {
+                    reporter.ReportIndeterminate("Calculating...");
+                    if (MeasureInvokeBytes(ct) is > 0 and var total)
+                        reporter.BeginBytes(total);
+                }
+                catch (OperationCanceledException)
+                {
+                    return Task.FromResult<IResult>(SimpleResult.Error("Operation was cancelled."));
+                }
+                return InvokeInternal(InvokeAction, InvokeVerb, reporter, ct);
+            },
+            ct
+        );
+
+    /// <summary>
+    /// Gets the progress reporter of the run in progress, for actions that report bytes.
+    /// </summary>
+    protected ProgressReporter Reporter { get; private set; } = ProgressReporter.None;
+
+    /// <summary>
+    /// Gets the cancellation token of the run in progress.
+    /// </summary>
+    protected CancellationToken Token { get; private set; }
+
+    /// <summary>
+    /// Returns how many bytes <see cref="InvokeAction"/> will transfer over all entries, so the
+    /// progress dialog can follow bytes; 0 (the default) keeps item-count progress.
+    /// </summary>
+    protected virtual long MeasureInvokeBytes(CancellationToken ct) => 0;
 
     private protected async Task<IResult> InvokeInternal(
         Func<IFileSystemEntry, int, IResult> action,
@@ -88,14 +120,28 @@ public abstract class FileOperation : IFileOperation
     )
     {
         CountingReporter rep = new(reporter, Entries.Length);
+        Reporter = reporter;
+        Token = ct;
+        reporter.EnablePause();
 
         Result result = Result.Ok();
         for (int i = 0; i < Entries.Length; i++)
         {
+            try
+            {
+                reporter.WaitIfPaused(ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return SimpleResult.Error("Operation was cancelled.");
+            }
             rep.ReportItem($"{opVerb}: \"{Entries[i].Name}\"");
             result.MergeResult(action(Entries[i], i));
             if (i == Entries.Length - 1)
+            {
+                rep.ReportItem();
                 return result;
+            }
 
             try
             {

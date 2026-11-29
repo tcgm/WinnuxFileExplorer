@@ -14,8 +14,34 @@ namespace FileSurfer.Linux.Services.FileOperations;
 /// <summary>
 /// Handles file IO operations in the Linux environment.
 /// </summary>
-public class LinuxFileIoHandler : IFileIoHandler
+public class LinuxFileIoHandler : IFileIoHandler, IProgressFileIo
 {
+    // Copies and moves with byte progress, pause and mid-file cancel (the progress dialog).
+    private readonly LocalProgressFileIo _progressIo = new(LocalCopier.ForStreams());
+
+    public long MeasureBytes(System.Collections.Generic.IEnumerable<string> paths, CancellationToken ct) =>
+        _progressIo.MeasureBytes(paths, ct);
+
+    public bool IsRenameMove(string path, string destinationDir) => _progressIo.IsRenameMove(path, destinationDir);
+
+    public IResult CopyFileTo(string filePath, string destinationDir, ProgressReporter reporter, CancellationToken ct) =>
+        _progressIo.CopyFileTo(filePath, destinationDir, reporter, ct);
+
+    public IResult CopyDirTo(string dirPath, string destinationDir, ProgressReporter reporter, CancellationToken ct) =>
+        _progressIo.CopyDirTo(dirPath, destinationDir, reporter, ct);
+
+    public IResult MoveFileTo(string filePath, string destinationDir, ProgressReporter reporter, CancellationToken ct) =>
+        _progressIo.MoveFileTo(filePath, destinationDir, reporter, ct);
+
+    public IResult MoveDirTo(string dirPath, string destinationDir, ProgressReporter reporter, CancellationToken ct) =>
+        _progressIo.MoveDirTo(dirPath, destinationDir, reporter, ct);
+
+    public IResult DuplicateFile(string filePath, string copyName, ProgressReporter reporter, CancellationToken ct) =>
+        _progressIo.DuplicateFile(filePath, copyName, reporter, ct);
+
+    public IResult DuplicateDir(string dirPath, string copyName, ProgressReporter reporter, CancellationToken ct) =>
+        _progressIo.DuplicateDir(dirPath, copyName, reporter, ct);
+
     public IResult DeleteFile(string filePath)
     {
         try
