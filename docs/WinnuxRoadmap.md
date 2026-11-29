@@ -115,7 +115,7 @@ These come before any new features.
 | Hide selected items | Stub | Linux: `.hidden` file. Windows: hidden attribute. |
 | Status bar (item count, selection count and size, view buttons) | Done | |
 | Ctrl/Shift click, select all/none/invert | Done | |
-| Rubber-band (marquee) selection | Missing | |
+| Rubber-band (marquee) selection | Done | Dragging from empty space draws a selection rectangle and selects the items it touches; Ctrl adds to the existing selection. Checked on the Linux build. Still to do: auto-scroll while dragging past the edge. |
 | Type-ahead (typing jumps to a matching item) | Done | Typing selects, scrolls to and focuses the first item whose name starts with what was typed in the last second; repeating one letter cycles through its matches. Checked on the Linux build. |
 | In-place rename (F2 edits the label, Tab moves to the next item) | Partial | Rename uses a bottom bar. It pre-selects the name without the extension. No Tab. |
 

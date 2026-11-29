@@ -53,6 +53,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SetupMarqueeSelection();
 
         if (
             Resources["ListViewTemplate"] is not DataTemplate listViewTemplate
@@ -334,6 +335,102 @@ public partial class MainWindow : Window
     /// <summary>
     /// Clears the selection if the user clicks on empty space.
     /// </summary>
+    // ---- Rubber-band (marquee) selection: drag from empty space to select the items it touches;
+    // Ctrl adds to the existing selection.
+    private Point? _marqueeStart;
+    private bool _marqueeAdditive;
+    private HashSet<int> _marqueeBaseSelection = [];
+
+    private void SetupMarqueeSelection()
+    {
+        // Tunnel: see the press before the ListBox handles it (it still clears the selection).
+        FileDisplay.AddHandler(PointerPressedEvent, MarqueePressed, RoutingStrategies.Tunnel);
+        FileDisplay.AddHandler(PointerMovedEvent, MarqueeMoved, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+        FileDisplay.AddHandler(PointerReleasedEvent, MarqueeReleased, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    private void MarqueePressed(object? sender, PointerPressedEventArgs e)
+    {
+        PointerPoint point = e.GetCurrentPoint(FileDisplay);
+        if (!point.Properties.IsLeftButtonPressed)
+            return;
+
+        // Only from empty space: pressing on an item keeps its normal behaviour.
+        if (e.Source is Visual source && source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not null)
+            return;
+        if (e.Source is Visual sb && sb.FindAncestorOfType<Avalonia.Controls.Primitives.ScrollBar>(includeSelf: true) is not null)
+            return;
+
+        _marqueeStart = point.Position;
+        _marqueeAdditive = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        _marqueeBaseSelection = _marqueeAdditive
+            ? FileDisplay.Selection.SelectedIndexes.ToHashSet()
+            : [];
+    }
+
+    private void MarqueeMoved(object? sender, PointerEventArgs e)
+    {
+        if (_marqueeStart is not { } start)
+            return;
+
+        Point now = e.GetPosition(FileDisplay);
+        Rect rect = new(
+            Math.Min(start.X, now.X),
+            Math.Min(start.Y, now.Y),
+            Math.Abs(now.X - start.X),
+            Math.Abs(now.Y - start.Y)
+        );
+        if (!MarqueeRect.IsVisible && rect.Width < 4 && rect.Height < 4)
+            return; // a click, not a drag
+
+        e.Pointer.Capture(FileDisplay);
+        Canvas.SetLeft(MarqueeRect, rect.X);
+        Canvas.SetTop(MarqueeRect, rect.Y);
+        MarqueeRect.Width = rect.Width;
+        MarqueeRect.Height = rect.Height;
+        MarqueeRect.IsVisible = true;
+
+        HashSet<int> wanted = new(_marqueeBaseSelection);
+        foreach (Control container in FileDisplay.GetRealizedContainers())
+        {
+            if (container.TranslatePoint(new Point(0, 0), FileDisplay) is not { } origin)
+                continue;
+
+            if (new Rect(origin, container.Bounds.Size).Intersects(rect))
+                wanted.Add(FileDisplay.IndexFromContainer(container));
+        }
+        wanted.Remove(-1);
+
+        FileDisplay.Selection.BeginBatchUpdate();
+        try
+        {
+            foreach (int index in FileDisplay.Selection.SelectedIndexes.ToArray())
+                if (!wanted.Contains(index))
+                    FileDisplay.Selection.Deselect(index);
+            foreach (int index in wanted)
+                FileDisplay.Selection.Select(index);
+        }
+        finally
+        {
+            FileDisplay.Selection.EndBatchUpdate();
+        }
+        e.Handled = true;
+    }
+
+    private void MarqueeReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_marqueeStart is null)
+            return;
+
+        _marqueeStart = null;
+        if (MarqueeRect.IsVisible)
+        {
+            MarqueeRect.IsVisible = false;
+            e.Pointer.Capture(null);
+            e.Handled = true;
+        }
+    }
+
     // Explorer-style type-ahead: typing selects the first item whose name starts with what was
     // typed in the last second; pressing the same letter repeatedly cycles through its matches.
     private const int TypeAheadResetMs = 1000;
