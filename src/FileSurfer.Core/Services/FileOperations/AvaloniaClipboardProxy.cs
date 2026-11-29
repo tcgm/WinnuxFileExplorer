@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Media.Imaging;
@@ -22,21 +23,26 @@ public class AvaloniaClipboardProxy : IOsClipboardProxy
         new byte[] { 1, 2, 3 }
     );
 
-    private readonly IClipboard _clipboard;
-    private readonly IStorageProvider _storageProvider;
+    private readonly Func<TopLevel?> _topLevel;
 
-    public AvaloniaClipboardProxy(IClipboard clipboard, IStorageProvider storageProvider)
-    {
-        _clipboard = clipboard;
-        _storageProvider = storageProvider;
-    }
+    /// <summary>
+    /// Creates a proxy over the clipboard of whichever window <paramref name="topLevel"/> returns
+    /// at the time of each call. Windows come and go, but the clipboard is shared by all of them.
+    /// </summary>
+    public AvaloniaClipboardProxy(Func<TopLevel?> topLevel) => _topLevel = topLevel;
+
+    private IClipboard CurrentClipboard =>
+        _topLevel()?.Clipboard ?? throw new InvalidOperationException("No window is open.");
+
+    private IStorageProvider CurrentStorageProvider =>
+        _topLevel()?.StorageProvider ?? throw new InvalidOperationException("No window is open.");
 
     public Task<IResult> SetTextAsync(string text) =>
         Dispatcher.UIThread.InvokeAsync<IResult>(async () =>
         {
             try
             {
-                await _clipboard.SetTextAsync(text);
+                await CurrentClipboard.SetTextAsync(text);
                 return SimpleResult.Ok();
             }
             catch (Exception ex)
@@ -50,7 +56,7 @@ public class AvaloniaClipboardProxy : IOsClipboardProxy
         {
             try
             {
-                return await _clipboard.TryGetBitmapAsync();
+                return await CurrentClipboard.TryGetBitmapAsync();
             }
             catch
             {
@@ -63,7 +69,7 @@ public class AvaloniaClipboardProxy : IOsClipboardProxy
         {
             try
             {
-                return await _clipboard.TryGetTextAsync();
+                return await CurrentClipboard.TryGetTextAsync();
             }
             catch
             {
@@ -90,7 +96,7 @@ public class AvaloniaClipboardProxy : IOsClipboardProxy
         {
             try
             {
-                IStorageItem[]? files = await _clipboard.TryGetFilesAsync();
+                IStorageItem[]? files = await CurrentClipboard.TryGetFilesAsync();
                 return files?.Select(FromStorageItem).OfType<IFileSystemEntry>().ToArray();
             }
             catch
@@ -106,7 +112,7 @@ public class AvaloniaClipboardProxy : IOsClipboardProxy
             {
                 DataTransfer data = new();
                 data.Add(ClearedMarkItem);
-                await _clipboard.SetDataAsync(data);
+                await CurrentClipboard.SetDataAsync(data);
                 return SimpleResult.Ok();
             }
             catch (Exception ex)
@@ -126,9 +132,9 @@ public class AvaloniaClipboardProxy : IOsClipboardProxy
             List<Task<IStorageFolder?>> folderTasks = new();
             foreach (IFileSystemEntry entry in entries)
                 if (entry is DirectoryEntry)
-                    folderTasks.Add(_storageProvider.TryGetFolderFromPathAsync(entry.PathToEntry));
+                    folderTasks.Add(CurrentStorageProvider.TryGetFolderFromPathAsync(entry.PathToEntry));
                 else if (entry is FileEntry)
-                    fileTasks.Add(_storageProvider.TryGetFileFromPathAsync(entry.PathToEntry));
+                    fileTasks.Add(CurrentStorageProvider.TryGetFileFromPathAsync(entry.PathToEntry));
 
             IEnumerable<IStorageItem> files = (await Task.WhenAll(fileTasks))
                 .Where(file => file is not null)
@@ -138,7 +144,7 @@ public class AvaloniaClipboardProxy : IOsClipboardProxy
                 .Cast<IStorageItem>();
 
             IEnumerable<IStorageItem> storageItems = files.Concat(folders);
-            await _clipboard.SetFilesAsync(storageItems);
+            await CurrentClipboard.SetFilesAsync(storageItems);
             return SimpleResult.Ok();
         }
         catch (Exception ex)

@@ -221,6 +221,11 @@ public sealed class SettingsWindowViewModel : ReactiveObject
     public bool AutomaticRefresh { get; set; }
 
     /// <summary>
+    /// Gets or sets whether new windows are launched in a separate process.
+    /// </summary>
+    public bool LaunchWindowsInSeparateProcess { get; set; }
+
+    /// <summary>
     /// Gets or sets the automatic refresh interval in milliseconds.
     /// </summary>
     public int? AutomaticRefreshInterval { get; set; }
@@ -288,6 +293,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
         GitIntegration = settings.gitIntegration;
         ShowUndoRedoErrorDialogs = settings.showUndoRedoErrorDialogs;
         AutomaticRefresh = settings.automaticRefresh;
+        LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
         AutomaticRefreshInterval = settings.automaticRefreshInterval;
         SynchronizerPollingInterval = settings.synchronizerPollingInterval;
     }
@@ -321,6 +327,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             gitIntegration = GitIntegration,
             showUndoRedoErrorDialogs = ShowUndoRedoErrorDialogs,
             automaticRefresh = AutomaticRefresh,
+            launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
             automaticRefreshInterval =
                 AutomaticRefreshInterval ?? AutomaticRefreshIntervalLowerBound,
             synchronizerPollingInterval =

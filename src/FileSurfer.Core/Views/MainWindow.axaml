@@ -36,6 +36,8 @@
         <KeyBinding Command="{Binding GoUpCommand}" Gesture="{DynamicResource GoUpGesture}" />
         <!--  Explorer: Ctrl+F1 minimizes / expands the ribbon  -->
         <KeyBinding Command="{Binding ToggleRibbonModeCommand}" Gesture="Ctrl+F1" />
+        <!--  Explorer: Ctrl+N opens a new window at the current folder  -->
+        <KeyBinding Command="{Binding NewWindowCommand}" Gesture="Ctrl+N" />
     </Window.KeyBindings>
 
     <Window.Resources>
@@ -364,6 +366,7 @@
                             <Button.Content>File</Button.Content>
                             <Button.Flyout>
                                 <MenuFlyout>
+                                    <MenuItem Classes="MenuOption" Command="{Binding NewWindowCommand}" Header="Open new window" InputGesture="Ctrl+N" />
                                     <MenuItem Classes="MenuOption" Command="{Binding OpenTerminalCommand}" Header="Open terminal here" />
                                     <Separator />
                                     <MenuItem Classes="MenuOption" Click="OpenSettings" Header="Options" />
@@ -1147,7 +1150,6 @@
                 <Button Classes="StateButton FileOperationButton"
                         Command="{Binding NewFileCommand}"
                         Content="&#xEA7F;"
-                        HotKey="Ctrl+N"
                         ToolTip.Tip="New File" />
                 <Button Classes="StateButton FileOperationButton"
                         Command="{Binding NewDirCommand}"

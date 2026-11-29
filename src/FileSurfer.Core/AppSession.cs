@@ -1,0 +1,92 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using FileSurfer.Core.Models;
+using FileSurfer.Core.Models.FileInformation;
+using FileSurfer.Core.Models.Sftp;
+using FileSurfer.Core.Services.FileOperations;
+using FileSurfer.Core.ViewModels;
+
+namespace FileSurfer.Core;
+
+/// <summary>
+/// State shared by every window of one app process: local file system services, the clipboard,
+/// Quick Access and SFTP connections.
+/// </summary>
+/// <remarks>
+/// Each window used to own its own copies, so with several windows a pin made in one window was
+/// lost when another window, closed later, saved its own list.
+/// </remarks>
+public sealed class AppSession : IDisposable
+{
+    /// <summary>
+    /// Gets the local file system services.
+    /// </summary>
+    public LocalFileSystem LocalFs { get; }
+
+    /// <summary>
+    /// Gets the clipboard manager, shared so that cut in one window and paste in another works.
+    /// </summary>
+    public IClipboardManager ClipboardManager { get; }
+
+    /// <summary>
+    /// Gets the Quick Access entries shown in every window's navigation pane.
+    /// </summary>
+    public ObservableCollection<SideBarEntryViewModel> QuickAccess { get; } = new();
+
+    /// <summary>
+    /// Gets the SFTP connections; an open connection is usable from every window.
+    /// </summary>
+    public ObservableCollection<SftpConnectionViewModel> SftpConnections { get; } = [];
+
+    /// <summary>
+    /// Creates the session and loads Quick Access and SFTP connections from settings.
+    /// </summary>
+    public AppSession(LocalFileSystem localFs, IClipboardManager clipboardManager)
+    {
+        LocalFs = localFs;
+        ClipboardManager = clipboardManager;
+        LoadQuickAccess();
+        foreach (SftpConnection connection in FileSurferSettings.SftpConnections)
+            SftpConnections.Add(new SftpConnectionViewModel(connection));
+    }
+
+    private void LoadQuickAccess()
+    {
+        foreach (string path in FileSurferSettings.QuickAccess)
+        {
+            ExistsInfo exists = LocalFs.LocalFileInfoProvider.Exists(path);
+            IFileSystemEntry? entry =
+                exists.AsDir ? new DirectoryEntry(path, LocalPathTools.Instance)
+                : exists.AsFile ? new FileEntry(path, LocalPathTools.Instance)
+                : null;
+
+            if (entry is not null)
+                QuickAccess.Add(new SideBarEntryViewModel(LocalFs, entry));
+        }
+    }
+
+    /// <summary>
+    /// Copies the shared lists into <see cref="FileSurferSettings"/> (not yet written to disk).
+    /// </summary>
+    public void StoreInSettings()
+    {
+        FileSurferSettings.QuickAccess = QuickAccess.Select(entry => entry.PathToEntry).ToList();
+        FileSurferSettings.SftpConnections = SftpConnections
+            .Select(vm => vm.SftpConnection)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Stores the shared lists in settings and releases connections and services. Called once,
+    /// when the last window closes.
+    /// </summary>
+    public void Dispose()
+    {
+        StoreInSettings();
+        foreach (SftpConnectionViewModel connection in SftpConnections)
+            connection.FileSystem?.Dispose();
+
+        LocalFs.Dispose();
+    }
+}

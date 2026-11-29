@@ -1,15 +1,10 @@
 ﻿using System;
 using System.IO;
 using Avalonia;
-using Avalonia.Input.Platform;
 using FileSurfer.Core;
 using FileSurfer.Core.Models;
-using FileSurfer.Core.Models.Sftp;
-using FileSurfer.Core.Services.Dialogs;
 using FileSurfer.Core.Services.FileOperations;
 using FileSurfer.Core.Services.VersionControl;
-using FileSurfer.Core.ViewModels;
-using FileSurfer.Core.Views;
 using FileSurfer.Windows.Models.FileInformation;
 using FileSurfer.Windows.Services.FileOperations;
 using FileSurfer.Windows.Services.PackageInstaller;
@@ -48,11 +43,7 @@ internal static class Program
 /// </summary>
 public class WindowsPlatformBootstrap : IPlatformBootstrap
 {
-    public MainWindowViewModel GetViewModel(
-        string initialDir,
-        MainWindow mainWindow,
-        Action<bool> setDarkMode
-    )
+    public LocalFileSystem CreateLocalFileSystem()
     {
         WindowsFileInfoProvider fileInfoProvider = new();
         WindowsFileIoHandler fileIoHandler = new(fileInfoProvider);
@@ -70,18 +61,7 @@ public class WindowsPlatformBootstrap : IPlatformBootstrap
             GitIntegration = new LocalGitIntegration(shellHandler),
             PackageInstaller = new WindowsPackageInstaller(),
         };
-
-        AvaloniaDialogService dialogService = new(mainWindow);
-        IClipboard clipboard = mainWindow.Clipboard ?? throw new InvalidDataException();
-        ClipboardManager clipboardManager = new(
-            new AvaloniaClipboardProxy(clipboard, mainWindow.StorageProvider),
-            localFileSystem
-        );
-        return new MainWindowViewModel(initialDir, localFileSystem, dialogService, setDarkMode)
-        {
-            SftpFsFactory = new SftpFileSystemFactory(dialogService),
-            ClipboardManager = clipboardManager,
-        };
+        return localFileSystem;
     }
 
     public IDefaultSettingsProvider GetDefaultSettingsProvider() =>

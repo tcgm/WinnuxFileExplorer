@@ -130,9 +130,10 @@ public static class FileSurferSettings
     );
 
     /// <summary>
-    /// Executes this function when settings are updated in <see cref="ImportSettings"/>.
+    /// Raised when settings are updated in <see cref="ImportSettings"/>. Every open window
+    /// subscribes, so this is an event rather than a single callback.
     /// </summary>
-    public static Action? OnSettingsChange { private get; set; }
+    public static event Action? SettingsChanged;
 
     /// <summary>
     /// Returns the default set of settings for the <see cref="FileSurfer"/> app.
@@ -168,6 +169,7 @@ public static class FileSurferSettings
             gitIntegration = GitIntegration,
             showUndoRedoErrorDialogs = ShowUndoRedoErrorDialogs,
             automaticRefresh = AutomaticRefresh,
+            launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
             automaticRefreshInterval = AutomaticRefreshInterval,
             synchronizerPollingInterval = SynchronizerPollingInterval,
             quickAccess = QuickAccess,
@@ -297,6 +299,12 @@ public static class FileSurferSettings
     /// Indicates whether the file explorer should automatically refresh at intervals.
     /// </summary>
     public static bool AutomaticRefresh { get; set; }
+
+    /// <summary>
+    /// Like Explorer's "Launch folder windows in a separate process": when set, new windows start
+    /// a new app process instead of opening inside the running one.
+    /// </summary>
+    public static bool LaunchWindowsInSeparateProcess { get; set; }
 
     /// <summary>
     /// Sets the interval (in milliseconds) for automatic refreshing of the file explorer.
@@ -436,6 +444,7 @@ public static class FileSurferSettings
         GitIntegration = settings.gitIntegration;
         ShowUndoRedoErrorDialogs = settings.showUndoRedoErrorDialogs;
         AutomaticRefresh = settings.automaticRefresh;
+        LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
 
         AutomaticRefreshInterval = ClampValue(
             settings.automaticRefreshInterval,
@@ -453,7 +462,7 @@ public static class FileSurferSettings
         ShowExtensions = settings.showExtensions;
         ShowItemCheckboxes = settings.showItemCheckboxes;
 
-        OnSettingsChange?.Invoke();
+        SettingsChanged?.Invoke();
     }
 
     private static TEnum SafeParseEnum<TEnum>(string? enumValueName)

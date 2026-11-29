@@ -100,6 +100,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     private readonly UndoRedoHandler<Location> _locationHistory;
     private readonly SearchManager _searchManager;
     private readonly LocalFileSystem _localFs;
+    private readonly AppSession _session;
     private readonly IDialogService _dialogService;
     private readonly Action<bool> _setDarkMode;
 
@@ -240,7 +241,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// <summary>
     /// Holds <see cref="FileSystemEntryViewModel"/>s displayed in Quick Access.
     /// </summary>
-    public ObservableCollection<SideBarEntryViewModel> QuickAccess { get; } = new();
+    public ObservableCollection<SideBarEntryViewModel> QuickAccess => _session.QuickAccess;
 
     /// <summary>
     /// Holds the Special Folders <see cref="FileSystemEntryViewModel"/>s.
@@ -255,7 +256,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// <summary>
     /// Holds the parameters for <see cref="SftpConnection"/>
     /// </summary>
-    public ObservableCollection<SftpConnectionViewModel> SftpConnectionsVms { get; } = [];
+    public ObservableCollection<SftpConnectionViewModel> SftpConnectionsVms =>
+        _session.SftpConnections;
 
     /// <summary>
     /// Holds the label currently displayed in the PathBox.
@@ -549,6 +551,16 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<Unit, Unit> NewTextDocumentCommand { get; }
 
     /// <summary>
+    /// Gets the command that opens a new window at the current local folder (Ctrl+N).
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> NewWindowCommand { get; }
+
+    /// <summary>
+    /// Opens a new window at the given directory; provided by the app.
+    /// </summary>
+    public Action<string?>? OpenNewWindow { private get; init; }
+
+    /// <summary>
     /// Gets the command that creates a new directory.
     /// </summary>
     public ReactiveCommand<Unit, Unit> NewDirCommand { get; }
@@ -780,12 +792,13 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// </param>
     public MainWindowViewModel(
         string initialDir,
-        LocalFileSystem localFs,
+        AppSession session,
         IDialogService dialogService,
         Action<bool> setDarkMode
     )
     {
-        _localFs = localFs;
+        _session = session;
+        _localFs = session.LocalFs;
         CurrentLocation = new Location(_localFs, _localFs.LocalFileInfoProvider.GetRoot()); // Placeholder
         _dialogService = dialogService;
         _setDarkMode = setDarkMode;
@@ -860,6 +873,9 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         CancelSearchCommand = ReactiveCommand.CreateFromTask(CancelSearchAndGoBackAsync);
         NewFileCommand = ReactiveCommand.CreateFromTask(NewFileAsync, notSearching);
         NewTextDocumentCommand = ReactiveCommand.CreateFromTask(NewTextDocumentAsync, notSearching);
+        NewWindowCommand = ReactiveCommand.Create(
+            () => OpenNewWindow?.Invoke(CurrentLocation.FileSystem.IsLocal() ? CurrentLocation.Path : null)
+        );
         NewDirCommand = ReactiveCommand.CreateFromTask(NewDirAsync, notSearching);
         RenameCommand = ReactiveCommand.CreateFromTask<string>(RenameAsync, selection);
         CutCommand = ReactiveCommand.CreateFromTask(CutAsync, selection);
@@ -899,45 +915,22 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         GitCommitCommand = ReactiveCommand.CreateFromTask<string>(GitCommitAsync);
         GitPushCommand = ReactiveCommand.CreateFromTask(GitPushAsync);
 
-        LoadQuickAccess();
         LoadDrives();
-        LoadSftpConnections();
         LoadSettings(false);
         SetInitialLocation(initialDir);
-        FileSurferSettings.OnSettingsChange = () => LoadSettings(true);
+        FileSurferSettings.SettingsChanged += OnSettingsChanged;
         SelectedFiles.CollectionChanged += UpdateSelectionInfo;
         FileEntries.CollectionChanged += UpdateSelectionInfo;
         this.WhenAnyValue(x => x.PathBoxText).Subscribe(BuildBreadcrumbs);
     }
 
-    private void LoadQuickAccess()
-    {
-        foreach (string path in FileSurferSettings.QuickAccess)
-        {
-            IFileSystemEntry? entry = null;
-
-            ExistsInfo exists = _localFs.LocalFileInfoProvider.Exists(path);
-            if (exists.AsDir)
-                entry = new DirectoryEntry(path, LocalPathTools.Instance);
-            else if (exists.AsFile)
-                entry = new FileEntry(path, LocalPathTools.Instance);
-
-            if (entry is not null)
-                QuickAccess.Add(new SideBarEntryViewModel(_localFs, entry));
-        }
-    }
+    private void OnSettingsChanged() => LoadSettings(true);
 
     private void LoadDrives()
     {
         Drives.Clear();
         foreach (DriveEntryInfo driveEntry in _localFs.LocalFileInfoProvider.GetDrives())
             Drives.Add(new SideBarEntryViewModel(_localFs, driveEntry));
-    }
-
-    private void LoadSftpConnections()
-    {
-        foreach (SftpConnection connection in FileSurferSettings.SftpConnections)
-            SftpConnectionsVms.Add(new SftpConnectionViewModel(connection));
     }
 
     private void SetInitialLocation(string localPath)
@@ -1075,13 +1068,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         return true;
     }
 
-    private void SaveSettings()
-    {
-        FileSurferSettings.QuickAccess = QuickAccess.Select(entry => entry.PathToEntry).ToList();
-        FileSurferSettings.SftpConnections = SftpConnectionsVms
-            .Select(vm => vm.SftpConnection)
-            .ToList();
-    }
+    private void SaveSettings() => _session.StoreInSettings();
 
     /// <summary>
     /// Saves the settings and disposes all owned resources.
@@ -1089,14 +1076,12 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public void Dispose()
     {
         SaveSettings();
+        FileSurferSettings.SettingsChanged -= OnSettingsChanged;
         _refreshTimer?.Stop();
         _dirWatcher.Dispose();
 
         _searchManager.Dispose();
-
-        foreach (SftpConnectionViewModel connection in SftpConnectionsVms)
-            connection.FileSystem?.Dispose();
-
-        _localFs.Dispose();
+        // Local file system services and SFTP connections belong to the AppSession, which is
+        // disposed when the last window closes.
     }
 }

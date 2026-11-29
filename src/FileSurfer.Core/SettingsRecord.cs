@@ -68,6 +68,7 @@ public record SettingsRecord
     public bool gitIntegration { get; set; } = true;
     public bool showUndoRedoErrorDialogs { get; set; } = true;
     public bool automaticRefresh { get; set; } = true;
+    public bool launchWindowsInSeparateProcess { get; set; } = false;
     public int automaticRefreshInterval { get; set; } = 3000;
     public int synchronizerPollingInterval { get; set; } = 3000;
     public List<string> quickAccess { get; set; } = new();

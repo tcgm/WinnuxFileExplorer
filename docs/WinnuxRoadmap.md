@@ -42,7 +42,7 @@ These come before any new features.
 | ~~The labeled swap partition appears in the sidebar as `[SWAP]`.~~ **Fixed** along with the drive parsing: `lsblk -J` nests partitions under `children`, which the old code never read. Partitions, whole-disk USB sticks, LUKS/LVM/RAID and optical media are now found; swap, `/boot`, `/efi` and snap loops are skipped. Not yet run against a real `lsblk`. | `LinuxFileInfoProvider.cs` |
 | ~~While a search runs, "Searching..." appears as a clickable breadcrumb segment.~~ **Fixed** (not yet checked on screen): the breadcrumb keeps the searched folder's segments and adds one status segment, which returns to the folder when clicked. Cancelling a search restores the path. | `MainWindowViewModel.cs` / `SearchManager.cs` |
 | ~~The details pane keeps showing the old item after the selection is cleared.~~ **Fixed** (not yet checked on screen): it shows "N items" with nothing selected and "N items selected" for several, as Explorer does. | `MainWindow.axaml.cs` |
-| Smaller UI bugs. **Fixed:** New › Text Document now creates "New Text Document.txt". Paste shortcut links the clipboard's files into the current folder. Ribbon Pin to Quick access and Copy path act on the selection (Copy path quotes each path). The ribbon can switch back (chevron, Ctrl+F1). The Email body is escaped once, and Linux attaches the files via `xdg-email`. Copy names go "(2)", "(3)" like Win10. **Still open:** **Ctrl+N** creates a file (Win10: new window); left until multi-window support exists. | various |
+| Smaller UI bugs. **Fixed:** New › Text Document now creates "New Text Document.txt". Paste shortcut links the clipboard's files into the current folder. Ribbon Pin to Quick access and Copy path act on the selection (Copy path quotes each path). The ribbon can switch back (chevron, Ctrl+F1). The Email body is escaped once, and Linux attaches the files via `xdg-email`. Copy names go "(2)", "(3)" like Win10. **Ctrl+N** now opens a new window (see Windows and keyboard). | various |
 
 ---
 
@@ -167,7 +167,7 @@ These come before any new features.
 
 | Feature | Status | Notes |
 |---|---|---|
-| Multiple windows (Ctrl+N, Open in new window) | Missing | The app closes when its single window closes. |
+| Multiple windows (Ctrl+N, Open in new window) | Partial | Ctrl+N and File › Open new window open another window in the same process. Windows share Quick Access, SFTP connections, the clipboard and the file system services (`AppSession`), and the app exits when the last window closes. The option "Launch folder windows in a separate process" (as in Explorer) starts a new process instead. Still to do: a context-menu "Open in new window", and single-instance handoff (launching the app again should open a window in the running process). |
 | Remember window size, position and pane state | Missing | |
 | Shortcuts present | Done | Ctrl+Shift+N, F2, Ctrl+F, F5, Alt+←/→/↑, Del, Shift+Del, Ctrl+Z/Y, Ctrl+A. |
 | Shortcuts missing | Missing | Alt+D, Ctrl+L, F3, Ctrl+E, F4, F6, F11, Backspace, Alt+Enter, Alt+P, Alt+Shift+P, Ctrl+Shift+E, Ctrl+F1. |

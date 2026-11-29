@@ -39,6 +39,7 @@ public class IconLoadSchedulerTests
     {
         IconLoadScheduler scheduler = new(1);
         TaskCompletionSource gate = new();
+        TaskCompletionSource blockerRunning = new();
         int started = 0;
 
         CancellationToken oldView = scheduler.CurrentToken;
@@ -46,6 +47,7 @@ public class IconLoadSchedulerTests
             async () =>
             {
                 Interlocked.Increment(ref started);
+                blockerRunning.SetResult();
                 await gate.Task;
                 return "first";
             },
@@ -65,6 +67,7 @@ public class IconLoadSchedulerTests
             )
             .ToArray();
 
+        await blockerRunning.Task.WaitAsync(TimeSpan.FromSeconds(10));
         scheduler.CancelPending(); // the user navigated away
         gate.SetResult();
 
