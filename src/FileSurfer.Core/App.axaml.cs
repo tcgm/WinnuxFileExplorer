@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -58,12 +59,11 @@ public class App : Application
         FileSurferSettings.Initialize(Bootstrap.GetDefaultSettingsProvider());
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            SimpleResult result = ValidateArgs(desktop.Args, out string? initialDir);
-            if (!result.IsOk)
-            {
-                desktop.Shutdown(1);
-                return;
-            }
+            string? initialDir = StartupArgs.ResolveInitialDirectory(
+                desktop.Args,
+                Directory.Exists,
+                File.Exists
+            );
 
             MainWindow mainWindow = new();
             mainWindow.DataContext = Bootstrap.GetViewModel(
@@ -79,17 +79,4 @@ public class App : Application
 
     private void SetDarkMode(bool darkMode) =>
         RequestedThemeVariant = darkMode ? ThemeVariant.Dark : ThemeVariant.Light;
-
-    private static SimpleResult ValidateArgs(string[]? args, out string? directory)
-    {
-        directory = null;
-
-        if (args?.Length > 1)
-            return SimpleResult.Error("Incorrect number of arguments.");
-
-        if (args?.Length == 1)
-            directory = args[0];
-
-        return SimpleResult.Ok();
-    }
 }
