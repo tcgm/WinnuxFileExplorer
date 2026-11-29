@@ -69,12 +69,71 @@ public class LinuxShellHandler : IShellCommandHandler
         }
     }
 
+    // Always hand the file to xdg-open. ProcessStartInfo with UseShellExecute=true executes any
+    // file that has an execute bit instead of opening it, and on NTFS/exFAT mounts every file has
+    // one.
     public IResult OpenFile(string filePath)
     {
         try
         {
             using Process process = new();
-            process.StartInfo = new ProcessStartInfo(filePath) { UseShellExecute = true };
+            process.StartInfo = new ProcessStartInfo("xdg-open")
+            {
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(filePath) ?? string.Empty,
+            };
+            process.StartInfo.ArgumentList.Add(filePath);
+            process.Start();
+            return SimpleResult.Ok();
+        }
+        catch (Exception ex)
+        {
+            return SimpleResult.Error(ex.Message);
+        }
+    }
+
+    private const UnixFileMode AnyExecute =
+        UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+
+    // A program is an executable file that is an ELF binary (including AppImages) or a script
+    // with a shebang. Other files with an execute bit (e.g. everything on an NTFS mount) are not.
+    public bool IsRunnableProgram(string filePath)
+    {
+        if (OperatingSystem.IsWindows())
+            return false;
+
+        try
+        {
+            if ((File.GetUnixFileMode(filePath) & AnyExecute) == 0)
+                return false;
+
+            Span<byte> header = stackalloc byte[4];
+            using FileStream stream = File.OpenRead(filePath);
+            int read = stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
+            return IsProgramHeader(header[..read]);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Determines whether a file header marks a program: an ELF binary or a shebang script.
+    /// </summary>
+    public static bool IsProgramHeader(ReadOnlySpan<byte> header) =>
+        header.StartsWith("\u007FELF"u8) || header.StartsWith("#!"u8);
+
+    public IResult RunProgram(string filePath)
+    {
+        try
+        {
+            using Process process = new();
+            process.StartInfo = new ProcessStartInfo(filePath)
+            {
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(filePath) ?? string.Empty,
+            };
             process.Start();
             return SimpleResult.Ok();
         }

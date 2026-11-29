@@ -186,6 +186,28 @@ public interface IDialogService
     public Task<bool> ConfirmationDialogAsync(string title, string question);
 
     /// <summary>
+    /// Shows a two-choice dialog with custom button labels.
+    /// </summary>
+    /// <param name="title">
+    /// Dialog window title.
+    /// </param>
+    /// <param name="question">
+    /// Question shown to the user.
+    /// </param>
+    /// <param name="yesText">
+    /// Label of the affirmative button.
+    /// </param>
+    /// <param name="noText">
+    /// Label of the alternative button. Enter selects this choice.
+    /// </param>
+    /// <returns>
+    /// <see langword="true"/> for <paramref name="yesText"/>, <see langword="false"/> for
+    /// <paramref name="noText"/>, or <see langword="null"/> when the dialog was cancelled
+    /// (Escape or closing the window).
+    /// </returns>
+    public Task<bool?> ChoiceDialogAsync(string title, string question, string yesText, string noText);
+
+    /// <summary>
     /// Shows an input dialog and returns user-entered text.
     /// </summary>
     /// <param name="title">

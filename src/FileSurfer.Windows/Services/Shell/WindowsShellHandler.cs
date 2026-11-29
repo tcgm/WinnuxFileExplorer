@@ -48,6 +48,11 @@ public class WindowsShellHandler : ILocalShellHandler
         }
     }
 
+    // Explorer runs executables on open, so Windows never prompts.
+    public bool IsRunnableProgram(string filePath) => false;
+
+    public IResult RunProgram(string filePath) => OpenFile(filePath);
+
     public IResult OpenFile(string filePath)
     {
         try

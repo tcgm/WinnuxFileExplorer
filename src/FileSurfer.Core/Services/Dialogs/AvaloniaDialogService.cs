@@ -148,6 +148,22 @@ public sealed class AvaloniaDialogService : IDialogService
         return result is true;
     }
 
+    public Task<bool?> ChoiceDialogAsync(
+        string title,
+        string question,
+        string yesText,
+        string noText
+    ) =>
+        Dispatcher.UIThread.InvokeAsync(async () =>
+            await new ConfirmationDialogWindow
+            {
+                Title = title,
+                Question = question,
+                YesText = yesText,
+                NoText = noText,
+            }.ShowDialog<bool?>(_parentWindow)
+        );
+
     public Task<string?> InputDialogAsync(string title, string context, bool secret) =>
         Dispatcher.UIThread.InvokeAsync(async () =>
         {

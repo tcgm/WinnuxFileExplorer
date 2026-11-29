@@ -44,6 +44,18 @@ public class MockShellHandler : ServiceMock, ILocalShellHandler
         return SimpleResult.Ok();
     }
 
+    public bool IsRunnableProgram(string filePath)
+    {
+        RecordCall(nameof(IsRunnableProgram), filePath);
+        return false;
+    }
+
+    public IResult RunProgram(string filePath)
+    {
+        RecordCall(nameof(RunProgram), filePath);
+        return SimpleResult.Ok();
+    }
+
     public IResult OpenFile(string filePath)
     {
         RecordCall(nameof(OpenFile), filePath);

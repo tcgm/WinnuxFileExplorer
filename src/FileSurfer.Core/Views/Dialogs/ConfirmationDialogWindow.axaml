@@ -24,8 +24,8 @@
 
         <Rectangle Grid.Row="1" Classes="BottomRectangle" />
         <Grid Grid.Row="1" HorizontalAlignment="Right" ColumnDefinitions="Auto Auto">
-            <Button Margin="0 0 -2 0" Classes="BottomButton" Click="OnNoClicked" Content="No" />
-            <Button Grid.Column="1" Classes="BottomButton" Click="OnYesClicked" Content="Yes" />
+            <Button x:Name="NoButton" Margin="0 0 -2 0" Classes="BottomButton" Click="OnNoClicked" Content="No" />
+            <Button x:Name="YesButton" Grid.Column="1" Classes="BottomButton" Click="OnYesClicked" Content="Yes" />
         </Grid>
     </Grid>
 

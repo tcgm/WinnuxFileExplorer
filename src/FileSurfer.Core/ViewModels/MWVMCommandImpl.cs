@@ -12,6 +12,7 @@ using FileSurfer.Core.Models.Sftp;
 using FileSurfer.Core.Services.Dialogs;
 using FileSurfer.Core.Services.FileOperations;
 using FileSurfer.Core.Services.FileOperations.Undoable;
+using FileSurfer.Core.Services.Shell;
 using FileSurfer.Core.Services.VersionControl;
 using FileSurfer.Core.Views;
 
@@ -115,7 +116,33 @@ public sealed partial class MainWindowViewModel
         else if (fs.FileInfoProvider.IsLinkedToDirectory(entry.PathToEntry, out string? dir))
             await SetNewLocationAsync(dir);
         else if (fs.IsLocal())
-            ShowIfError(_localFs.LocalShellHandler.OpenFile(entry.PathToEntry));
+            await OpenLocalFileAsync(entry.PathToEntry);
+    }
+
+    /// <summary>
+    /// Opens a local file with its default app. If the file is a program, asks whether to run it
+    /// or open it instead, so opening a file never executes it unasked.
+    /// </summary>
+    private async Task OpenLocalFileAsync(string filePath)
+    {
+        ILocalShellHandler shell = _localFs.LocalShellHandler;
+        if (!shell.IsRunnableProgram(filePath))
+        {
+            ShowIfError(shell.OpenFile(filePath));
+            return;
+        }
+
+        string name = LocalPathTools.GetFileName(filePath);
+        bool? run = await _dialogService.ChoiceDialogAsync(
+            "Run or open?",
+            $"\"{name}\" is a program.\n\nDo you want to run it, or open it with its default app?",
+            "Run",
+            "Open"
+        );
+        if (run is null)
+            return;
+
+        ShowIfError(run.Value ? shell.RunProgram(filePath) : shell.OpenFile(filePath));
     }
 
     private async Task OpenSideBarEntryAsync(SideBarEntryViewModel entry)
@@ -127,7 +154,7 @@ public sealed partial class MainWindowViewModel
         )
             await SetLocationAsync(_localFs.GetLocation(dir));
         else
-            ShowIfError(_localFs.LocalShellHandler.OpenFile(entry.PathToEntry));
+            await OpenLocalFileAsync(entry.PathToEntry);
     }
 
     private async Task OpenSftpConnectionAsync(SftpConnectionViewModel connectionVm)
@@ -183,22 +210,20 @@ public sealed partial class MainWindowViewModel
             );
     }
 
-    private Task OpenEntries()
+    private async Task OpenEntries()
     {
         IFileSystem fs = CurrentLocation.FileSystem;
         FileSystemEntryViewModel[] entries = SelectedFiles.ConvertToArray();
 
         if (!fs.IsLocal() || entries.Length == 0)
-            return Task.CompletedTask;
+            return;
 
         foreach (FileSystemEntryViewModel e in entries)
             if (e.IsDirectory || fs.FileInfoProvider.IsLinkedToDirectory(e.PathToEntry, out _))
-                return Task.CompletedTask;
+                return;
 
         foreach (FileSystemEntryViewModel entry in entries)
-            ShowIfError(_localFs.LocalShellHandler.OpenFile(entry.PathToEntry));
-
-        return Task.CompletedTask;
+            await OpenLocalFileAsync(entry.PathToEntry);
     }
 
     private void OpenInNotepad()

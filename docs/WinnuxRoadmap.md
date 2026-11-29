@@ -32,7 +32,7 @@ These come before any new features.
 | **Linux trash restore can restore the wrong item**: it picks an index from `trash-list`, but `trash-restore` lists by path prefix in its own order. | `LinuxBinInteraction.cs` |
 | **Windows bin restore matches the verb text "ESTORE"**, so it breaks on localized Windows. | `WindowsBinInteraction.cs` |
 | **Linux `Directory.Move` fails across mount points**, so moving a folder to a USB drive fails. | `LinuxFileIOHandler.cs` |
-| **Double-clicking a file with the executable bit set runs it** instead of opening it (.NET ShellExecute). Every file on NTFS/exFAT mounts is +x. | `LinuxShellHandler.cs` |
+| ~~**Double-clicking a file with the executable bit set runs it** instead of opening it (.NET ShellExecute). Every file on NTFS/exFAT mounts is +x.~~ **Fixed:** files always open through `xdg-open`. Real programs (+x and an ELF or `#!` header) first ask **Run / Open**, like Dolphin and Nautilus; Esc cancels and Enter picks Open. Windows is unchanged (.exe runs, as in Explorer). Not yet tested on a real Linux desktop. | `LinuxShellHandler.cs` |
 | ~~**The Flatpak doesn't start on Wayland**: `--socket=fallback-x11` with `wayland` gives an X11-only app no display.~~ **Fixed:** the manifest now requests `--socket=x11` (not yet verified with a real Flatpak build). The sandbox still lacks its tools (§3 Packaging). | `packaging/flatpak/*.yml` |
 | More than one CLI argument (e.g. `%F` with two folders) makes the app exit silently with code 1. | `App.axaml.cs` |
 | The paste order checks bitmap → text → files, so files copied from Nautilus/Dolphin (which also offer text) may paste as "New Text File.txt". | `ClipboardManager.cs` |

@@ -93,6 +93,30 @@ public interface ILocalShellHandler : IShellHandler
     public IResult OpenFile(string filePath);
 
     /// <summary>
+    /// Determines whether <paramref name="filePath"/> is a program the user may want to run rather
+    /// than open, in which case the UI asks first. <see cref="OpenFile"/> never runs it.
+    /// </summary>
+    /// <param name="filePath">
+    /// The full path to the file.
+    /// </param>
+    /// <returns>
+    /// <see langword="true"/> when opening the file should prompt "Run or Open"; otherwise
+    /// <see langword="false"/>.
+    /// </returns>
+    public bool IsRunnableProgram(string filePath);
+
+    /// <summary>
+    /// Runs the program at <paramref name="filePath"/> with its directory as working directory.
+    /// </summary>
+    /// <param name="filePath">
+    /// The full path to the program.
+    /// </param>
+    /// <returns>
+    /// The operation result, including any launch error details.
+    /// </returns>
+    public IResult RunProgram(string filePath);
+
+    /// <summary>
     /// Opens the specified file in the configured text editor (referred to as Notepad in settings).
     /// </summary>
     /// <param name="filePath">
