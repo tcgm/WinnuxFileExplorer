@@ -111,7 +111,7 @@ public partial class MainWindow : Window
             if (_viewModel.ShowItemCheckboxes)
                 FileDisplay.SelectionMode = SelectionMode.Multiple | SelectionMode.Toggle;
             _viewModel.SelectedFiles.CollectionChanged += OnSelectedFilesChanged;
-            _viewModel.SelectedFiles.CollectionChanged += (_, _) => SyncSelectionToListBox();
+            _viewModel.SelectedFiles.CollectionChanged += (_, _) => ScheduleSyncSelectionToListBox();
             _viewModel.ViewModeRequested += SetView;
             // New items start in rename mode, as in Explorer.
             _viewModel.RenameRequested += entry =>
@@ -419,6 +419,27 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool _selectionSyncPending;
+
+    // SelectedFiles often changes inside a FileEntries change (a reload clears the list, which
+    // clears the selection) before the list box itself has seen that change; touching its
+    // selection then would index stale items and abort the reload. So sync once things settle.
+    private void ScheduleSyncSelectionToListBox()
+    {
+        if (_selectionSyncPending || _syncingSelection)
+            return;
+
+        _selectionSyncPending = true;
+        Dispatcher.UIThread.Post(
+            () =>
+            {
+                _selectionSyncPending = false;
+                SyncSelectionToListBox();
+            },
+            DispatcherPriority.Background
+        );
+    }
+
     // View model -> list box: re-apply SelectedFiles (select all/none, restore after reload...).
     private void SyncSelectionToListBox()
     {
@@ -474,7 +495,8 @@ public partial class MainWindow : Window
     {
         _dragStart = null;
         _deferredSelect = null;
-        if (!e.GetCurrentPoint(FileDisplay).Properties.IsLeftButtonPressed)
+        PointerPointProperties props = e.GetCurrentPoint(FileDisplay).Properties;
+        if (!props.IsLeftButtonPressed && !props.IsRightButtonPressed)
             return;
         if (e.Source is not Visual source || source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not { } container)
             return;
@@ -482,6 +504,9 @@ public partial class MainWindow : Window
             return;
 
         _dragStart = e.GetPosition(FileDisplay);
+        _dragWithRightButton = props.IsRightButtonPressed;
+        if (_dragWithRightButton)
+            return; // the list selects on right-click; the context menu opens on release
 
         // Pressing an already-selected item of a multi-selection keeps the selection until the
         // button is released, so the whole selection can be dragged (as in Explorer).
@@ -508,7 +533,8 @@ public partial class MainWindow : Window
     {
         if (_dragStart is not { } start || _viewModel is null || MarqueeRect.IsVisible)
             return;
-        if (!e.GetCurrentPoint(FileDisplay).Properties.IsLeftButtonPressed)
+        PointerPointProperties props = e.GetCurrentPoint(FileDisplay).Properties;
+        if (_dragWithRightButton ? !props.IsRightButtonPressed : !props.IsLeftButtonPressed)
         {
             _dragStart = null;
             return;
@@ -535,7 +561,19 @@ public partial class MainWindow : Window
                 data.Add(DataTransferItem.CreateFile(storage));
         }
 
-        await DragDrop.DoDragDropAsync(e, data, DragDropEffects.Copy | DragDropEffects.Move);
+        // A right-drag ends in Explorer's "Copy here / Move here / Create shortcuts here" menu.
+        _rightDragInProgress = _dragWithRightButton;
+        _suppressNextContextMenu = _dragWithRightButton;
+        try
+        {
+            await DragDrop.DoDragDropAsync(e, data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
+        }
+        finally
+        {
+            _rightDragInProgress = false;
+            // The release that ended a right-drag must not also open the item's context menu.
+            DispatcherTimer.RunOnce(() => _suppressNextContextMenu = false, TimeSpan.FromMilliseconds(400));
+        }
     }
 
     private static string[] DraggedPaths(DragEventArgs e)
@@ -568,15 +606,57 @@ public partial class MainWindow : Window
         return ReferenceEquals(sender, FileDisplay) ? _viewModel?.CurrentDropFolder : null;
     }
 
-    private static DragDropEffects DropEffect(DragEventArgs e, string[] paths, string target)
+    // Explorer's rules: Alt or Ctrl+Shift links, Ctrl copies, Shift moves; otherwise move within a
+    // volume and copy across volumes.
+    internal static DragDropEffects DropEffect(KeyModifiers modifiers, string[] paths, string target)
     {
         if (paths.Length == 0)
             return DragDropEffects.None;
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        if (modifiers.HasFlag(KeyModifiers.Alt) || modifiers.HasFlag(KeyModifiers.Control | KeyModifiers.Shift))
+            return DragDropEffects.Link;
+        if (modifiers.HasFlag(KeyModifiers.Control))
             return DragDropEffects.Copy;
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        if (modifiers.HasFlag(KeyModifiers.Shift))
             return DragDropEffects.Move;
         return VolumeTools.SameVolume(paths[0], target) ? DragDropEffects.Move : DragDropEffects.Copy;
+    }
+
+    private static DragDropEffects DropEffect(DragEventArgs e, string[] paths, string target) =>
+        DropEffect(e.KeyModifiers, paths, target);
+
+    private bool _dragWithRightButton;
+    private bool _rightDragInProgress;
+    private bool _suppressNextContextMenu;
+
+    // The menu Explorer shows at the end of a right-drag; the default action is in bold.
+    private void ShowRightDropMenu(Control anchor, string[] paths, string target)
+    {
+        if (_viewModel is not { } vm)
+            return;
+
+        DragDropEffects preferred = DropEffect(KeyModifiers.None, paths, target);
+        ContextMenu menu = new() { Placement = PlacementMode.Pointer, PlacementTarget = anchor };
+        menu.Classes.Add("FileContextMenu");
+
+        void Add(string header, DragDropEffects effect, Func<Task> action)
+        {
+            MenuItem item = new() { Header = header };
+            item.Classes.Add("ContextMenuItem");
+            if (effect == preferred)
+                item.FontWeight = Avalonia.Media.FontWeight.Bold;
+            item.Click += async (_, _) => await action();
+            menu.Items.Add(item);
+        }
+
+        Add("Copy here", DragDropEffects.Copy, () => vm.DropPathsAsync(paths, target, move: false));
+        Add("Move here", DragDropEffects.Move, () => vm.DropPathsAsync(paths, target, move: true));
+        Add("Create shortcuts here", DragDropEffects.Link, () => vm.DropLinksAsync(paths, target));
+        Separator separator = new();
+        separator.Classes.Add("ContextMenuSeparator");
+        menu.Items.Add(separator);
+        Add("Cancel", DragDropEffects.None, () => Task.CompletedTask);
+
+        menu.Open(anchor);
     }
 
     private void OnDragOver(object? sender, DragEventArgs e)
@@ -595,11 +675,21 @@ public partial class MainWindow : Window
         if (_viewModel is null || DropTargetFolder(sender, e) is not { } target)
             return;
 
+        if (_rightDragInProgress && paths.Length > 0 && sender is Control anchor)
+        {
+            // Let the drag finish first, then ask what to do.
+            Dispatcher.UIThread.Post(() => ShowRightDropMenu(anchor, paths, target), DispatcherPriority.Background);
+            return;
+        }
+
         DragDropEffects effect = DropEffect(e, paths, target);
         if (effect == DragDropEffects.None)
             return;
 
-        await _viewModel.DropPathsAsync(paths, target, move: effect == DragDropEffects.Move);
+        if (effect == DragDropEffects.Link)
+            await _viewModel.DropLinksAsync(paths, target);
+        else
+            await _viewModel.DropPathsAsync(paths, target, move: effect == DragDropEffects.Move);
     }
 
     // ---- New menus (ribbon "New item" and the background context menu's "New ▸").
@@ -631,6 +721,12 @@ public partial class MainWindow : Window
 
     private void ItemMenuOpening(object? sender, CancelEventArgs e)
     {
+        if (_suppressNextContextMenu)
+        {
+            _suppressNextContextMenu = false;
+            e.Cancel = true;
+            return;
+        }
         if (
             sender is not ContextMenu menu
             || _viewModel is null
@@ -658,6 +754,12 @@ public partial class MainWindow : Window
 
     private void BackgroundMenuOpening(object? sender, CancelEventArgs e)
     {
+        if (_suppressNextContextMenu)
+        {
+            _suppressNextContextMenu = false;
+            e.Cancel = true;
+            return;
+        }
         if (sender is not ContextMenu menu)
             return;
 

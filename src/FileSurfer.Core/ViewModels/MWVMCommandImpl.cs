@@ -73,7 +73,20 @@ public sealed partial class MainWindowViewModel
         await _loadOp.LoadTask;
     }
 
-    private Task ExecuteReloadAsync(bool forceHardReload) => ReloadAsync(forceHardReload);
+    private async Task ExecuteReloadAsync(bool forceHardReload)
+    {
+        try
+        {
+            await ReloadAsync(forceHardReload);
+        }
+        catch (Exception ex)
+        {
+            // The reload task is stored, not awaited by anyone: without this a failure would
+            // leave a half-loaded list behind without a trace.
+            Console.Error.WriteLine($"Reload failed: {ex}");
+            ShowError($"The folder couldn't be refreshed: {ex.Message}");
+        }
+    }
 
     private async Task ReloadAsync(bool forceHardReload)
     {
@@ -1039,6 +1052,16 @@ public sealed partial class MainWindowViewModel
         foreach (string path in paths)
             ShowIfError(_localFs.LocalShellHandler.CreateLinkIn(path, folder));
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Creates shortcuts to <paramref name="sourcePaths"/> in <paramref name="destinationDir"/>
+    /// (a drop with Alt held, or "Create shortcuts here" after a right-drag).
+    /// </summary>
+    public async Task DropLinksAsync(IReadOnlyList<string> sourcePaths, string destinationDir)
+    {
+        await SendShortcutsToAsync(sourcePaths.Where(p => File.Exists(p) || Directory.Exists(p)), destinationDir);
+        HardReload();
     }
 
     /// <summary>
