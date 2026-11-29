@@ -1649,6 +1649,12 @@ public partial class MainWindow : Window
 
     private void OnSetBackgroundClicked(object? sender, RoutedEventArgs e) => _viewModel?.SetSelectionAsBackground();
 
+    private void OnSlideShowClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel?.CreateSlideShow() is { } show)
+            new SlideShowWindow(show).Show(this);
+    }
+
     private void OnPasteShortcutClicked(object sender, RoutedEventArgs e) =>
         _viewModel?.PasteShortcutCommand.Execute().Subscribe();
 

@@ -46,6 +46,21 @@ public sealed partial class MainWindowViewModel
     }
 
     /// <summary>
+    /// Picture Tools' Slide show: the selected pictures, or (with one selected) every picture
+    /// in the folder from that one on. Null when there are none.
+    /// </summary>
+    public SlideShowList? CreateSlideShow()
+    {
+        static bool IsPicture(FileSystemEntryViewModel e) =>
+            !e.IsDirectory && Services.FileOperations.ImageRotation.IsPicture(e.PathToEntry);
+
+        return SlideShowList.Create(
+            FileEntries.Where(IsPicture).Select(e => e.PathToEntry).ToArray(),
+            SelectedFiles.Where(IsPicture).Select(e => e.PathToEntry).ToArray()
+        );
+    }
+
+    /// <summary>
     /// Picture Tools' Set as background.
     /// </summary>
     public void SetSelectionAsBackground()

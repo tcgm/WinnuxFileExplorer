@@ -1070,6 +1070,12 @@
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="View" />
                                 <StackPanel Orientation="Horizontal">
+                                    <Button Classes="RibbonButton StateButton" Click="OnSlideShowClicked" VerticalAlignment="Stretch" ToolTip.Tip="Show the pictures full screen, one after another">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF03E;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Slide&#x0a;show" />
+                                        </StackPanel>
+                                    </Button>
                                     <Button Classes="RibbonButton StateButton" Click="OnSetBackgroundClicked" Width="68" VerticalAlignment="Stretch" ToolTip.Tip="Use this picture as the desktop background">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF108;" />
