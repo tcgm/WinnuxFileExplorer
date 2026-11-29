@@ -2,7 +2,12 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Threading;
+using FileSurfer.Core.Models;
 using FileSurfer.Core.Views;
+using ReactiveUI;
 
 namespace FileSurfer.Core.ViewModels;
 
@@ -18,148 +23,263 @@ public interface IDisplayable
 }
 
 /// <summary>
-/// The PropertiesWindowViewModel is the ViewModel for the <see cref="PropertiesWindow"/>.
+/// The result of measuring a folder (or file) for the General tab.
+/// </summary>
+/// <param name="Bytes">Total size of the files.</param>
+/// <param name="BytesOnDisk">Space the files take on disk (allocated blocks), if known.</param>
+/// <param name="Files">Number of files.</param>
+/// <param name="Folders">Number of folders (not counting the measured folder itself).</param>
+public sealed record SizeMeasurement(long Bytes, long? BytesOnDisk, int Files, int Folders);
+
+/// <summary>
+/// The view model of <see cref="PropertiesWindow"/>, laid out like Explorer's property sheet:
+/// a General tab (type, location, size, dates) and a Permissions tab (Linux's counterpart of the
+/// Security tab) whose rwx check boxes can be edited when <see cref="ApplyPermissions"/> is set.
 /// </summary>
 [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
-public sealed class PropertiesWindowViewModel : IDisplayable
+public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
 {
+    private UnixPermissions _savedPermissions;
+    private UnixPermissions _permissions;
+
     /// <summary>
     /// Gets the file-system entry view model displayed by the properties window.
     /// </summary>
     public FileSystemEntryViewModel EntryVm { get; }
 
     /// <summary>
-    /// Gets the formatted size string shown in the properties window.
+    /// Gets the folder containing the entry.
     /// </summary>
-    public required string Size { get; init; }
+    public string Location => Path.GetDirectoryName(EntryVm.PathToEntry.TrimEnd('/', '\\')) ?? EntryVm.PathToEntry;
 
     /// <summary>
-    /// Gets the formatted creation timestamp string.
+    /// Gets or sets the size text ("1.2 MB (1,234,567 bytes)"); updated by <see cref="Measure"/>.
     /// </summary>
-    public string? DateCreatedStr { get; private set; } = null;
+    public required string Size
+    {
+        get => _size;
+        set => this.RaiseAndSetIfChanged(ref _size, value);
+    }
+    private string _size = string.Empty;
 
     /// <summary>
-    /// Sets the raw creation date used to populate <see cref="DateCreatedStr"/>.
+    /// Gets the "Size on disk" text, empty when unknown.
     /// </summary>
+    public string SizeOnDisk
+    {
+        get => _sizeOnDisk;
+        private set => this.RaiseAndSetIfChanged(ref _sizeOnDisk, value);
+    }
+    private string _sizeOnDisk = string.Empty;
+
+    /// <summary>
+    /// Gets the folder's "Contains" text ("12 Files, 3 Folders"), empty for files.
+    /// </summary>
+    public string Contains
+    {
+        get => _contains;
+        private set => this.RaiseAndSetIfChanged(ref _contains, value);
+    }
+    private string _contains = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the (recursive) measurement to run in the background when the window opens.
+    /// </summary>
+    public Func<CancellationToken, SizeMeasurement>? Measure { get; init; }
+
+    /// <summary>
+    /// Gets the name of the app that opens the file, if known.
+    /// </summary>
+    public string? OpensWith { get; init; }
+
+    public string? DateCreatedStr { get; private set; }
+
     public required DateTime DateCreated
     {
         init => DateCreatedStr = GetDateString(value);
     }
 
-    /// <summary>
-    /// Gets the formatted last-access timestamp string.
-    /// </summary>
-    public string? DateAccessedStr { get; private set; } = null;
+    public string? DateAccessedStr { get; private set; }
 
-    /// <summary>
-    /// Sets the raw last-access date used to populate <see cref="DateAccessedStr"/>.
-    /// </summary>
     public required DateTime DateAccessed
     {
         init => DateAccessedStr = GetDateString(value);
     }
 
-    /// <summary>
-    /// Gets the formatted last-modified timestamp string.
-    /// </summary>
-    public string? DateModifiedStr { get; private set; } = null;
+    public string? DateModifiedStr { get; private set; }
 
-    /// <summary>
-    /// Sets the raw last-modified date used to populate <see cref="DateModifiedStr"/>.
-    /// </summary>
     public required DateTime DateModified
     {
         init => DateModifiedStr = GetDateString(value);
     }
 
     /// <summary>
-    /// Gets the owner string displayed in the properties window.
+    /// Gets the owner (and group) string.
     /// </summary>
     public required string Owner { get; init; }
 
     /// <summary>
-    /// Gets the human-readable permission description for the owner.
+    /// Gets or sets how changed permissions are written; <see langword="null"/> makes the
+    /// Permissions tab read-only.
     /// </summary>
-    public string PermissionsOwner { get; }
+    public Func<UnixPermissions, IResult>? ApplyPermissions { get; init; }
 
     /// <summary>
-    /// Gets the human-readable permission description for the group.
+    /// Gets why the permissions can't be changed (shown on the Permissions tab), if they can't.
     /// </summary>
-    public string PermissionsGroup { get; }
+    public string? ReadOnlyReason { get; init; }
+
+    public bool CanEditPermissions => ApplyPermissions is not null;
 
     /// <summary>
-    /// Gets the human-readable permission description for others.
+    /// Gets whether the permissions were changed and not yet applied.
     /// </summary>
-    public string PermissionsOther { get; }
+    public bool IsDirty => _permissions != _savedPermissions;
 
     /// <summary>
-    /// Creates a properties window view model and translates raw POSIX-style permission bits into
-    /// user-facing permission descriptions.
+    /// Gets the current permissions in symbolic and octal form ("rwxr-xr-x (755)").
     /// </summary>
-    /// <param name="entry">
-    /// The file-system entry the properties view model represents.
-    /// </param>
-    /// <param name="permissions">
-    /// A nine-character permission string in rwx form (for owner, group, and others).
-    /// </param>
+    public string PermissionsText => $"{_permissions} ({_permissions.Octal})";
+
+    /// <summary>
+    /// Gets the label of the execute column: "Execute" for files, "Open" for folders (on a
+    /// folder the x bit means entering it).
+    /// </summary>
+    public string ExecuteLabel => EntryVm.IsDirectory ? "Open" : "Execute";
+
+    /// <summary>
+    /// Gets the label of the write column.
+    /// </summary>
+    public string WriteLabel => EntryVm.IsDirectory ? "Change contents" : "Write";
+
+    /// <summary>
+    /// Gets the last error from applying permissions, if any.
+    /// </summary>
+    public string? ErrorText
+    {
+        get => _errorText;
+        private set => this.RaiseAndSetIfChanged(ref _errorText, value);
+    }
+    private string? _errorText;
+
+    // Check boxes, (who, what) = (owner/group/others, read/write/execute).
+    public bool OwnerRead { get => Get(0, 0); set => Set(0, 0, value); }
+    public bool OwnerWrite { get => Get(0, 1); set => Set(0, 1, value); }
+    public bool OwnerExecute { get => Get(0, 2); set => Set(0, 2, value); }
+    public bool GroupRead { get => Get(1, 0); set => Set(1, 0, value); }
+    public bool GroupWrite { get => Get(1, 1); set => Set(1, 1, value); }
+    public bool GroupExecute { get => Get(1, 2); set => Set(1, 2, value); }
+    public bool OthersRead { get => Get(2, 0); set => Set(2, 0, value); }
+    public bool OthersWrite { get => Get(2, 1); set => Set(2, 1, value); }
+    public bool OthersExecute { get => Get(2, 2); set => Set(2, 2, value); }
+
+    /// <summary>
+    /// Creates the view model.
+    /// </summary>
+    /// <param name="entry">The entry shown.</param>
+    /// <param name="permissions">Its permissions in <c>rwxrwxrwx</c> form.</param>
     public PropertiesWindowViewModel(FileSystemEntryViewModel entry, string permissions)
     {
         EntryVm = entry;
-
-        ReadOnlySpan<char> perms = permissions.AsSpan();
-        if (entry.IsDirectory)
-        {
-            PermissionsOwner = GetDirPerms(perms[0..3]);
-            PermissionsGroup = GetDirPerms(perms[3..6]);
-            PermissionsOther = GetDirPerms(perms[6..9]);
-        }
-        else
-        {
-            PermissionsOwner = GetFilePerms(perms[0..3]);
-            PermissionsGroup = GetFilePerms(perms[3..6]);
-            PermissionsOther = GetFilePerms(perms[6..9]);
-        }
+        _permissions = _savedPermissions = UnixPermissions.Parse(permissions);
     }
 
-    private static string GetFilePerms(ReadOnlySpan<char> rwx) =>
-        rwx switch
-        {
-            ['r', 'w', 'x'] => "Can view, modify, and execute",
-            ['r', 'w', '-'] => "Can view and modify",
-            ['r', '-', 'x'] => "Can view and execute",
-            ['-', 'w', 'x'] => "Can modify and execute",
-            ['r', '-', '-'] => "Can view",
-            ['-', 'w', '-'] => "Can modify",
-            ['-', '-', 'x'] => "Can execute",
-            _ => "No permissions",
-        };
+    private bool Get(int who, int what) => _permissions.Has(who, what);
 
-    private static string GetDirPerms(ReadOnlySpan<char> rwx) =>
-        rwx switch
+    private void Set(int who, int what, bool value)
+    {
+        if (!CanEditPermissions || _permissions.Has(who, what) == value)
+            return;
+
+        _permissions = _permissions.With(who, what, value);
+        this.RaisePropertyChanged(
+            (who, what) switch
+            {
+                (0, 0) => nameof(OwnerRead),
+                (0, 1) => nameof(OwnerWrite),
+                (0, 2) => nameof(OwnerExecute),
+                (1, 0) => nameof(GroupRead),
+                (1, 1) => nameof(GroupWrite),
+                (1, 2) => nameof(GroupExecute),
+                (2, 0) => nameof(OthersRead),
+                (2, 1) => nameof(OthersWrite),
+                _ => nameof(OthersExecute),
+            }
+        );
+        this.RaisePropertyChanged(nameof(IsDirty));
+        this.RaisePropertyChanged(nameof(PermissionsText));
+    }
+
+    /// <summary>
+    /// Writes changed permissions (Apply / OK). Returns <see langword="false"/> and shows the
+    /// error when that fails.
+    /// </summary>
+    public bool Apply()
+    {
+        if (!IsDirty || ApplyPermissions is null)
+            return true;
+
+        IResult result = ApplyPermissions(_permissions);
+        if (!result.IsOk)
         {
-            ['r', 'w', 'x'] => "Can view and modify contents",
-            ['r', 'w', '-'] => "Can view and modify contents",
-            ['r', '-', 'x'] => "Can view contents",
-            ['-', 'w', 'x'] => "Can modify contents",
-            ['-', '-', 'x'] => "Can access directory",
-            ['r', '-', '-'] => "Can view contents",
-            _ => "No permissions",
-        };
+            ErrorText = string.Join(Environment.NewLine, result.Errors);
+            return false;
+        }
+
+        _savedPermissions = _permissions;
+        ErrorText = null;
+        this.RaisePropertyChanged(nameof(IsDirty));
+        return true;
+    }
+
+    /// <summary>
+    /// Runs <see cref="Measure"/> in the background and fills in Size, Size on disk and Contains.
+    /// </summary>
+    public async Task MeasureAsync(CancellationToken ct)
+    {
+        if (Measure is null)
+            return;
+
+        try
+        {
+            SizeMeasurement m = await Task.Run(() => Measure(ct), ct);
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                Size = FormatSize(m.Bytes);
+                SizeOnDisk = m.BytesOnDisk is { } onDisk ? FormatSize(onDisk) : string.Empty;
+                if (EntryVm.IsDirectory)
+                    Contains = $"{m.Files:N0} Files, {m.Folders:N0} Folders";
+            });
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    /// <summary>
+    /// Formats a size like Explorer's property sheet: "1.17 MB (1,234,567 bytes)".
+    /// </summary>
+    public static string FormatSize(long bytes)
+    {
+        string exact = bytes.ToString("N0", CultureInfo.CurrentCulture);
+        if (bytes < 1024)
+            return $"{exact} bytes";
+
+        string[] units = ["KB", "MB", "GB", "TB"];
+        double value = bytes;
+        int unit = -1;
+        while (value >= 1024 && unit < units.Length - 1)
+        {
+            value /= 1024;
+            unit++;
+        }
+        string rounded = value >= 100 ? $"{value:0}" : value >= 10 ? $"{value:0.#}" : $"{value:0.##}";
+        return $"{rounded} {units[unit]} ({exact} bytes)";
+    }
 
     private static string GetDateString(DateTime date)
     {
-        try
-        {
-            CultureInfo cultureInfo = CultureInfo.CurrentCulture;
-            DateTimeFormatInfo formatInfo = cultureInfo.DateTimeFormat;
-            string format = $"{formatInfo.LongDatePattern} {formatInfo.LongTimePattern}";
-
-            return date.ToString(format, cultureInfo);
-        }
-        catch (IOException)
-        {
-            return "Error";
-        }
+        CultureInfo culture = CultureInfo.CurrentCulture;
+        DateTimeFormatInfo format = culture.DateTimeFormat;
+        return date.ToString($"{format.LongDatePattern}, {format.LongTimePattern}", culture);
     }
 
     public void Show()

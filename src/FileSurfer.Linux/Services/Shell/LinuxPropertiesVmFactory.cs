@@ -1,8 +1,28 @@
-using System.Globalization;
+using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Threading;
+using FileSurfer.Core.Models;
 using FileSurfer.Core.ViewModels;
+using Mono.Unix;
 
 namespace FileSurfer.Linux.Services.Shell;
+
+/// <summary>
+/// What the Linux property sheet shows about an entry, besides the entry itself.
+/// </summary>
+/// <param name="Info">.NET info for the entry (dates).</param>
+/// <param name="Permissions">Unix permissions in <c>rwxrwxrwx</c> form.</param>
+/// <param name="Owner">"user" or "user:group".</param>
+/// <param name="CanChangePermissions">Whether the current user owns the entry (or is root).</param>
+/// <param name="OpensWith">Name of the default app for a file, if known.</param>
+public sealed record LinuxEntryDetails(
+    FileSystemInfo Info,
+    string Permissions,
+    string Owner,
+    bool CanChangePermissions,
+    string? OpensWith
+);
 
 /// <summary>
 /// Factory to create properties window view-model
@@ -10,18 +30,9 @@ namespace FileSurfer.Linux.Services.Shell;
 public interface IPropertiesVmFactory
 {
     /// <summary>
-    /// Creates the Properties window view-model
+    /// Creates the Properties window view-model.
     /// </summary>
-    /// <param name="entry">The underlying entry</param>
-    /// <param name="info">Info for the file system entry</param>
-    /// <param name="permissions">Unix permissions in <c>rwxrwxrwx</c> format</param>
-    /// <param name="owner">Name of the owner of the file system entry</param>
-    public IDisplayable GetPropertiesVm(
-        FileSystemEntryViewModel entry,
-        FileSystemInfo info,
-        string permissions,
-        string owner
-    );
+    public IDisplayable GetPropertiesVm(FileSystemEntryViewModel entry, LinuxEntryDetails details);
 }
 
 /// <summary>
@@ -29,45 +40,99 @@ public interface IPropertiesVmFactory
 /// </summary>
 public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
 {
-    private static string GetSize(FileSystemEntryViewModel entry, FileSystemInfo fsInfo)
+    public IDisplayable GetPropertiesVm(FileSystemEntryViewModel entry, LinuxEntryDetails details)
     {
-        if (!entry.IsDirectory)
+        string path = entry.PathToEntry;
+        return new PropertiesWindowViewModel(entry, details.Permissions)
         {
-            if (entry.Size is [.., ' ', 'B'])
-                return entry.Size;
+            Size = entry.IsDirectory ? "Calculating..." : PropertiesWindowViewModel.FormatSize(entry.SizeB ?? 0),
+            Measure = ct => MeasureTree(path, ct),
+            DateCreated = details.Info.CreationTime,
+            DateAccessed = details.Info.LastAccessTime,
+            DateModified = details.Info.LastWriteTime,
+            Owner = details.Owner,
+            OpensWith = details.OpensWith,
+            ApplyPermissions = details.CanChangePermissions ? perms => SetPermissions(path, perms) : null,
+            ReadOnlyReason = details.CanChangePermissions
+                ? null
+                : "Only the owner of this item (or an administrator) can change its permissions.",
+        };
+    }
 
-            string bytesFormatted = (entry.SizeB ?? 0).ToString("N0", CultureInfo.InvariantCulture);
-            return $"{entry.Size} ({bytesFormatted} B)";
-        }
-
-        DirectoryInfo dirInfo = (DirectoryInfo)fsInfo;
+    /// <summary>
+    /// Replaces the rwx bits of <paramref name="path"/>, keeping setuid, setgid and sticky.
+    /// </summary>
+    public static IResult SetPermissions(string path, UnixPermissions permissions)
+    {
         try
         {
-            int fileCount = dirInfo.GetFiles().Length;
-            int dirCount = dirInfo.GetDirectories().Length;
-            return $"{fileCount} files, {dirCount} sub-directories";
+            int mode = (int)File.GetUnixFileMode(path);
+            File.SetUnixFileMode(path, (UnixFileMode)permissions.ApplyTo(mode));
+            return SimpleResult.Ok();
         }
-        catch
+        catch (Exception ex)
         {
-            return "_";
+            return SimpleResult.Error(ex.Message);
         }
     }
 
-    public IDisplayable GetPropertiesVm(
-        FileSystemEntryViewModel entry,
-        FileSystemInfo info,
-        string permissions,
-        string owner
-    )
+    /// <summary>
+    /// Measures a file or a folder tree: total size, allocated size, files and folders. Symbolic
+    /// links are counted as entries but not followed. Unreadable folders are skipped.
+    /// </summary>
+    public static SizeMeasurement MeasureTree(string path, CancellationToken ct)
     {
-        PropertiesWindowViewModel value = new(entry, permissions)
+        long bytes = 0;
+        long onDisk = 0;
+        int files = 0;
+        int folders = 0;
+
+        Stack<string> pending = new();
+        if (Directory.Exists(path) && new DirectoryInfo(path).LinkTarget is null)
+            pending.Push(path);
+        else
+            AddFile(path);
+
+        while (pending.Count > 0)
         {
-            Size = GetSize(entry, info),
-            DateCreated = info.CreationTime,
-            DateAccessed = info.LastAccessTime,
-            DateModified = info.LastWriteTime,
-            Owner = owner,
-        };
-        return value;
+            ct.ThrowIfCancellationRequested();
+            string dir = pending.Pop();
+            IEnumerable<FileSystemInfo> children;
+            try
+            {
+                children = new DirectoryInfo(dir).EnumerateFileSystemInfos();
+                foreach (FileSystemInfo child in children)
+                {
+                    if (child is DirectoryInfo && child.LinkTarget is null)
+                    {
+                        folders++;
+                        pending.Push(child.FullName);
+                    }
+                    else
+                        AddFile(child.FullName);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Skip what can't be read, as Explorer does.
+            }
+        }
+        return new SizeMeasurement(bytes, onDisk, files, folders);
+
+        void AddFile(string file)
+        {
+            files++;
+            try
+            {
+                // lstat: a link counts as itself, not as its target.
+                UnixFileSystemInfo info = UnixFileSystemInfo.GetFileSystemEntry(file);
+                bytes += info.Length;
+                onDisk += info.BlocksAllocated * 512;
+            }
+            catch (Exception)
+            {
+                // Vanished or unreadable.
+            }
+        }
     }
 }

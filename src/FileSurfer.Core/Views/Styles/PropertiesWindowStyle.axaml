@@ -55,4 +55,26 @@
         <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
     </Style>
 
+    <Style Selector="Grid.permission-grid">
+        <Setter Property="RowSpacing" Value="8" />
+    </Style>
+
+    <Style Selector="Grid.permission-grid CheckBox">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <Style Selector="TextBlock.column-head">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Opacity" Value="0.6" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TabControl.property-tabs TabItem">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="10 4" />
+    </Style>
+
 </Styles>

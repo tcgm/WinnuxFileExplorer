@@ -142,6 +142,7 @@ public class SftpFileProperties : IFileProperties
                 DateAccessed = remoteEntry.LastAccessTime,
                 DateModified = remoteEntry.LastWriteTime,
                 Owner = ownerResult.Value,
+                ReadOnlyReason = "Permissions of remote items can't be changed here yet.",
             };
             vm.Show();
             return SimpleResult.Ok();

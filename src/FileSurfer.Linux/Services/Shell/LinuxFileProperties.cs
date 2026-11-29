@@ -38,12 +38,43 @@ public class LinuxFileProperties : IFileProperties
 
         IDisplayable propertiesVm = _vmFactory.GetPropertiesVm(
             entry,
-            infoResult.Value,
-            permsResult.Value,
-            ownerResult.Value
+            new LinuxEntryDetails(
+                infoResult.Value,
+                permsResult.Value,
+                ownerResult.Value,
+                CanChangePermissions(unixInfo),
+                entry.IsDirectory ? null : DefaultAppName(entry.PathToEntry)
+            )
         );
         propertiesVm.Show();
         return SimpleResult.Ok();
+    }
+
+    // chmod is allowed for the file's owner and for root.
+    private static bool CanChangePermissions(UnixFileInfo unixInfo)
+    {
+        try
+        {
+            uint euid = Mono.Unix.Native.Syscall.geteuid();
+            return euid == 0 || euid == unixInfo.OwnerUserId;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static string? DefaultAppName(string path)
+    {
+        try
+        {
+            string mime = QueryMimeType(path);
+            return DesktopAppDatabase.LoadFromSystem().DefaultFor(mime)?.Name;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private static ValueResult<FileSystemInfo> GetFileSystemInfo(FileSystemEntryViewModel entry)
