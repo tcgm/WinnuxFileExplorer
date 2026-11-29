@@ -37,6 +37,8 @@
         <KeyBinding Command="{Binding GoUpCommand}" Gesture="{DynamicResource GoUpGesture}" />
         <!--  Explorer: Ctrl+F1 minimizes / expands the ribbon  -->
         <KeyBinding Command="{Binding ToggleRibbonModeCommand}" Gesture="Ctrl+F1" />
+        <!--  Windows 11's Copy as path shortcut (backport)  -->
+        <KeyBinding Command="{Binding CopySelectionPathsCommand}" Gesture="Ctrl+Shift+C" />
         <!--  Explorer: Ctrl+N opens a new window at the current folder  -->
         <KeyBinding Command="{Binding NewWindowCommand}" Gesture="Ctrl+N" />
     </Window.KeyBindings>
@@ -1940,7 +1942,7 @@
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).InstallPackageCommand}" Header="Install" IsVisible="{Binding IsInstallable}" />
 
                                             <Separator Classes="ContextMenuSeparator" />
-                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).CopyPathCommand}" CommandParameter="{Binding}" Header="Copy path" />
+                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).CopySelectionPathsCommand}" Header="Copy as path" InputGesture="Ctrl+Shift+C" />
                                             <!--  Windows 11's "Compress to ▸" (backport), filled when the menu opens  -->
                                             <MenuItem Classes="ContextMenuItem" Header="Compress to" Tag="CompressToSubmenu" />
                                             <!--  Explorer's "Send to ▸", filled when the menu opens  -->
