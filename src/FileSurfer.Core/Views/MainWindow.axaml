@@ -1456,6 +1456,34 @@
                                 </Style>
                             </ListBox.Styles>
                         </ListBox>
+                        <!--  Explorer: frequently used folders follow the pinned ones (no pin, can't be reordered)  -->
+                        <ListBox x:Name="FrequentListBox"
+                                 Classes="SideBarListBox"
+                                 Margin="0 -6 0 10"
+                                 ItemTemplate="{StaticResource SideBarTemplate}"
+                                 ItemsSource="{Binding FrequentFolders}"
+                                 Tapped="SideBarEntryClicked">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="Padding" Value="10 3 10 3" />
+                                    <Setter Property="ToolTip.Tip" Value="Frequent folder" />
+                                    <Setter Property="ContextMenu">
+                                        <Setter.Value>
+                                            <ContextMenu x:DataType="vm:SideBarEntryViewModel">
+                                                <MenuItem Classes="ContextMenuItem"
+                                                          Command="{Binding #FrequentListBox.((vm:MainWindowViewModel)DataContext).PinFrequentFolderCommand}"
+                                                          CommandParameter="{Binding}"
+                                                          Header="Pin to Quick access" />
+                                                <MenuItem Classes="ContextMenuItem"
+                                                          Command="{Binding #FrequentListBox.((vm:MainWindowViewModel)DataContext).RemoveFrequentFolderCommand}"
+                                                          CommandParameter="{Binding}"
+                                                          Header="Remove from Quick access" />
+                                            </ContextMenu>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.Styles>
+                        </ListBox>
                         <Separator Background="{DynamicResource SecondaryColor}" />
 
                         <StackPanel IsVisible="{Binding ItemCount, ElementName=SpecialsListBox, Converter={StaticResource IsNotEmptyConverter}}">

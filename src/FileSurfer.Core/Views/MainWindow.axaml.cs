@@ -1223,6 +1223,7 @@ public partial class MainWindow : Window
         FocusSink.Focus();
         SpecialsListBox.SelectedItems?.Clear();
         QuickAccessListBox.SelectedItems?.Clear();
+        FrequentListBox.SelectedItems?.Clear();
         DrivesListBox.SelectedItems?.Clear();
         SftpListBox.SelectedItems?.Clear();
     }

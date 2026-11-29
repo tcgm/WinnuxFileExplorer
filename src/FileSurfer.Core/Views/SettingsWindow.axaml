@@ -129,6 +129,7 @@
                             <CheckBox Content="Git Integration" IsChecked="{Binding GitIntegration}" />
                             <CheckBox Content="Show Undo/Redo Error Dialogs" IsChecked="{Binding ShowUndoRedoErrorDialogs}" />
                             <CheckBox Content="Launch folder windows in a separate process" IsChecked="{Binding LaunchWindowsInSeparateProcess}" />
+                            <CheckBox Content="Show frequently used folders in Quick Access" IsChecked="{Binding ShowFrequentFolders}" />
                         </StackPanel>
 
                         <StackPanel Margin="0 15 0 0" Spacing="8">

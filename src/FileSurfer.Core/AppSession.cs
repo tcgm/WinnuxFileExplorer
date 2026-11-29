@@ -1,5 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using FileSurfer.Core.Models;
 using FileSurfer.Core.Models.FileInformation;
@@ -40,6 +42,14 @@ public sealed class AppSession : IDisposable
     public ObservableCollection<SftpConnectionViewModel> SftpConnections { get; } = [];
 
     /// <summary>
+    /// Gets the frequently used folders shown under the pinned Quick Access entries.
+    /// </summary>
+    public ObservableCollection<SideBarEntryViewModel> FrequentFolders { get; } = [];
+
+    private const int FrequentFolderCount = 8;
+    private readonly FrequentFolderHistory _history = LoadHistory();
+
+    /// <summary>
     /// Creates the session and loads Quick Access and SFTP connections from settings.
     /// </summary>
     public AppSession(LocalFileSystem localFs, IClipboardManager clipboardManager)
@@ -49,6 +59,86 @@ public sealed class AppSession : IDisposable
         LoadQuickAccess();
         foreach (SftpConnection connection in FileSurferSettings.SftpConnections)
             SftpConnections.Add(new SftpConnectionViewModel(connection));
+
+        // Pinning or unpinning changes which frequent folders are shown.
+        QuickAccess.CollectionChanged += (_, _) => RefreshFrequentFolders();
+        FileSurferSettings.SettingsChanged += RefreshFrequentFolders;
+        RefreshFrequentFolders();
+    }
+
+    private static FrequentFolderHistory LoadHistory()
+    {
+        try
+        {
+            return File.Exists(FileSurferSettings.FrequentFoldersFilePath)
+                ? FrequentFolderHistory.FromJson(
+                    File.ReadAllText(FileSurferSettings.FrequentFoldersFilePath)
+                )
+                : new FrequentFolderHistory();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new FrequentFolderHistory();
+        }
+    }
+
+    private void SaveHistory()
+    {
+        try
+        {
+            File.WriteAllText(FileSurferSettings.FrequentFoldersFilePath, _history.ToJson());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Losing the frequent-folders history isn't worth an error dialog.
+        }
+    }
+
+    /// <summary>
+    /// Records a visit to a local folder for Quick Access's frequent folders.
+    /// </summary>
+    public void RecordVisit(string path)
+    {
+        if (!FileSurferSettings.ShowFrequentFolders)
+            return;
+
+        _history.Record(path, DateTime.UtcNow);
+        RefreshFrequentFolders();
+    }
+
+    /// <summary>
+    /// Forgets a folder ("Remove from Quick access" on a frequent folder).
+    /// </summary>
+    public void ForgetFrequentFolder(string path)
+    {
+        _history.Remove(path);
+        RefreshFrequentFolders();
+    }
+
+    private void RefreshFrequentFolders()
+    {
+        if (!FileSurferSettings.ShowFrequentFolders)
+        {
+            FrequentFolders.Clear();
+            return;
+        }
+
+        IReadOnlyList<string> top = _history.Top(
+            FrequentFolderCount,
+            DateTime.UtcNow,
+            path => QuickAccess.Any(q => LocalPathTools.PathsAreEqual(q.PathToEntry, path)),
+            Directory.Exists
+        );
+
+        // Rebuild only when the list changed, so the sidebar doesn't flicker on every navigation.
+        if (top.SequenceEqual(FrequentFolders.Select(f => f.PathToEntry)))
+            return;
+
+        FrequentFolders.Clear();
+        foreach (string path in top)
+            FrequentFolders.Add(
+                new SideBarEntryViewModel(LocalFs, new DirectoryEntry(path, LocalPathTools.Instance))
+            );
     }
 
     private void LoadQuickAccess()
@@ -71,6 +161,7 @@ public sealed class AppSession : IDisposable
     /// </summary>
     public void StoreInSettings()
     {
+        SaveHistory();
         FileSurferSettings.QuickAccess = QuickAccess.Select(entry => entry.PathToEntry).ToList();
         FileSurferSettings.SftpConnections = SftpConnections
             .Select(vm => vm.SftpConnection)
@@ -83,6 +174,7 @@ public sealed class AppSession : IDisposable
     /// </summary>
     public void Dispose()
     {
+        FileSurferSettings.SettingsChanged -= RefreshFrequentFolders;
         StoreInSettings();
         foreach (SftpConnectionViewModel connection in SftpConnections)
             connection.FileSystem?.Dispose();

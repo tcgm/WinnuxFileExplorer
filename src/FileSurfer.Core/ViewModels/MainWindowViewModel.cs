@@ -266,6 +266,24 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         _session.SftpConnections;
 
     /// <summary>
+    /// Holds the frequently used folders shown under the pinned Quick Access entries.
+    /// </summary>
+    public ObservableCollection<SideBarEntryViewModel> FrequentFolders => _session.FrequentFolders;
+
+    /// <summary>
+    /// Gets the command that pins a frequent folder to Quick Access.
+    /// </summary>
+    public ReactiveCommand<SideBarEntryViewModel, Unit> PinFrequentFolderCommand { get; }
+
+    /// <summary>
+    /// Gets the command that removes a folder from the frequent folders.
+    /// </summary>
+    public ReactiveCommand<SideBarEntryViewModel, Unit> RemoveFrequentFolderCommand { get; }
+
+    // The placeholder location set while the window is constructed isn't a real visit.
+    private bool _recordVisits;
+
+    /// <summary>
     /// Holds the label currently displayed in the PathBox.
     /// </summary>
     public string CurrentFsLabel
@@ -305,6 +323,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             SetSearchWaterMark(value);
             this.RaisePropertyChanged(nameof(IsLocal));
             UpdateDirWatcher();
+            if (_recordVisits && value.FileSystem.IsLocal())
+                _session.RecordVisit(value.Path);
         }
     }
     private Location? _currentLocation;
@@ -937,6 +957,19 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         GitCommitCommand = ReactiveCommand.CreateFromTask<string>(GitCommitAsync);
         GitPushCommand = ReactiveCommand.CreateFromTask(GitPushAsync);
 
+        PinFrequentFolderCommand = ReactiveCommand.Create<SideBarEntryViewModel>(entry =>
+            QuickAccess.Add(
+                new SideBarEntryViewModel(
+                    _localFs,
+                    new DirectoryEntry(entry.PathToEntry, LocalPathTools.Instance)
+                )
+            )
+        );
+        RemoveFrequentFolderCommand = ReactiveCommand.Create<SideBarEntryViewModel>(entry =>
+            _session.ForgetFrequentFolder(entry.PathToEntry)
+        );
+
+        _recordVisits = true;
         LoadDrives();
         if (_localFs.VolumeManager is { } volumeManager)
             volumeManager.VolumesChanged += OnVolumesChanged;

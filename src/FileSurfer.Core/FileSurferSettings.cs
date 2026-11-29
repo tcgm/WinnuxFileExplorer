@@ -122,6 +122,14 @@ public static class FileSurferSettings
     );
 
     /// <summary>
+    /// The full path to the frequent-folders history used by Quick Access.
+    /// </summary>
+    public static readonly string FrequentFoldersFilePath = Path.Combine(
+        FileSurferDataDir,
+        "frequent-folders.json"
+    );
+
+    /// <summary>
     /// The full path to sftp.json.
     /// </summary>
     public static readonly string SftpConnectionsFilePath = Path.Combine(
@@ -170,6 +178,7 @@ public static class FileSurferSettings
             showUndoRedoErrorDialogs = ShowUndoRedoErrorDialogs,
             automaticRefresh = AutomaticRefresh,
             launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
+            showFrequentFolders = ShowFrequentFolders,
             automaticRefreshInterval = AutomaticRefreshInterval,
             synchronizerPollingInterval = SynchronizerPollingInterval,
             quickAccess = QuickAccess,
@@ -305,6 +314,11 @@ public static class FileSurferSettings
     /// a new app process instead of opening inside the running one.
     /// </summary>
     public static bool LaunchWindowsInSeparateProcess { get; set; }
+
+    /// <summary>
+    /// Like Explorer's "Show frequently used folders in Quick access".
+    /// </summary>
+    public static bool ShowFrequentFolders { get; set; }
 
     /// <summary>
     /// Sets the interval (in milliseconds) for automatic refreshing of the file explorer.
@@ -445,6 +459,7 @@ public static class FileSurferSettings
         ShowUndoRedoErrorDialogs = settings.showUndoRedoErrorDialogs;
         AutomaticRefresh = settings.automaticRefresh;
         LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
+        ShowFrequentFolders = settings.showFrequentFolders;
 
         AutomaticRefreshInterval = ClampValue(
             settings.automaticRefreshInterval,

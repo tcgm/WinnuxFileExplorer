@@ -226,6 +226,11 @@ public sealed class SettingsWindowViewModel : ReactiveObject
     public bool LaunchWindowsInSeparateProcess { get; set; }
 
     /// <summary>
+    /// Gets or sets whether Quick Access shows frequently used folders.
+    /// </summary>
+    public bool ShowFrequentFolders { get; set; }
+
+    /// <summary>
     /// Gets or sets the automatic refresh interval in milliseconds.
     /// </summary>
     public int? AutomaticRefreshInterval { get; set; }
@@ -294,6 +299,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
         ShowUndoRedoErrorDialogs = settings.showUndoRedoErrorDialogs;
         AutomaticRefresh = settings.automaticRefresh;
         LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
+        ShowFrequentFolders = settings.showFrequentFolders;
         AutomaticRefreshInterval = settings.automaticRefreshInterval;
         SynchronizerPollingInterval = settings.synchronizerPollingInterval;
     }
@@ -328,6 +334,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             showUndoRedoErrorDialogs = ShowUndoRedoErrorDialogs,
             automaticRefresh = AutomaticRefresh,
             launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
+            showFrequentFolders = ShowFrequentFolders,
             automaticRefreshInterval =
                 AutomaticRefreshInterval ?? AutomaticRefreshIntervalLowerBound,
             synchronizerPollingInterval =

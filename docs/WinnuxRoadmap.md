@@ -86,7 +86,7 @@ These come before any new features.
 |---|---|---|
 | Expandable folder tree | Partial | Special folders and drives are trees: expanding loads subfolders lazily, and a node gets an expander only if it has subfolders. Clicking the expander doesn't navigate. Checked on the Linux build under Xvfb. Still to do: one Explorer-style tree (Quick access / This PC / Network roots), expandable Quick Access, auto-expand to the open folder. |
 | Quick Access: pinned items | Done | |
-| Quick Access: frequent folders + recent files | Missing | |
+| Quick Access: frequent folders + recent files | Partial | Frequent folders done: visits to local folders are ranked by count decayed by recency (`FrequentFolderHistory`, saved in `frequent-folders.json`). The top 8 that aren't pinned appear under the pins, with Pin to Quick access / Remove from Quick access, plus Explorer's "Show frequently used folders" option. Checked on the Linux build. Still to do: recent files (needs the Quick Access landing page), a pin glyph to tell pinned from frequent, and "Clear history". |
 | This PC node and landing page (folders + drives with capacity bars) | Missing | |
 | Network node | Missing | See §3. |
 | Libraries | Missing | Optional. Win10 hides them by default. |
