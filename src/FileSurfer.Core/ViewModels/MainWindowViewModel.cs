@@ -429,6 +429,12 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<FileSystemEntryViewModel?, Unit> AddToQuickAccessCommand { get; }
 
     /// <summary>
+    /// Gets the ribbon command that pins the selected entries to Quick Access, or the current
+    /// folder when nothing is selected.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> PinSelectionToQuickAccessCommand { get; }
+
+    /// <summary>
     /// Gets the command that archives the selected entries.
     /// </summary>
     public ReactiveCommand<Unit, Task> AddToArchiveCommand { get; }
@@ -513,6 +519,12 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// Gets the command that copies the selected entry path (or current path) to the clipboard.
     /// </summary>
     public ReactiveCommand<FileSystemEntryViewModel?, Task> CopyPathCommand { get; }
+
+    /// <summary>
+    /// Gets the ribbon command that copies the quoted paths of the selected entries, one per line
+    /// (the current folder when nothing is selected), like Explorer's Copy path.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> CopySelectionPathsCommand { get; }
 
     /// <summary>
     /// Gets the command that creates a shortcut for the given entry.
@@ -762,6 +774,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             AddToQuickAccess,
             local
         );
+        PinSelectionToQuickAccessCommand = ReactiveCommand.Create(PinSelectionToQuickAccess, local);
+        CopySelectionPathsCommand = ReactiveCommand.CreateFromTask(CopySelectionPathsAsync);
         AddToArchiveCommand = ReactiveCommand.Create(AddToArchiveAsync, localNotSearching);
         ExtractArchiveCommand = ReactiveCommand.Create(ExtractArchiveAsync, localNotSearching);
         InstallPackageCommand = ReactiveCommand.Create(InstallPackageAsync, localNotSearching);

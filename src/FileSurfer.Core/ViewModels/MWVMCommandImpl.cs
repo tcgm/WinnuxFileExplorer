@@ -358,6 +358,18 @@ public sealed partial class MainWindowViewModel
         QuickAccess.Add(new SideBarEntryViewModel(_localFs, fsEntry));
     }
 
+    private void PinSelectionToQuickAccess()
+    {
+        if (SelectedFiles.Count == 0)
+        {
+            AddToQuickAccess(null);
+            return;
+        }
+
+        foreach (FileSystemEntryViewModel entry in SelectedFiles.ToArray())
+            AddToQuickAccess(entry);
+    }
+
     private async Task<IResult> UpdateEntriesAsync(bool forceHardReload)
     {
         Location current = CurrentLocation;
@@ -915,6 +927,17 @@ public sealed partial class MainWindowViewModel
                 entry is null ? CurrentLocation.Path : entry.PathToEntry
             )
         );
+
+    private async Task CopySelectionPathsAsync()
+    {
+        string[] paths =
+            SelectedFiles.Count == 0
+                ? [CurrentLocation.Path]
+                : SelectedFiles.Select(e => e.PathToEntry).ToArray();
+
+        string text = string.Join(Environment.NewLine, paths.Select(p => $"\"{p}\""));
+        ShowIfError(await ClipboardManager.CopyPathToFileAsync(text));
+    }
 
     private async Task CutAsync()
     {

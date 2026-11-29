@@ -400,8 +400,7 @@
                                             Grid.Row="0"
                                             Grid.RowSpan="3"
                                             Classes="RibbonButton StateButton"
-                                            Command="{Binding AddToQuickAccessCommand}"
-                                            CommandParameter="{x:Null}"
+                                            Command="{Binding PinSelectionToQuickAccessCommand}"
                                             VerticalAlignment="Stretch"
                                             ToolTip.Tip="Pin to Quick access">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
@@ -436,8 +435,7 @@
                                     <Button Grid.Column="1"
                                             Grid.Row="2"
                                             Classes="RibbonSmallButton StateButton"
-                                            Command="{Binding CopyPathCommand}"
-                                            CommandParameter="{x:Null}"
+                                            Command="{Binding CopySelectionPathsCommand}"
                                             VerticalAlignment="Stretch"
                                             ToolTip.Tip="Copy path">
                                         <StackPanel Orientation="Horizontal">
