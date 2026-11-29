@@ -27,6 +27,11 @@ public sealed class AppSession : IDisposable
     public LocalFileSystem LocalFs { get; }
 
     /// <summary>
+    /// Gets the virtual "This PC" folder (user folders and drives).
+    /// </summary>
+    public ThisPcFileSystem ThisPc { get; }
+
+    /// <summary>
     /// Gets the clipboard manager, shared so that cut in one window and paste in another works.
     /// </summary>
     public IClipboardManager ClipboardManager { get; }
@@ -55,6 +60,7 @@ public sealed class AppSession : IDisposable
     public AppSession(LocalFileSystem localFs, IClipboardManager clipboardManager)
     {
         LocalFs = localFs;
+        ThisPc = new ThisPcFileSystem(localFs);
         ClipboardManager = clipboardManager;
         LoadQuickAccess();
         foreach (SftpConnection connection in FileSurferSettings.SftpConnections)

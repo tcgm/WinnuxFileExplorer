@@ -539,8 +539,11 @@ public sealed partial class MainWindowViewModel
 
     private async Task CheckVersionControlAsync(Location location)
     {
+        // This PC is virtual: probing its path for a repository would resolve it relative to the
+        // working directory.
         IsVersionControlled =
             FileSurferSettings.GitIntegration
+            && location.FileSystem is not ThisPcFileSystem
             && location.FileSystem.GitIntegration.InitIfGitRepository(location.Path);
 
         if (IsVersionControlled)
@@ -668,9 +671,19 @@ public sealed partial class MainWindowViewModel
 
     private Task SetNewLocationAsync(string path)
     {
-        Location location = CurrentLocation.FileSystem.GetLocation(path);
-        return SetLocationAsync(location);
+        if (ThisPcFileSystem.IsRootPath(path))
+            return SetLocationAsync(ThisPcLocation);
+
+        // Folders and drives listed in This PC are real local paths.
+        IFileSystem fs = CurrentLocation.FileSystem is ThisPcFileSystem
+            ? _localFs
+            : CurrentLocation.FileSystem;
+        return SetLocationAsync(fs.GetLocation(path));
     }
+
+    private Location ThisPcLocation => new(_session.ThisPc, ThisPcFileSystem.RootPath);
+
+    private Task OpenThisPcAsync() => SetLocationAsync(ThisPcLocation);
 
     private async Task GoBackAsync()
     {

@@ -1486,6 +1486,14 @@
                         </ListBox>
                         <Separator Background="{DynamicResource SecondaryColor}" />
 
+                        <!--  Explorer's This PC: user folders and drives in one view  -->
+                        <Button Classes="SideBarLinkButton" Command="{Binding OpenThisPcCommand}" ToolTip.Tip="Folders and drives on this computer">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="SideBarLinkIcon" Text="&#xF108;" />
+                                <TextBlock Classes="FileInfo" FontFamily="Arial" Text="This PC" />
+                            </StackPanel>
+                        </Button>
+
                         <StackPanel IsVisible="{Binding ItemCount, ElementName=SpecialsListBox, Converter={StaticResource IsNotEmptyConverter}}">
                             <TextBlock x:Name="SpecialsLabel" Classes="SidebarLabel" Text="Special Folders" />
                             <TreeView x:Name="SpecialsListBox"

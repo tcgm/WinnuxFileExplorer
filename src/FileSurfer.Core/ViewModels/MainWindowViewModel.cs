@@ -197,6 +197,12 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
     private void BuildPathBreadcrumbs(string path)
     {
+        if (ThisPcFileSystem.IsRootPath(path))
+        {
+            BreadcrumbSegments = [new BreadcrumbSegment(ThisPcFileSystem.RootPath, ThisPcFileSystem.RootPath, 0)];
+            return;
+        }
+
         if (string.IsNullOrEmpty(path))
         {
             BreadcrumbSegments = [];
@@ -582,6 +588,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<Unit, Unit> NewWindowCommand { get; }
 
     /// <summary>
+    /// Gets the command that opens This PC (user folders and drives).
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> OpenThisPcCommand { get; }
+
+    /// <summary>
     /// Gets the command that safely removes a drive (unmount, then eject or power off).
     /// </summary>
     public ReactiveCommand<SideBarEntryViewModel, Unit> EjectDriveCommand { get; }
@@ -909,6 +920,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         CancelSearchCommand = ReactiveCommand.CreateFromTask(CancelSearchAndGoBackAsync);
         NewFileCommand = ReactiveCommand.CreateFromTask(NewFileAsync, notSearching);
         NewTextDocumentCommand = ReactiveCommand.CreateFromTask(NewTextDocumentAsync, notSearching);
+        OpenThisPcCommand = ReactiveCommand.CreateFromTask(OpenThisPcAsync);
         EjectDriveCommand = ReactiveCommand.CreateFromTask<SideBarEntryViewModel>(
             entry => ReleaseDriveAsync(entry, eject: true)
         );
