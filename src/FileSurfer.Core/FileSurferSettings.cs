@@ -53,6 +53,21 @@ public enum DisplayMode
     /// Displays <see cref="FileSystemEntryViewModel"/>s in a grid with huge (200 px) icons.
     /// </summary>
     HugeIconView,
+
+    /// <summary>
+    /// Explorer's "Small icons": small icons with names, flowing left to right in rows.
+    /// </summary>
+    SmallIconView,
+
+    /// <summary>
+    /// Explorer's "Tiles": medium icons with name, type and size, flowing in rows.
+    /// </summary>
+    TilesView,
+
+    /// <summary>
+    /// Explorer's "Content": one row per item with icon, name, type, date and size.
+    /// </summary>
+    ContentView,
 }
 
 /// <summary>

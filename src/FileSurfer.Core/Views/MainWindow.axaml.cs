@@ -37,6 +37,8 @@ public partial class MainWindow : Window
     private readonly DataTemplate _largeIconViewTemplate;
     private readonly DataTemplate _extraLargeIconViewTemplate;
     private readonly DataTemplate _hugeIconViewTemplate;
+    private readonly DataTemplate _tilesViewTemplate;
+    private readonly DataTemplate _contentViewTemplate;
     private readonly DataTemplate _listViewTemplate;
     private readonly DataTemplate _compactListViewTemplate;
     private readonly DataTemplate _searchViewTemplate;
@@ -62,6 +64,8 @@ public partial class MainWindow : Window
             || Resources["ExtraLargeIconViewTemplate"] is not DataTemplate extraLargeIconViewTemplate
             || Resources["HugeIconViewTemplate"] is not DataTemplate hugeIconViewTemplate
             || Resources["CompactListViewTemplate"] is not DataTemplate compactListViewTemplate
+            || Resources["TilesViewTemplate"] is not DataTemplate tilesViewTemplate
+            || Resources["ContentViewTemplate"] is not DataTemplate contentViewTemplate
             || Resources["SearchViewTemplate"] is not DataTemplate searchViewTemplate
             || Resources["ListViewPanel"] is not ItemsPanelTemplate listViewPanel
             || Resources["IconViewPanel"] is not ItemsPanelTemplate iconViewPanel
@@ -74,6 +78,8 @@ public partial class MainWindow : Window
         _largeIconViewTemplate = largeIconViewTemplate;
         _extraLargeIconViewTemplate = extraLargeIconViewTemplate;
         _hugeIconViewTemplate = hugeIconViewTemplate;
+        _tilesViewTemplate = tilesViewTemplate;
+        _contentViewTemplate = contentViewTemplate;
         _compactListViewTemplate = compactListViewTemplate;
         _searchViewTemplate = searchViewTemplate;
         _listViewPanel = listViewPanel;
@@ -193,6 +199,9 @@ public partial class MainWindow : Window
             case DisplayMode.LargeIconView: LargeIconView(); break;
             case DisplayMode.ExtraLargeIconView: ExtraLargeIconView(); break;
             case DisplayMode.HugeIconView: HugeIconView(); break;
+            case DisplayMode.SmallIconView: SmallIconView(); break;
+            case DisplayMode.TilesView: TilesView(); break;
+            case DisplayMode.ContentView: ContentView(); break;
         }
     }
 
@@ -1270,11 +1279,29 @@ public partial class MainWindow : Window
         FileSurferSettings.DisplayMode = DisplayMode.HugeIconView;
     }
 
-    private void SmallIconView(object? sender = null, RoutedEventArgs? e = null) => ListView();
+    // Small icons: the compact 16px item, flowing left to right (List flows top to bottom).
+    private void SmallIconView(object? sender = null, RoutedEventArgs? e = null)
+    {
+        FileDisplay.ItemsPanel = _previousPanel = _iconViewPanel;
+        FileDisplay.ItemTemplate = _previousTemplate = _compactListViewTemplate;
+        FileSurferSettings.DisplayMode = DisplayMode.SmallIconView;
+    }
 
-    private void TilesView(object? sender = null, RoutedEventArgs? e = null) => IconView();
+    private void TilesView(object? sender = null, RoutedEventArgs? e = null)
+    {
+        FileSurferSettings.ThumbnailSize = 64;
+        FileDisplay.ItemsPanel = _previousPanel = _iconViewPanel;
+        FileDisplay.ItemTemplate = _previousTemplate = _tilesViewTemplate;
+        FileSurferSettings.DisplayMode = DisplayMode.TilesView;
+    }
 
-    private void ContentView(object? sender = null, RoutedEventArgs? e = null) => ListView();
+    private void ContentView(object? sender = null, RoutedEventArgs? e = null)
+    {
+        FileSurferSettings.ThumbnailSize = 64;
+        FileDisplay.ItemsPanel = _previousPanel = _listViewPanel;
+        FileDisplay.ItemTemplate = _previousTemplate = _contentViewTemplate;
+        FileSurferSettings.DisplayMode = DisplayMode.ContentView;
+    }
 
     private void CloseWindow(object sender, RoutedEventArgs e) => Close();
 

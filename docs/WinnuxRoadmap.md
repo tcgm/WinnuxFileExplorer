@@ -100,7 +100,7 @@ These come before any new features.
 | Feature | Status | Notes |
 |---|---|---|
 | Extra large, Large and Medium icons, List, Details | Done | There's also an extra "Huge" size. |
-| Small icons, Tiles, Content | Stub | These buttons fall back to Details or Medium icons. |
+| Small icons, Tiles, Content | Done | Small icons: 16 px icons flowing in rows. Tiles: 48 px icon with name / type / size. Content: one row per item with the date and size on the right. Each is saved like the other modes. Checked on the Linux build. |
 | Ctrl+mouse wheel / Ctrl+Shift+1..8 to change view | Missing | |
 | Click a column header to sort (with arrow) | Done | Clicking Name / Modified / Type / Size sorts by it; clicking again reverses. The arrow follows the active column (it also used to go stale in the Sort menu). Checked on the Linux build. |
 | Resizable and reorderable columns | Partial | Dragging a header's right edge resizes that column for the header and every row (`DetailsColumnWidths`, 50 px minimum). Name is now a fixed, resizable width as in Explorer. Checked on the Linux build. Still to do: reordering, remembering widths (per folder), and double-click to auto-size. |
