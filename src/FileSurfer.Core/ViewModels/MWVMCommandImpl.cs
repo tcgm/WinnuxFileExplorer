@@ -1003,20 +1003,54 @@ public sealed partial class MainWindowViewModel
     public event Action<FileSystemEntryViewModel>? RenameRequested;
 
     /// <summary>
-    /// A New-menu entry: its text and what it does.
+    /// A dynamically built menu entry (New, Send to): its text and what it does.
     /// </summary>
-    public sealed record NewMenuEntry(string Header, Func<Task> Create);
+    public sealed record MenuAction(string Header, Func<Task> Create);
+
+    /// <summary>
+    /// Gets Explorer's "Send to" targets for the selection: Compressed (zipped) folder, Desktop
+    /// (create shortcut), Documents, and each mounted removable drive. "Mail recipient" is added
+    /// by the window. Empty unless the selection is local.
+    /// </summary>
+    public IReadOnlyList<MenuAction> GetSendToEntries()
+    {
+        if (!CurrentLocation.FileSystem.IsLocal() || SelectedFiles.Count == 0)
+            return [];
+
+        string[] paths = SelectedFiles.Select(e => e.PathToEntry).ToArray();
+        List<MenuAction> entries = [new("Compressed (zipped) folder", AddToArchiveAsync)];
+
+        string desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        if (Directory.Exists(desktop))
+            entries.Add(new("Desktop (create shortcut)", () => SendShortcutsToAsync(paths, desktop)));
+
+        string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        if (Directory.Exists(documents))
+            entries.Add(new("Documents", () => DropPathsAsync(paths, documents, move: false)));
+
+        foreach (SideBarEntryViewModel drive in Drives)
+            if (drive.Volume is { IsRemovable: true, MountPoint: { } mount })
+                entries.Add(new(drive.Name, () => DropPathsAsync(paths, mount, move: false)));
+        return entries;
+    }
+
+    private Task SendShortcutsToAsync(IEnumerable<string> paths, string folder)
+    {
+        foreach (string path in paths)
+            ShowIfError(_localFs.LocalShellHandler.CreateLinkIn(path, folder));
+        return Task.CompletedTask;
+    }
 
     /// <summary>
     /// Gets the New-menu entries for the current folder: Folder, Text Document, then the
     /// platform's templates. Empty when the current folder isn't a local one.
     /// </summary>
-    public IReadOnlyList<NewMenuEntry> GetNewMenuEntries()
+    public IReadOnlyList<MenuAction> GetNewMenuEntries()
     {
         if (!CurrentLocation.FileSystem.IsLocal())
             return [];
 
-        List<NewMenuEntry> entries =
+        List<MenuAction> entries =
         [
             new("Folder", NewDirAsync),
             new("Text Document", NewTextDocumentAsync),

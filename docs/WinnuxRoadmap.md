@@ -126,7 +126,7 @@ These come before any new features.
 | File/folder menu basics (Open, Cut, Copy, Delete, Rename, Properties, Create shortcut) | Done | |
 | Open with ▸ | Partial | *Linux*: "Open with..." shows Explorer's "How do you want to open this file?" dialog with the apps registered for the file's type (default first), "More apps" and "Always use this app", which sets the default in `mimeapps.list` via `xdg-mime`. Checked on the Linux build (launch and default verified). *Windows*: native dialog. Still to do: app icons, and the Win10 submenu listing apps directly. |
 | Open in new window | Missing | Depends on multi-window support. |
-| Send to ▸ (Compressed folder, Desktop, Documents, removable drives) | Missing | |
+| Send to ▸ (Compressed folder, Desktop, Documents, removable drives) | Done | The file context menu has Send to ▸ Compressed (zipped) folder, Desktop (create shortcut), Mail recipient (attaches the files on Linux via `xdg-email`), Documents, and each mounted removable drive (copy). Checked on the Linux build. Still to do: the user's own SendTo folder entries. |
 | Pin to Quick access | Done | |
 | Background menu: New ▸, View ▸, Sort by ▸, Group by ▸, Refresh, Undo, Properties | Partial | New ▸ added. Still missing: View, Sort by, Group by, Refresh, Undo, Properties. |
 | New ▸ templates | Done | The ribbon's New item and a new background "New ▸" submenu list Folder, Text Document, then the platform's templates. *Linux*: files in the XDG Templates folder. *Windows*: the registry's ShellNew entries (Office documents, Compressed (zipped) Folder, Rich Text…). New items open in rename mode, and creating from a template can be undone. Checked on the Linux build. |

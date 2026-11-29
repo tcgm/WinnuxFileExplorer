@@ -609,7 +609,7 @@ public partial class MainWindow : Window
         if (_viewModel is null)
             return items;
 
-        foreach (MainWindowViewModel.NewMenuEntry entry in _viewModel.GetNewMenuEntries())
+        foreach (MainWindowViewModel.MenuAction entry in _viewModel.GetNewMenuEntries())
         {
             MenuItem item = new() { Header = entry.Header };
             item.Classes.Add(itemClass);
@@ -627,6 +627,33 @@ public partial class MainWindow : Window
         flyout.Items.Clear();
         foreach (MenuItem item in NewMenuItems("MenuOption"))
             flyout.Items.Add(item);
+    }
+
+    private void ItemMenuOpening(object? sender, CancelEventArgs e)
+    {
+        if (
+            sender is not ContextMenu menu
+            || _viewModel is null
+            || menu.Items.OfType<MenuItem>().FirstOrDefault(i => "SendToSubmenu".Equals(i.Tag)) is not { } sendTo
+        )
+            return;
+
+        sendTo.Items.Clear();
+        foreach (MainWindowViewModel.MenuAction entry in _viewModel.GetSendToEntries())
+        {
+            MenuItem item = new() { Header = entry.Header };
+            item.Classes.Add("ContextMenuItem");
+            item.Click += async (_, _) => await entry.Create();
+            sendTo.Items.Add(item);
+        }
+        if (sendTo.Items.Count > 0)
+        {
+            MenuItem mail = new() { Header = "Mail recipient" };
+            mail.Classes.Add("ContextMenuItem");
+            mail.Click += OnEmailClicked;
+            sendTo.Items.Insert(Math.Min(2, sendTo.Items.Count), mail);
+        }
+        sendTo.IsVisible = sendTo.Items.Count > 0;
     }
 
     private void BackgroundMenuOpening(object? sender, CancelEventArgs e)

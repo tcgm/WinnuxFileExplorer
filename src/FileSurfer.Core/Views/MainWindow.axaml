@@ -1819,7 +1819,7 @@
                                 <Setter Property="ContextMenu">
                                     <Setter.Value>
                                         <!--  ReSharper disable Xaml.PossibleNullReferenceException  -->
-                                        <ContextMenu x:DataType="vm:FileSystemEntryViewModel" Classes="FileContextMenu">
+                                        <ContextMenu x:DataType="vm:FileSystemEntryViewModel" Classes="FileContextMenu" Opening="ItemMenuOpening">
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenEntriesCommand}" Header="Open" />
                                             <MenuItem Classes="ContextMenuItem"
                                                       Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenAsCommand}"
@@ -1836,6 +1836,8 @@
 
                                             <Separator Classes="ContextMenuSeparator" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).CopyPathCommand}" CommandParameter="{Binding}" Header="Copy path" />
+                                            <!--  Explorer's "Send to ▸", filled when the menu opens  -->
+                                            <MenuItem Classes="ContextMenuItem" Header="Send to" Tag="SendToSubmenu" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).CutCommand}" Header="Cut" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).CopyCommand}" Header="Copy" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).CreateShortcutCommand}" CommandParameter="{Binding}" Header="Create shortcut" />
