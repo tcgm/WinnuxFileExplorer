@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using FileSurfer.Core.Models.Sftp;
 using FileSurfer.Core.ViewModels;
+using FileSurfer.Core.Models;
 
 namespace FileSurfer.Core;
 
@@ -183,6 +184,7 @@ public static class FileSurferSettings
             displayMode = DisplayMode.ToString(),
             ribbonMode = RibbonMode.ToString(),
             defaultSort = SortingMode.ToString(),
+            groupBy = GroupBy.ToString(),
             fileSizeUnitLimit = FileSizeUnitLimit,
             sortReversed = SortReversed,
             showSpecialFolders = ShowSpecialFolders,
@@ -276,6 +278,11 @@ public static class FileSurferSettings
     /// Specifies the default sorting method for files and folders.
     /// </summary>
     public static SortBy SortingMode { get; set; }
+
+    /// <summary>
+    /// What the file list is grouped by (View > Group by).
+    /// </summary>
+    public static GroupBy GroupBy { get; set; }
 
     /// <summary>
     /// Numerical limit before FileSurfer uses the next byte unit.
@@ -458,6 +465,7 @@ public static class FileSurferSettings
         DisplayMode = SafeParseEnum<DisplayMode>(settings.displayMode);
         RibbonMode = SafeParseEnum<RibbonMode>(settings.ribbonMode);
         SortingMode = SafeParseEnum<SortBy>(settings.defaultSort);
+        GroupBy = SafeParseEnum<GroupBy>(settings.groupBy);
 
         FileSizeUnitLimit = ClampValue(
             settings.fileSizeUnitLimit,

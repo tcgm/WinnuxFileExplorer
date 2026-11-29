@@ -386,6 +386,49 @@
         <Setter Property="BorderBrush" Value="#FF0078D7" />
     </Style>
 
+    <!--  Group header rows (View > Group by)  -->
+    <Style Selector="ListBoxItem.GroupHeader">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Focusable" Value="False" />
+    </Style>
+
+    <Style Selector="ListBoxItem.GroupHeader:selected /template/ ContentPresenter, ListBoxItem.GroupHeader:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Button.GroupHeaderButton">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Margin" Value="4 8 4 2" />
+        <Setter Property="Padding" Value="6 0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="Button.GroupHeaderButton:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
+    <Style Selector="TextBlock.GroupHeaderChevron">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="#FF3D7BC7" />
+    </Style>
+
+    <Style Selector="TextBlock.GroupHeaderText">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="#FF3D7BC7" />
+    </Style>
+
+    <Style Selector="Rectangle.GroupHeaderRule">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="10 0 4 0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Fill" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
     <Style Selector="Button.SideBarLinkButton">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />

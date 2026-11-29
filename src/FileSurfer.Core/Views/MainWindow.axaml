@@ -2,6 +2,7 @@
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:core="clr-namespace:FileSurfer.Core"
+        xmlns:models="clr-namespace:FileSurfer.Core.Models"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:anim="https://github.com/whistyun/AnimatedImage.Avalonia"
         xmlns:helpers="clr-namespace:FileSurfer.Core.Views.Helpers"
@@ -42,6 +43,7 @@
 
     <Window.Resources>
         <helpers:SortArrowConverter x:Key="SortArrowConverter" />
+        <helpers:SubtractConverter x:Key="SubtractConverter" />
         <helpers:SameObjectConverter x:Key="SameObjectConverter" />
         <helpers:IsNotEmptyConverter x:Key="IsNotEmptyConverter" />
         <helpers:BoolToCheckboxIconConverter x:Key="BoolToCheckboxIconConverter" />
@@ -1113,10 +1115,12 @@
                                             ToolTip.Tip="Group by">
                                         <Button.Flyout>
                                             <MenuFlyout>
-                                                <MenuItem Classes="MenuOption" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Name}" Header="Name" />
-                                                <MenuItem Classes="MenuOption" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Date}" Header="Date modified" />
-                                                <MenuItem Classes="MenuOption" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Type}" Header="Type" />
-                                                <MenuItem Classes="MenuOption" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Size}" Header="Size" />
+                                                <MenuItem Classes="MenuOption" Command="{Binding GroupByCommand}" CommandParameter="{x:Static models:GroupBy.Name}" Header="Name" />
+                                                <MenuItem Classes="MenuOption" Command="{Binding GroupByCommand}" CommandParameter="{x:Static models:GroupBy.Date}" Header="Date modified" />
+                                                <MenuItem Classes="MenuOption" Command="{Binding GroupByCommand}" CommandParameter="{x:Static models:GroupBy.Type}" Header="Type" />
+                                                <MenuItem Classes="MenuOption" Command="{Binding GroupByCommand}" CommandParameter="{x:Static models:GroupBy.Size}" Header="Size" />
+                                                <Separator />
+                                                <MenuItem Classes="MenuOption" Command="{Binding GroupByCommand}" CommandParameter="{x:Static models:GroupBy.None}" Header="(None)" />
                                             </MenuFlyout>
                                         </Button.Flyout>
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
@@ -1778,11 +1782,25 @@
                              DoubleTapped="FilesDoubleTapped"
                              ItemTemplate="{StaticResource ListViewTemplate}"
                              ItemsPanel="{StaticResource ListViewPanel}"
-                             ItemsSource="{Binding FileEntries}"
-                             SelectedItems="{Binding SelectedFiles}"
+                             ItemsSource="{Binding DisplayItems}"
                              SelectionMode="Multiple"
                              Tapped="FilesTapped"
                              TextInput="FileDisplayTextInput">
+                        <ListBox.DataTemplates>
+                            <!--  Group header row (View > Group by): full width, click to collapse  -->
+                            <DataTemplate DataType="vm:GroupHeaderViewModel">
+                                <Button Classes="GroupHeaderButton"
+                                        Width="{Binding #FileDisplay.Bounds.Width, Converter={StaticResource SubtractConverter}, ConverterParameter=40}"
+                                        Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ToggleGroupCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="18 Auto *">
+                                        <TextBlock Classes="GroupHeaderChevron" Text="{Binding Chevron}" />
+                                        <TextBlock Grid.Column="1" Classes="GroupHeaderText" Text="{Binding Label}" />
+                                        <Rectangle Grid.Column="2" Classes="GroupHeaderRule" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ListBox.DataTemplates>
                         <ListBox.Styles>
                             <Style Selector="ListBoxItem">
                                 <Setter Property="Padding" Value="10 0 0 0" />

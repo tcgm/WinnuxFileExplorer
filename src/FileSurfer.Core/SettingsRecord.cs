@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FileSurfer.Core.Models;
 
 namespace FileSurfer.Core;
 
@@ -61,6 +62,7 @@ public record SettingsRecord
     public string defaultSort { get; set; } = nameof(SortBy.Name);
     public int fileSizeUnitLimit { get; set; } = 4096;
     public bool sortReversed { get; set; } = false;
+    public string groupBy { get; set; } = nameof(GroupBy.None);
     public bool showSpecialFolders { get; set; } = true;
     public bool showProtectedFiles { get; set; } = false;
     public bool showHiddenFiles { get; set; } = true;

@@ -57,6 +57,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         SetupMarqueeSelection();
+        SetupGroupHeaders();
 
         if (
             Resources["ListViewTemplate"] is not DataTemplate listViewTemplate
@@ -107,6 +108,7 @@ public partial class MainWindow : Window
             if (_viewModel.ShowItemCheckboxes)
                 FileDisplay.SelectionMode = SelectionMode.Multiple | SelectionMode.Toggle;
             _viewModel.SelectedFiles.CollectionChanged += OnSelectedFilesChanged;
+            _viewModel.SelectedFiles.CollectionChanged += (_, _) => SyncSelectionToListBox();
         }
 
         ClearFocus();
@@ -351,6 +353,94 @@ public partial class MainWindow : Window
             _viewModel.ColumnWidths.Resize(column, e.Vector.X);
     }
 
+    // ---- Group header rows: never selectable or focusable.
+    private void SetupGroupHeaders()
+    {
+        FileDisplay.ContainerPrepared += (_, e) =>
+        {
+            bool header = FileDisplay.ItemFromContainer(e.Container) is GroupHeaderViewModel;
+            e.Container.Classes.Set("GroupHeader", header);
+        };
+
+        // The list box and the view model's SelectedFiles are kept in step here rather than by a
+        // two-way SelectedItems binding: with group header rows in the list, that binding drifted
+        // (the view model ended up with entries the list didn't show as selected), and commands
+        // act on SelectedFiles.
+        FileDisplay.SelectionChanged += (_, e) =>
+        {
+            // A Shift-click range or Ctrl+A can include header rows; drop them.
+            foreach (GroupHeaderViewModel header in e.AddedItems.OfType<GroupHeaderViewModel>())
+            {
+                int index = FileDisplay.Items.IndexOf(header);
+                if (index >= 0)
+                    FileDisplay.Selection.Deselect(index);
+            }
+
+            if (!_syncingSelection)
+                SyncSelectionToViewModel();
+        };
+    }
+
+    private bool _syncingSelection;
+
+    // List box -> view model: SelectedFiles becomes exactly the selected entries.
+    private void SyncSelectionToViewModel()
+    {
+        if (_viewModel is null)
+            return;
+
+        HashSet<FileSystemEntryViewModel> selected = FileDisplay
+            .Selection.SelectedItems.OfType<FileSystemEntryViewModel>()
+            .ToHashSet();
+
+        _syncingSelection = true;
+        try
+        {
+            EntrySelection target = _viewModel.SelectedFiles;
+            for (int i = target.Count - 1; i >= 0; i--)
+                if (!selected.Contains(target[i]))
+                    target.RemoveAt(i);
+
+            HashSet<FileSystemEntryViewModel> present = target.ToHashSet();
+            foreach (FileSystemEntryViewModel entry in FileDisplay.Selection.SelectedItems.OfType<FileSystemEntryViewModel>())
+                if (present.Add(entry))
+                    target.Add(entry);
+        }
+        finally
+        {
+            _syncingSelection = false;
+        }
+    }
+
+    // View model -> list box: re-apply SelectedFiles (select all/none, restore after reload...).
+    private void SyncSelectionToListBox()
+    {
+        if (_viewModel is null || _syncingSelection)
+            return;
+
+        _syncingSelection = true;
+        FileDisplay.Selection.BeginBatchUpdate();
+        try
+        {
+            FileDisplay.Selection.Clear();
+            foreach (FileSystemEntryViewModel entry in _viewModel.SelectedFiles)
+            {
+                int index = FileDisplay.Items.IndexOf(entry);
+                if (index >= 0)
+                    FileDisplay.Selection.Select(index);
+            }
+        }
+        finally
+        {
+            FileDisplay.Selection.EndBatchUpdate();
+            _syncingSelection = false;
+        }
+    }
+
+    // The entries in display order (without group headers).
+    private List<FileSystemEntryViewModel> DisplayedEntries() =>
+        FileDisplay.Items.OfType<FileSystemEntryViewModel>().ToList();
+
     // ---- View shortcuts (Ctrl+Shift+1..8, Ctrl+mouse wheel), ordered smallest to largest for the
     // wheel: Content, Tiles, Details, List, Small, Medium, Large, Extra large, Huge.
     private static readonly DisplayMode[] WheelOrder =
@@ -470,7 +560,10 @@ public partial class MainWindow : Window
             if (container.TranslatePoint(new Point(0, 0), FileDisplay) is not { } origin)
                 continue;
 
-            if (new Rect(origin, container.Bounds.Size).Intersects(rect))
+            if (
+                FileDisplay.ItemFromContainer(container) is FileSystemEntryViewModel
+                && new Rect(origin, container.Bounds.Size).Intersects(rect)
+            )
                 wanted.Add(FileDisplay.IndexFromContainer(container));
         }
         wanted.Remove(-1);
@@ -522,7 +615,7 @@ public partial class MainWindow : Window
         _typeAheadLastUtc = now;
         _typeAhead += e.Text;
 
-        IList<FileSystemEntryViewModel> items = _viewModel.FileEntries;
+        List<FileSystemEntryViewModel> items = DisplayedEntries();
         if (items.Count == 0)
             return;
 
@@ -533,8 +626,11 @@ public partial class MainWindow : Window
 
         // A single letter moves to the next match after the current item; a longer prefix
         // re-matches from the current item itself.
-        int current = Math.Max(FileDisplay.SelectedIndex, 0);
-        int offset = prefix.Length == 1 && FileDisplay.SelectedIndex >= 0 ? 1 : 0;
+        int selectedIndex = FileDisplay.SelectedItem is FileSystemEntryViewModel selected
+            ? items.IndexOf(selected)
+            : -1;
+        int current = Math.Max(selectedIndex, 0);
+        int offset = prefix.Length == 1 && selectedIndex >= 0 ? 1 : 0;
         for (int i = 0; i < items.Count; i++)
         {
             FileSystemEntryViewModel item = items[(current + offset + i) % items.Count];
@@ -1572,10 +1668,10 @@ public partial class MainWindow : Window
         )
             return;
 
-        if (FileDisplay.ItemCount > 0)
+        if (DisplayedEntries().FirstOrDefault() is { } first)
         {
-            FileDisplay.SelectedIndex = 0;
-            FileDisplay.ContainerFromIndex(0)?.Focus();
+            FileDisplay.SelectedItem = first;
+            FileDisplay.ContainerFromItem(first)?.Focus();
         }
         e.Handled = true;
     }

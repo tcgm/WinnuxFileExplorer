@@ -262,7 +262,108 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// <summary>
     /// Holds the currently selected <see cref="FileSystemEntryViewModel"/>s.
     /// </summary>
-    public ObservableCollection<FileSystemEntryViewModel> SelectedFiles { get; } = new();
+    public EntrySelection SelectedFiles { get; } = new();
+
+    /// <summary>
+    /// Gets what the file list shows: <see cref="FileEntries"/> itself, or, when grouping, header
+    /// rows interleaved with the entries.
+    /// </summary>
+    public System.Collections.IEnumerable DisplayItems =>
+        FileSurferSettings.GroupBy == GroupBy.None ? FileEntries : _groupedItems;
+
+    /// <summary>
+    /// Gets the current grouping.
+    /// </summary>
+    public GroupBy CurrentGroupBy => FileSurferSettings.GroupBy;
+
+    private readonly ObservableCollection<object> _groupedItems = new();
+    private readonly HashSet<string> _collapsedGroups = new(StringComparer.Ordinal);
+    private bool _regroupPending;
+
+    /// <summary>
+    /// Gets the command that sets the grouping (Explorer's View > Group by).
+    /// </summary>
+    public ReactiveCommand<GroupBy, Unit> GroupByCommand { get; }
+
+    /// <summary>
+    /// Gets the command that collapses or expands a group.
+    /// </summary>
+    public ReactiveCommand<GroupHeaderViewModel, Unit> ToggleGroupCommand { get; }
+
+    private void SetGroupBy(GroupBy groupBy)
+    {
+        FileSurferSettings.GroupBy = groupBy;
+        _collapsedGroups.Clear();
+        if (groupBy != GroupBy.None)
+            Regroup();
+        this.RaisePropertyChanged(nameof(DisplayItems));
+        this.RaisePropertyChanged(nameof(CurrentGroupBy));
+    }
+
+    private void ToggleGroup(GroupHeaderViewModel header)
+    {
+        if (!_collapsedGroups.Remove(header.Title))
+            _collapsedGroups.Add(header.Title);
+        Regroup();
+    }
+
+    // FileEntries changes one item at a time while loading; rebuild the grouped view once after.
+    private void ScheduleRegroup()
+    {
+        if (FileSurferSettings.GroupBy == GroupBy.None || _regroupPending)
+            return;
+
+        _regroupPending = true;
+        Dispatcher.UIThread.Post(Regroup, DispatcherPriority.Background);
+    }
+
+    private void Regroup()
+    {
+        _regroupPending = false;
+        GroupBy groupBy = FileSurferSettings.GroupBy;
+        if (groupBy == GroupBy.None)
+            return;
+
+        DateTime now = DateTime.Now;
+        var groups = FileEntries
+            .Select(entry =>
+                (
+                    Entry: entry,
+                    Key: FileGrouping.KeyOf(
+                        groupBy,
+                        entry.Name,
+                        entry.IsDirectory,
+                        entry.Type,
+                        entry.SizeB,
+                        entry.LastModTime,
+                        now
+                    )
+                )
+            )
+            .GroupBy(x => x.Key)
+            .OrderBy(g => g.Key.Order)
+            .ThenBy(g => g.Key.Title, StringComparer.CurrentCultureIgnoreCase);
+
+        // Rebuilding the list drops the list box's selection; put it back afterwards.
+        FileSystemEntryViewModel[] selected = SelectedFiles.ToArray();
+
+        _groupedItems.Clear();
+        foreach (var group in groups)
+        {
+            bool collapsed = _collapsedGroups.Contains(group.Key.Title);
+            _groupedItems.Add(new GroupHeaderViewModel(group.Key.Title, group.Count(), collapsed));
+            if (!collapsed)
+                foreach (var item in group)
+                    _groupedItems.Add(item.Entry);
+        }
+
+        // Re-publish the selection so the list box re-applies it to the rebuilt items.
+        HashSet<FileSystemEntryViewModel> shown = _groupedItems.OfType<FileSystemEntryViewModel>().ToHashSet();
+        SelectedFiles.Clear();
+        foreach (FileSystemEntryViewModel entry in selected)
+            if (shown.Contains(entry))
+                SelectedFiles.Add(entry);
+    }
 
     /// <summary>
     /// Holds <see cref="FileSystemEntryViewModel"/>s displayed in Quick Access.
@@ -966,6 +1067,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         NewFileCommand = ReactiveCommand.CreateFromTask(NewFileAsync, notSearching);
         NewTextDocumentCommand = ReactiveCommand.CreateFromTask(NewTextDocumentAsync, notSearching);
         OpenThisPcCommand = ReactiveCommand.CreateFromTask(OpenThisPcAsync);
+        GroupByCommand = ReactiveCommand.Create<GroupBy>(SetGroupBy);
+        ToggleGroupCommand = ReactiveCommand.Create<GroupHeaderViewModel>(ToggleGroup);
         IObservable<bool> inBin = this.WhenAnyValue(x => x.IsRecycleBin);
         OpenRecycleBinCommand = ReactiveCommand.CreateFromTask(OpenRecycleBinAsync);
         RestoreSelectedCommand = ReactiveCommand.CreateFromTask(
@@ -1043,6 +1146,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         FileSurferSettings.SettingsChanged += OnSettingsChanged;
         SelectedFiles.CollectionChanged += UpdateSelectionInfo;
         FileEntries.CollectionChanged += UpdateSelectionInfo;
+        FileEntries.CollectionChanged += (_, _) => ScheduleRegroup();
         this.WhenAnyValue(x => x.PathBoxText).Subscribe(BuildBreadcrumbs);
     }
 
