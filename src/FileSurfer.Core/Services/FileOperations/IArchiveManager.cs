@@ -74,6 +74,23 @@ public interface IArchiveManager
     );
 
     /// <summary>
+    /// Creates an archive of <paramref name="entries"/> in <paramref name="destinationDir"/> in
+    /// the given format, named <paramref name="archiveName"/> plus the format's extension (with a
+    /// number added if that name is taken).
+    /// </summary>
+    Task<IResult> ArchiveEntriesAsync(
+        IList<IFileSystemEntry> entries,
+        string destinationDir,
+        string archiveName,
+        ArchiveFormat format,
+        ProgressReporter reporter,
+        CancellationToken ct
+    ) =>
+        format == ArchiveFormat.Zip
+            ? ArchiveEntriesAsync(entries, destinationDir, archiveName, reporter, ct)
+            : Task.FromResult<IResult>(SimpleResult.Error("Creating this kind of archive isn't supported here."));
+
+    /// <summary>
     /// Gets the folder name Extract all suggests: the archive's name without its archive
     /// extension ("photos" for "photos.tar.gz").
     /// </summary>

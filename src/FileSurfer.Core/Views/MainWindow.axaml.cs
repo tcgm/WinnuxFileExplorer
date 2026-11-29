@@ -763,6 +763,19 @@ public partial class MainWindow : Window
             sendTo.Items.Insert(Math.Min(2, sendTo.Items.Count), mail);
         }
         sendTo.IsVisible = sendTo.Items.Count > 0;
+
+        if (menu.Items.OfType<MenuItem>().FirstOrDefault(i => "CompressToSubmenu".Equals(i.Tag)) is { } compressTo)
+        {
+            compressTo.Items.Clear();
+            foreach (MainWindowViewModel.MenuAction entry in _viewModel.GetCompressToEntries())
+            {
+                MenuItem item = new() { Header = entry.Header };
+                item.Classes.Add("ContextMenuItem");
+                item.Click += async (_, _) => await entry.Create();
+                compressTo.Items.Add(item);
+            }
+            compressTo.IsVisible = compressTo.Items.Count > 0;
+        }
     }
 
     private void BackgroundMenuOpening(object? sender, CancelEventArgs e)

@@ -1941,6 +1941,8 @@
 
                                             <Separator Classes="ContextMenuSeparator" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).CopyPathCommand}" CommandParameter="{Binding}" Header="Copy path" />
+                                            <!--  Windows 11's "Compress to ▸" (backport), filled when the menu opens  -->
+                                            <MenuItem Classes="ContextMenuItem" Header="Compress to" Tag="CompressToSubmenu" />
                                             <!--  Explorer's "Send to ▸", filled when the menu opens  -->
                                             <MenuItem Classes="ContextMenuItem" Header="Send to" Tag="SendToSubmenu" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).CutCommand}" Header="Cut" />

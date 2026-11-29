@@ -183,7 +183,7 @@ These are restyled to fit the Win10 UI and optional where sensible.
 |---|---|---|
 | Tabs (strip under the ribbon), drag a tab out to a new window, Duplicate tab, Open in new tab | Missing | Needs the multi-window refactor first. |
 | Copy as path in the normal context menu (multi-select, quoted) | Partial | "Copy path" exists, but it copies one path, unquoted. The ribbon version copies the current folder. |
-| Create 7z / tar.* archives | Missing | Reading already supports them through SharpCompress. |
+| Create 7z / tar.* archives | Done | "Compress to ▸" in the item context menu (Windows 11's submenu) creates ZIP, 7z (LZMA2), TAR, TAR.GZ or TAR.BZ2. A streaming writer adds one file at a time, with byte progress, pause and cancel; empty folders are kept, and a failed or cancelled archive is removed. Round-trip tests extract every format with our own reader. SharpCompress can't write tar.xz or tar.zst, so those are read-only. The Zip button and "Send to › Compressed (zipped) folder" use the same writer, which also stops them from opening every file of a large tree at once. |
 | Gallery (photos across picture folders) | Missing | Low priority. |
 
 ---

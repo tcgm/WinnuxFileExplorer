@@ -1146,7 +1146,17 @@ public sealed partial class MainWindowViewModel
         ShowIfError(result);
     }
 
-    private async Task AddToArchiveAsync()
+    private Task AddToArchiveAsync() => CompressSelectionAsync(ArchiveFormat.Zip);
+
+    /// <summary>
+    /// Gets the "Compress to" entries (Windows 11's backported submenu): one per format.
+    /// </summary>
+    public IReadOnlyList<MenuAction> GetCompressToEntries() =>
+        CurrentLocation.FileSystem.IsLocal() && SelectedFiles.Count > 0
+            ? ArchiveFormats.All.Select(f => new MenuAction(ArchiveFormats.Label(f), () => CompressSelectionAsync(f))).ToList()
+            : [];
+
+    private async Task CompressSelectionAsync(ArchiveFormat format)
     {
         Location current = CurrentLocation;
         IFileSystem fs = current.FileSystem;
@@ -1165,7 +1175,7 @@ public sealed partial class MainWindowViewModel
 
         IResult result = await _dialogService.BackgroundDialogAsync<IResult>(
             "Archiving files",
-            (r, ct) => fs.ArchiveManager.ArchiveEntriesAsync(selected, cd, archName, r, ct)
+            (r, ct) => fs.ArchiveManager.ArchiveEntriesAsync(selected, cd, archName, format, r, ct)
         );
 
         ShowIfError(result);

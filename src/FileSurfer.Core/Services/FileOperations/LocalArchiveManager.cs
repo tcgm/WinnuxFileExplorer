@@ -92,84 +92,19 @@ public class LocalArchiveManager : IArchiveManager
         return null;
     }
 
-    private static async Task<IResult> RunArchivation(
+    public Task<IResult> ArchiveEntriesAsync(
         IList<IFileSystemEntry> entries,
-        FileStream zipStream,
-        List<FileStream> fileStreams,
+        string destinationDir,
+        string archiveName,
+        ProgressReporter reporter,
         CancellationToken ct
-    )
-    {
-        using IWritableArchive<ZipWriterOptions> archive = ZipArchive.CreateArchive();
-
-        await Task.Run(() =>
-        {
-            foreach (IFileSystemEntry entry in entries.Where(e => e is FileEntry))
-            {
-                ct.ThrowIfCancellationRequested();
-                FileStream fileStream = File.OpenRead(entry.PathToEntry);
-                archive.AddEntry(entry.Name, fileStream);
-                fileStreams.Add(fileStream);
-            }
-
-            foreach (IFileSystemEntry entry in entries.Where(e => e is DirectoryEntry))
-            {
-                ct.ThrowIfCancellationRequested();
-                string[] allFiles = Directory.GetFiles(
-                    entry.PathToEntry,
-                    "*.*",
-                    SearchOption.AllDirectories
-                );
-                foreach (string filePath in allFiles)
-                {
-                    string parent = LocalPathTools.GetParentDir(entry.PathToEntry);
-                    string relativePath = Path.GetRelativePath(parent, filePath);
-                    ct.ThrowIfCancellationRequested();
-                    FileStream fileStream = File.OpenRead(filePath);
-                    archive.AddEntry(relativePath, fileStream);
-                    fileStreams.Add(fileStream);
-                }
-            }
-        });
-
-        await Task.Run(async () =>
-        {
-            await using CancellationTokenRegistration cr = ct.Register(zipStream.Close);
-            archive.SaveTo(zipStream, new ZipWriterOptions(CompressionType.Deflate));
-        });
-        return SimpleResult.Ok();
-    }
-
-    private static async Task<IResult> ArchiveInternal(
-        IList<IFileSystemEntry> entries,
-        string archivePath,
-        CancellationToken ct
-    )
-    {
-        List<FileStream> fileStreams = new();
-        try
-        {
-            await using FileStream zipStream = File.OpenWrite(archivePath);
-            return await RunArchivation(entries, zipStream, fileStreams, ct);
-        }
-        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
-        {
-            return SimpleResult.Error("Archivation has been cancelled.");
-        }
-        catch (Exception ex)
-        {
-            return SimpleResult.Error(ex.Message);
-        }
-        finally
-        {
-            foreach (FileStream fileStream in fileStreams)
-                fileStream.Close();
-        }
-    }
+    ) => ArchiveEntriesAsync(entries, destinationDir, archiveName, ArchiveFormat.Zip, reporter, ct);
 
     public async Task<IResult> ArchiveEntriesAsync(
         IList<IFileSystemEntry> entries,
         string destinationDir,
         string archiveName,
+        ArchiveFormat format,
         ProgressReporter reporter,
         CancellationToken ct
     )
@@ -177,18 +112,24 @@ public class LocalArchiveManager : IArchiveManager
         string name = await FileNameGenerator.GetAvailableNameAsync(
             _fileInfoProvider,
             destinationDir,
-            archiveName + ArchiveTypeExtension
+            archiveName + ArchiveFormats.Extension(format)
         );
         string archivePath = LocalPathTools.Combine(destinationDir, name);
+        string[] paths = entries.Select(e => e.PathToEntry).ToArray();
 
-        IndeterminateReporter r = new(reporter);
-        r.ReportItem($"Archiving \"{name}\".");
-
-        IResult result = await ArchiveInternal(entries, archivePath, ct);
-        if (!result.IsOk)
-            return Result.Error(result).MergeResult(_fileIoHandler.DeleteFile(archivePath));
-
-        return SimpleResult.Ok();
+        try
+        {
+            await Task.Run(() => ArchiveWriter.Create(paths, archivePath, format, reporter, ct), ct);
+            return SimpleResult.Ok();
+        }
+        catch (OperationCanceledException)
+        {
+            return SimpleResult.Error("Archivation has been cancelled.");
+        }
+        catch (Exception ex)
+        {
+            return SimpleResult.Error(ex.Message);
+        }
     }
 
     // Returns the number of entries skipped because a file or folder of that name existed
