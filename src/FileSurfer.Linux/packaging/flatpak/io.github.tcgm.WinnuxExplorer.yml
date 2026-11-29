@@ -7,8 +7,9 @@ finish-args:
   # A file manager needs to see the whole filesystem, not just its own sandbox.
   - --filesystem=host
   - --share=ipc
-  - --socket=fallback-x11
-  - --socket=wayland
+  # Avalonia 11 renders through X11 only (XWayland on Wayland sessions). fallback-x11 withholds
+  # the X11 socket whenever Wayland is available, which leaves the app with no display at all.
+  - --socket=x11
   - --device=dri
   - --talk-name=org.freedesktop.FileManager1
 modules:
