@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AnimatedImage.Avalonia;
 using Avalonia;
@@ -567,12 +568,121 @@ public partial class MainWindow : Window
         )
             return;
 
+        if (StartInlineRename(entry))
+            return;
+
+        // Fallback when the item can't be located on screen: the rename bar.
         NewNameBar.IsVisible = true;
         NameInputBox.Focus();
         NameInputBox.Text = entry.Name;
 
         NameInputBox.SelectionStart = 0;
         NameInputBox.SelectionEnd = entry.FileSystemEntry.NameWoExtension.Length;
+    }
+
+    // ---- In-place rename (Explorer's F2): edit the name where it is shown.
+    private FileSystemEntryViewModel? _inlineEntry;
+    private string _inlineHiddenExtension = string.Empty;
+
+    private bool StartInlineRename(FileSystemEntryViewModel entry)
+    {
+        FileDisplay.ScrollIntoView(entry);
+        FileDisplay.UpdateLayout();
+        if (FileDisplay.ContainerFromItem(entry) is not Control container)
+            return false;
+
+        // The name's TextBlock in the item template (shows DisplayName).
+        Control target =
+            container
+                .GetVisualDescendants()
+                .OfType<TextBlock>()
+                .FirstOrDefault(t => t.Text == entry.DisplayName && t.IsVisible)
+            ?? container;
+        if (target.TranslatePoint(new Point(0, 0), InlineRenameCanvas) is not { } origin)
+            return false;
+
+        // With extensions hidden, Explorer edits only the base name and keeps the extension.
+        bool extensionHidden = !entry.IsDirectory && entry.DisplayName != entry.Name;
+        _inlineHiddenExtension = extensionHidden ? entry.Name[entry.DisplayName.Length..] : string.Empty;
+        string text = extensionHidden ? entry.DisplayName : entry.Name;
+
+        double width = Math.Max(target.Bounds.Width + 40, 180);
+        width = Math.Min(width, Math.Max(80, InlineRenameCanvas.Bounds.Width - origin.X - 8));
+        Canvas.SetLeft(InlineRenameBox, Math.Max(0, origin.X - 5));
+        Canvas.SetTop(InlineRenameBox, Math.Max(0, origin.Y + (target.Bounds.Height - 28) / 2));
+        InlineRenameBox.Width = width;
+        InlineRenameBox.Text = text;
+
+        _inlineEntry = entry;
+        InlineRenameBox.IsVisible = true;
+        InlineRenameBox.Focus();
+        InlineRenameBox.SelectionStart = 0;
+        InlineRenameBox.SelectionEnd =
+            entry.IsDirectory || extensionHidden
+                ? text.Length
+                : entry.FileSystemEntry.NameWoExtension.Length;
+        return true;
+    }
+
+    private void CancelInlineRename()
+    {
+        _inlineEntry = null;
+        InlineRenameBox.IsVisible = false;
+        FileDisplay.Focus();
+    }
+
+    // Commits the edit; returns the renamed entry's name in the list (for Tab), if renamed.
+    private async Task CommitInlineRenameAsync()
+    {
+        if (_inlineEntry is not { } entry || _viewModel is null)
+            return;
+
+        _inlineEntry = null;
+        InlineRenameBox.IsVisible = false;
+        string newName = (InlineRenameBox.Text ?? string.Empty).Trim() + _inlineHiddenExtension;
+
+        if (newName.Length > 0 && newName != entry.Name)
+        {
+            // RenameCommand renames the selection (a multi-selection becomes "name (1)", ...).
+            if (!_viewModel.SelectedFiles.Contains(entry))
+            {
+                _viewModel.SelectedFiles.Clear();
+                _viewModel.SelectedFiles.Add(entry);
+            }
+            await _viewModel.RenameCommand.Execute(newName);
+        }
+        FileDisplay.Focus();
+    }
+
+    private void InlineRenameLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (_inlineEntry is not null)
+            _ = CommitInlineRenameAsync();
+    }
+
+    // Tab commits and continues with the next item, like Explorer.
+    private async Task CommitInlineRenameAndMoveNextAsync(bool backwards)
+    {
+        if (_inlineEntry is not { } entry || _viewModel is null)
+            return;
+
+        int index = _viewModel.FileEntries.IndexOf(entry);
+        int nextIndex = index + (backwards ? -1 : 1);
+        string? nextPath =
+            nextIndex >= 0 && nextIndex < _viewModel.FileEntries.Count
+                ? _viewModel.FileEntries[nextIndex].PathToEntry
+                : null;
+
+        await CommitInlineRenameAsync();
+        if (nextPath is null)
+            return;
+
+        await Task.Delay(300); // let the post-rename reload finish
+        if (_viewModel.FileEntries.FirstOrDefault(e => e.PathToEntry == nextPath) is { } next)
+        {
+            FileDisplay.SelectedItem = next;
+            StartInlineRename(next);
+        }
     }
 
     /// <summary>
@@ -1386,6 +1496,10 @@ public partial class MainWindow : Window
             case { KeyModifiers: KeyModifiers.Control, Key: Key.F }:
                 OnCtrlFPressed(e);
                 return;
+            case { Key: Key.Tab } when InlineRenameBox.IsVisible:
+                e.Handled = true;
+                _ = CommitInlineRenameAndMoveNextAsync(e.KeyModifiers.HasFlag(KeyModifiers.Shift));
+                return;
         }
 
         if (
@@ -1428,6 +1542,11 @@ public partial class MainWindow : Window
     private void OnEnterPressed(KeyEventArgs e)
     {
         e.Handled = true;
+        if (InlineRenameBox.IsVisible)
+        {
+            _ = CommitInlineRenameAsync();
+            return;
+        }
         if (NewNameBar.IsVisible || CommitMessageBar.IsVisible)
         {
             if (NewNameBar.IsVisible)
@@ -1463,6 +1582,11 @@ public partial class MainWindow : Window
     private void OnEscapePressed(KeyEventArgs e)
     {
         e.Handled = true;
+        if (InlineRenameBox.IsVisible)
+        {
+            CancelInlineRename();
+            return;
+        }
         _viewModel?.SelectedFiles.Clear();
         ClearFocus();
     }

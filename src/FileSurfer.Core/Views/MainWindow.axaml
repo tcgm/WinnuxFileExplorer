@@ -1892,6 +1892,14 @@
                                    StrokeThickness="1" />
                     </Canvas>
 
+                    <!--  In-place rename editor, positioned over the item's name (F2)  -->
+                    <Canvas x:Name="InlineRenameCanvas" Grid.Row="2" ClipToBounds="True">
+                        <TextBox x:Name="InlineRenameBox"
+                                 Classes="InlineRenameBox"
+                                 IsVisible="False"
+                                 LostFocus="InlineRenameLostFocus" />
+                    </Canvas>
+
                     <Border x:Name="NewNameBar" Grid.Row="3" Classes="InputBorder" LostFocus="InputBarLostFocus">
                         <Grid ColumnDefinitions="Auto * Auto">
                             <Label Grid.Column="0" Classes="InputLabel" Content="New name: " />

@@ -117,7 +117,7 @@ These come before any new features.
 | Ctrl/Shift click, select all/none/invert | Done | |
 | Rubber-band (marquee) selection | Done | Dragging from empty space draws a selection rectangle and selects the items it touches; Ctrl adds to the existing selection. Checked on the Linux build. Still to do: auto-scroll while dragging past the edge. |
 | Type-ahead (typing jumps to a matching item) | Done | Typing selects, scrolls to and focuses the first item whose name starts with what was typed in the last second; repeating one letter cycles through its matches. Checked on the Linux build. |
-| In-place rename (F2 edits the label, Tab moves to the next item) | Partial | Rename uses a bottom bar. It pre-selects the name without the extension. No Tab. |
+| In-place rename (F2 edits the label, Tab moves to the next item) | Done | F2 opens an editor over the item's name with the base name selected. Enter or clicking away commits, Esc cancels, and Tab / Shift+Tab commit and continue with the next / previous item. With extensions hidden, only the base name is edited. A multi-selection still batch-renames. The bottom bar remains only as a fallback. Checked on the Linux build. |
 
 ### Context menus
 
