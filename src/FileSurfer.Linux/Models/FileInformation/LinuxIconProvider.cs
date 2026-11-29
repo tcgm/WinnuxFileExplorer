@@ -143,12 +143,44 @@ public sealed class LinuxIconProvider : BaseIconProvider
             // Generated at the cache's size class (128 px for normal icons) so other apps can
             // reuse it, then shrunk for display.
             int cacheSize = FreedesktopThumbnails.SizeClassFor(size).Size;
-            using Bitmap decoded = new FileInfo(path).Length <= FullDecodeLimit
-                ? new Bitmap(path)
-                : DecodeToWidth(path, cacheSize);
+            using Bitmap decoded = Path.GetExtension(path).ToLowerInvariant() is ".jpg" or ".jpeg"
+                    && DecodeJpegUpright(path, cacheSize) is { } jpeg
+                ? jpeg
+                : new FileInfo(path).Length <= FullDecodeLimit
+                    ? new Bitmap(path)
+                    : DecodeToWidth(path, cacheSize);
             using Bitmap forCache = ScaleToFit(decoded, cacheSize);
             SaveToCache(path, cacheSize, forCache);
             return ScaleToFit(forCache, size);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    // JPEGs: decoded at a reduced scale (JPEG supports 1/2, 1/4, 1/8 natively) and drawn upright
+    // according to their EXIF orientation, so photos rotated by a camera or by Picture Tools
+    // show the right way up.
+    private static Bitmap? DecodeJpegUpright(string path, int size)
+    {
+        try
+        {
+            using SkiaSharp.SKCodec? codec = SkiaSharp.SKCodec.Create(path);
+            if (codec is null)
+                return null;
+
+            SkiaSharp.SKImageInfo full = codec.Info;
+            float scale = Math.Min(1f, 2f * size / Math.Max(full.Width, full.Height));
+            SkiaSharp.SKSizeI dims = codec.GetScaledDimensions(scale);
+            using SkiaSharp.SKBitmap pixels = new(new SkiaSharp.SKImageInfo(dims.Width, dims.Height, SkiaSharp.SKColorType.Rgba8888, SkiaSharp.SKAlphaType.Premul));
+            if (codec.GetPixels(pixels.Info, pixels.GetPixels()) is not (SkiaSharp.SKCodecResult.Success or SkiaSharp.SKCodecResult.IncompleteInput))
+                return null;
+
+            using SkiaSharp.SKBitmap upright = FileSurfer.Core.Services.FileOperations.ImageRotation.ApplyOrigin(pixels, codec.EncodedOrigin);
+            using SkiaSharp.SKData png = upright.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+            using MemoryStream stream = new(png.ToArray());
+            return new Bitmap(stream);
         }
         catch
         {

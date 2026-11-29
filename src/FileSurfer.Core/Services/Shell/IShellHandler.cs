@@ -94,6 +94,13 @@ public interface ILocalShellHandler : IShellHandler
     /// </returns>
     public IResult CreateLinkIn(string targetPath, string destinationDir);
 
+    /// <summary>
+    /// Sets the image at <paramref name="imagePath"/> as the desktop background (Picture Tools'
+    /// "Set as background").
+    /// </summary>
+    public IResult SetDesktopBackground(string imagePath) =>
+        SimpleResult.Error("Setting the desktop background isn't supported here.");
+
     public IResult OpenElevatedTerminalAt(string dirPath);
 
     /// <summary>

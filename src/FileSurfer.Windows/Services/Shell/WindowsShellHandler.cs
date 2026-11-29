@@ -23,6 +23,19 @@ public class WindowsShellHandler : ILocalShellHandler
 
     public IResult CreateDirectoryLink(string dirPath) => CreateLink(dirPath);
 
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern bool SystemParametersInfo(uint action, uint param, string value, uint winIni);
+
+    private const uint SpiSetDeskWallpaper = 0x0014;
+    private const uint SpifUpdateIniFile = 0x01;
+    private const uint SpifSendChange = 0x02;
+
+    // Picture Tools' "Set as background".
+    public IResult SetDesktopBackground(string imagePath) =>
+        SystemParametersInfo(SpiSetDeskWallpaper, 0, imagePath, SpifUpdateIniFile | SpifSendChange)
+            ? SimpleResult.Ok()
+            : SimpleResult.Error(new System.ComponentModel.Win32Exception(System.Runtime.InteropServices.Marshal.GetLastWin32Error()).Message);
+
     public IResult CreateLinkIn(string targetPath, string destinationDir)
     {
         try

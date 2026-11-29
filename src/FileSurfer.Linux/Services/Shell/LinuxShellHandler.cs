@@ -49,6 +49,46 @@ public class LinuxShellHandler : IShellCommandHandler
         }
     }
 
+    // Picture Tools' "Set as background", per desktop: KDE's plasma-apply-wallpaperimage, XFCE's
+    // xfconf (every monitor's last-image), MATE's and Cinnamon's gsettings keys, and
+    // org.gnome.desktop.background for GNOME and the rest.
+    public IResult SetDesktopBackground(string imagePath)
+    {
+        if (!File.Exists(imagePath))
+            return SimpleResult.Error($"\"{imagePath}\" doesn't exist.");
+
+        string desktop = (Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? string.Empty).ToUpperInvariant();
+        string uri = new Uri(imagePath).AbsoluteUri;
+
+        if (desktop.Contains("KDE"))
+            return ExecuteCommand("plasma-apply-wallpaperimage", imagePath);
+
+        if (desktop.Contains("XFCE"))
+        {
+            ValueResult<string> props = ExecuteCommand("xfconf-query", "-c", "xfce4-desktop", "-l");
+            if (!props.IsOk)
+                return props;
+            Result result = Result.Ok();
+            foreach (string prop in props.Value.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                if (prop.EndsWith("/last-image", StringComparison.Ordinal))
+                    result.MergeResult(ExecuteCommand("xfconf-query", "-c", "xfce4-desktop", "-p", prop, "-s", imagePath));
+            return result;
+        }
+
+        if (desktop.Contains("MATE"))
+            return ExecuteCommand("gsettings", "set", "org.mate.background", "picture-filename", imagePath);
+
+        if (desktop.Contains("CINNAMON"))
+            return ExecuteCommand("gsettings", "set", "org.cinnamon.desktop.background", "picture-uri", uri);
+
+        IResult light = ExecuteCommand("gsettings", "set", "org.gnome.desktop.background", "picture-uri", uri);
+        if (!light.IsOk)
+            return light;
+        // GNOME 42+ has a separate dark-style wallpaper; older versions lack the key.
+        _ = ExecuteCommand("gsettings", "set", "org.gnome.desktop.background", "picture-uri-dark", uri);
+        return SimpleResult.Ok();
+    }
+
     public IResult CreateLinkIn(string targetPath, string destinationDir)
     {
         try

@@ -187,6 +187,10 @@ public partial class MainWindow : Window
                 Dispatcher.UIThread.Post(() => LeaveTabIfHidden(ArchiveTabButton));
                 break;
 
+            case nameof(MainWindowViewModel.SelectionIsPictures):
+                Dispatcher.UIThread.Post(() => LeaveTabIfHidden(PictureTabButton));
+                break;
+
             case nameof(MainWindowViewModel.HasContextDrive):
                 Dispatcher.UIThread.Post(() => LeaveTabIfHidden(DriveTabButton));
                 break;
@@ -1509,6 +1513,7 @@ public partial class MainWindow : Window
         (SearchTabButton, RibbonSearchTab),
         (ArchiveTabButton, RibbonArchiveTab),
         (DriveTabButton, RibbonDriveTab),
+        (PictureTabButton, RibbonPictureTab),
     ];
 
     private void ShowRibbonTab(Control panel)
@@ -1577,6 +1582,20 @@ public partial class MainWindow : Window
     }
 
     private void OnEjectContextDriveClicked(object? sender, RoutedEventArgs e) => _viewModel?.EjectContextDrive();
+
+    private async void OnRotateLeftClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not null)
+            await _viewModel.RotateSelectionAsync(clockwise: false);
+    }
+
+    private async void OnRotateRightClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not null)
+            await _viewModel.RotateSelectionAsync(clockwise: true);
+    }
+
+    private void OnSetBackgroundClicked(object? sender, RoutedEventArgs e) => _viewModel?.SetSelectionAsBackground();
 
     private void OnPasteShortcutClicked(object sender, RoutedEventArgs e) =>
         _viewModel?.PasteShortcutCommand.Execute().Subscribe();

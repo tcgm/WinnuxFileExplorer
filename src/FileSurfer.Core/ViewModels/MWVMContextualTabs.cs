@@ -17,6 +17,43 @@ public sealed partial class MainWindowViewModel
     /// <summary>
     /// Gets whether every selected item is a local archive (Compressed Folder Tools).
     /// </summary>
+    /// <summary>
+    /// Gets whether every selected item is a local picture (Picture Tools).
+    /// </summary>
+    public bool SelectionIsPictures =>
+        SelectedFiles.Count > 0
+        && CurrentLocation.FileSystem.IsLocal()
+        && SelectedFiles.All(e => !e.IsDirectory && Services.FileOperations.ImageRotation.IsPicture(e.PathToEntry));
+
+    /// <summary>
+    /// Picture Tools' Rotate left / Rotate right (undoable).
+    /// </summary>
+    public async Task RotateSelectionAsync(bool clockwise)
+    {
+        string[] paths = SelectedFiles.Select(e => e.PathToEntry).ToArray();
+        string[] rotatable = paths.Where(Services.FileOperations.ImageRotation.CanRotate).ToArray();
+        if (rotatable.Length < paths.Length)
+            ShowError("Only JPEG and PNG pictures can be rotated without losing quality; the others were left as they are.");
+        if (rotatable.Length == 0)
+            return;
+
+        Services.FileOperations.Undoable.RotateImages op = new(rotatable, clockwise);
+        IResult result = await _dialogService.BackgroundDialogAsync("Rotating pictures", op.InvokeAsync);
+        ShowIfError(result);
+        if (result.IsOk)
+            _undoRedoHistory.AddNewNode(op);
+        HardReload();
+    }
+
+    /// <summary>
+    /// Picture Tools' Set as background.
+    /// </summary>
+    public void SetSelectionAsBackground()
+    {
+        if (SelectedFiles.FirstOrDefault() is { } picture)
+            ShowIfError(_localFs.LocalShellHandler.SetDesktopBackground(picture.PathToEntry));
+    }
+
     public bool SelectionIsArchive =>
         SelectedFiles.Count > 0 && CurrentLocation.FileSystem.IsLocal() && SelectedFiles.All(e => e.IsArchived);
 
@@ -56,6 +93,7 @@ public sealed partial class MainWindowViewModel
     private void RaiseContextualTabsChanged()
     {
         this.RaisePropertyChanged(nameof(SelectionIsArchive));
+        this.RaisePropertyChanged(nameof(SelectionIsPictures));
         this.RaisePropertyChanged(nameof(ContextDrive));
         this.RaisePropertyChanged(nameof(HasContextDrive));
     }

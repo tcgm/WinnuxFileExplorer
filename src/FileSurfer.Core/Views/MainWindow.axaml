@@ -482,6 +482,13 @@
                                      IsVisible="{Binding SelectionIsArchive}"
                                      ToolTip.Tip="Compressed Folder Tools"
                                      Checked="RibbonContextualTabSelected" />
+                        <RadioButton x:Name="PictureTabButton"
+                                     Classes="RibbonTabButton"
+                                     Content="Manage"
+                                     GroupName="RibbonTabs"
+                                     IsVisible="{Binding SelectionIsPictures}"
+                                     ToolTip.Tip="Picture Tools"
+                                     Checked="RibbonContextualTabSelected" />
                         <RadioButton x:Name="DriveTabButton"
                                      Classes="RibbonTabButton"
                                      Content="Manage"
@@ -997,6 +1004,41 @@
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF1C6;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Extract&#x0a;all" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                    <!--  Contextual "Picture Tools > Manage" tab  -->
+                    <StackPanel x:Name="RibbonPictureTab" IsVisible="False" Orientation="Horizontal">
+                        <Border Classes="RibbonGroup">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Rotate" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="RibbonButton StateButton" Click="OnRotateLeftClicked" VerticalAlignment="Stretch" ToolTip.Tip="Rotate the selected pictures 90° to the left">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0E2;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Rotate&#x0a;left" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="RibbonButton StateButton" Click="OnRotateRightClicked" VerticalAlignment="Stretch" ToolTip.Tip="Rotate the selected pictures 90° to the right">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF01E;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Rotate&#x0a;right" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="RibbonGroup" BorderThickness="0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="View" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="RibbonButton StateButton" Click="OnSetBackgroundClicked" Width="68" VerticalAlignment="Stretch" ToolTip.Tip="Use this picture as the desktop background">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF108;" />
+                                            <TextBlock Classes="RibbonButtonLabel" MaxWidth="64" Text="Set as&#x0a;background" />
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
