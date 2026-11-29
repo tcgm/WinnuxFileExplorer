@@ -63,6 +63,7 @@ public class WindowsPlatformBootstrap : IPlatformBootstrap
             LocalShellHandler = shellHandler,
             GitIntegration = new LocalGitIntegration(shellHandler),
             PackageInstaller = new WindowsPackageInstaller(),
+            TemplateProvider = new ShellNewTemplates(),
         };
         return localFileSystem;
     }

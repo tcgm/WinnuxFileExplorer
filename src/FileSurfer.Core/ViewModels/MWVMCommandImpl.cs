@@ -990,12 +990,68 @@ public sealed partial class MainWindowViewModel
 
         if (result.IsOk)
         {
-            await WaitForHardReloadAsync();
             _undoRedoHistory.AddNewNode(op);
-            if (FileEntries.FirstOrDefault(e => e.Name == newFileName) is { } entry)
-                SelectedFiles.Add(entry);
+            await SelectAndRenameAsync(newFileName);
         }
         ShowIfError(result);
+    }
+
+    /// <summary>
+    /// Raised after a New-menu command created an item, so the window can start renaming it in
+    /// place (as Explorer does).
+    /// </summary>
+    public event Action<FileSystemEntryViewModel>? RenameRequested;
+
+    /// <summary>
+    /// A New-menu entry: its text and what it does.
+    /// </summary>
+    public sealed record NewMenuEntry(string Header, Func<Task> Create);
+
+    /// <summary>
+    /// Gets the New-menu entries for the current folder: Folder, Text Document, then the
+    /// platform's templates. Empty when the current folder isn't a local one.
+    /// </summary>
+    public IReadOnlyList<NewMenuEntry> GetNewMenuEntries()
+    {
+        if (!CurrentLocation.FileSystem.IsLocal())
+            return [];
+
+        List<NewMenuEntry> entries =
+        [
+            new("Folder", NewDirAsync),
+            new("Text Document", NewTextDocumentAsync),
+        ];
+        HashSet<string> extensions = new(StringComparer.OrdinalIgnoreCase) { ".txt" };
+        foreach (FileTemplate template in _localFs.TemplateProvider?.GetTemplates() ?? [])
+            if (extensions.Add(Path.GetExtension(template.NewFileName)) || Path.GetExtension(template.NewFileName).Length == 0)
+                entries.Add(new(template.MenuText, () => NewFromTemplateAsync(template)));
+        return entries;
+    }
+
+    private async Task NewFromTemplateAsync(FileTemplate template)
+    {
+        string dir = CurrentLocation.Path;
+        string name = await FileNameGenerator.GetAvailableNameAsync(_localFs.LocalFileInfoProvider, dir, template.NewFileName);
+        CreateFromTemplate op = new(template, LocalPathTools.Combine(dir, name));
+        IResult result = await op.InvokeAsync(ProgressReporter.None, System.Threading.CancellationToken.None);
+        ShowIfError(result);
+        if (!result.IsOk)
+            return;
+
+        _undoRedoHistory.AddNewNode(op);
+        await SelectAndRenameAsync(name);
+    }
+
+    // After creating an item: reload, select it and start renaming it in place.
+    private async Task SelectAndRenameAsync(string name)
+    {
+        await WaitForHardReloadAsync();
+        if (FileEntries.FirstOrDefault(e => e.Name == name) is not { } entry)
+            return;
+
+        SelectedFiles.Clear();
+        SelectedFiles.Add(entry);
+        RenameRequested?.Invoke(entry);
     }
 
     private async Task NewDirAsync()
@@ -1022,10 +1078,8 @@ public sealed partial class MainWindowViewModel
 
         if (result.IsOk)
         {
-            await WaitForHardReloadAsync();
             _undoRedoHistory.AddNewNode(op);
-            if (FileEntries.FirstOrDefault(e => e.Name == newDirName) is { } entry)
-                SelectedFiles.Add(entry);
+            await SelectAndRenameAsync(newDirName);
         }
         ShowIfError(result);
     }

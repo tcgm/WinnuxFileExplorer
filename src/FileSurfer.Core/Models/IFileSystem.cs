@@ -122,6 +122,11 @@ public sealed class LocalFileSystem : IFileSystem
     /// </summary>
     public IVolumeManager? VolumeManager { get; init; }
 
+    /// <summary>
+    /// Gets the platform's New-menu templates (XDG Templates folder, Windows ShellNew), if any.
+    /// </summary>
+    public ITemplateProvider? TemplateProvider { get; init; }
+
     public bool IsReady() => true;
 
     public bool IsLocal() => true;

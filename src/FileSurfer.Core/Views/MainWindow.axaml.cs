@@ -113,6 +113,9 @@ public partial class MainWindow : Window
             _viewModel.SelectedFiles.CollectionChanged += OnSelectedFilesChanged;
             _viewModel.SelectedFiles.CollectionChanged += (_, _) => SyncSelectionToListBox();
             _viewModel.ViewModeRequested += SetView;
+            // New items start in rename mode, as in Explorer.
+            _viewModel.RenameRequested += entry =>
+                Dispatcher.UIThread.Post(() => StartInlineRename(entry), DispatcherPriority.Background);
         }
 
         ClearFocus();
@@ -597,6 +600,48 @@ public partial class MainWindow : Window
             return;
 
         await _viewModel.DropPathsAsync(paths, target, move: effect == DragDropEffects.Move);
+    }
+
+    // ---- New menus (ribbon "New item" and the background context menu's "New ▸").
+    private List<MenuItem> NewMenuItems(string itemClass)
+    {
+        List<MenuItem> items = new();
+        if (_viewModel is null)
+            return items;
+
+        foreach (MainWindowViewModel.NewMenuEntry entry in _viewModel.GetNewMenuEntries())
+        {
+            MenuItem item = new() { Header = entry.Header };
+            item.Classes.Add(itemClass);
+            item.Click += async (_, _) => await entry.Create();
+            items.Add(item);
+        }
+        return items;
+    }
+
+    private void NewItemFlyoutOpening(object? sender, EventArgs e)
+    {
+        if (sender is not MenuFlyout flyout)
+            return;
+
+        flyout.Items.Clear();
+        foreach (MenuItem item in NewMenuItems("MenuOption"))
+            flyout.Items.Add(item);
+    }
+
+    private void BackgroundMenuOpening(object? sender, CancelEventArgs e)
+    {
+        if (sender is not ContextMenu menu)
+            return;
+
+        if (menu.Items.OfType<MenuItem>().FirstOrDefault(i => "NewSubmenu".Equals(i.Tag)) is not { } newMenu)
+            return;
+
+        newMenu.Items.Clear();
+        List<MenuItem> items = NewMenuItems("ContextMenuItem");
+        foreach (MenuItem item in items)
+            newMenu.Items.Add(item);
+        newMenu.IsVisible = items.Count > 0;
     }
 
     // ---- View shortcuts (Ctrl+Shift+1..8, Ctrl+mouse wheel), ordered smallest to largest for the

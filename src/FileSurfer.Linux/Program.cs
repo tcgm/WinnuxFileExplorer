@@ -86,6 +86,10 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
             GitIntegration = new LocalGitIntegration(LinuxShellHandler),
             PackageInstaller = new LinuxPackageInstaller(),
             VolumeManager = new UDisks2VolumeManager(),
+            // .NET resolves XDG_TEMPLATES_DIR (user-dirs.dirs) for SpecialFolder.Templates.
+            TemplateProvider = new FolderTemplateProvider(() =>
+                Environment.GetFolderPath(Environment.SpecialFolder.Templates)
+            ),
         };
         return localFileSystem;
     }

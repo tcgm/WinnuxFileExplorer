@@ -128,8 +128,8 @@ These come before any new features.
 | Open in new window | Missing | Depends on multi-window support. |
 | Send to ▸ (Compressed folder, Desktop, Documents, removable drives) | Missing | |
 | Pin to Quick access | Done | |
-| Background menu: New ▸, View ▸, Sort by ▸, Group by ▸, Refresh, Undo, Properties | Missing | The background menu currently has only pin, copy path, paste and Git items. |
-| New ▸ templates | Missing | *Linux: `~/Templates` (XDG) / Windows: ShellNew.* |
+| Background menu: New ▸, View ▸, Sort by ▸, Group by ▸, Refresh, Undo, Properties | Partial | New ▸ added. Still missing: View, Sort by, Group by, Refresh, Undo, Properties. |
+| New ▸ templates | Done | The ribbon's New item and a new background "New ▸" submenu list Folder, Text Document, then the platform's templates. *Linux*: files in the XDG Templates folder. *Windows*: the registry's ShellNew entries (Office documents, Compressed (zipped) Folder, Rich Text…). New items open in rename mode, and creating from a template can be undone. Checked on the Linux build. |
 | Drive menu (Open, Eject, Format…, Properties) | Missing | |
 | Shift+right-click extended entries (Copy as path, Open terminal here) | Missing | |
 

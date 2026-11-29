@@ -610,7 +610,8 @@
                                             VerticalAlignment="Stretch"
                                             ToolTip.Tip="New item">
                                         <Button.Flyout>
-                                            <MenuFlyout>
+                                            <!--  Filled when opened: Folder, Text Document, then the platform's templates  -->
+                                            <MenuFlyout Opening="NewItemFlyoutOpening">
                                                 <MenuItem Classes="MenuOption" Command="{Binding NewDirCommand}" Header="Folder" />
                                                 <MenuItem Classes="MenuOption" Command="{Binding NewTextDocumentCommand}" Header="Text Document" />
                                             </MenuFlyout>
@@ -1886,7 +1887,10 @@
                             <Style Selector="ListBox">
                                 <Setter Property="ContextMenu">
                                     <Setter.Value>
-                                        <ContextMenu Classes="FileContextMenu">
+                                        <ContextMenu Classes="FileContextMenu" Opening="BackgroundMenuOpening">
+                                            <!--  Explorer's background "New ▸" submenu, filled when the menu opens  -->
+                                            <MenuItem Classes="ContextMenuItem" Header="New" Tag="NewSubmenu" />
+                                            <Separator Classes="ContextMenuSeparator" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).AddToQuickAccessCommand}" Header="Add to quick access" />
 
                                             <Separator Classes="ContextMenuSeparator" />
