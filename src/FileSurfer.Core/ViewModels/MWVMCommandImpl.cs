@@ -1090,6 +1090,13 @@ public sealed partial class MainWindowViewModel
     {
         IFileSystem fs = CurrentLocation.FileSystem;
         IFileSystemEntry[] entries = SelectedFiles.ConvertToArray(e => e.FileSystemEntry);
+        if (entries.Length == 0)
+            return;
+
+        // Permanent deletion can't be undone, so always confirm (as Windows 10 Explorer does).
+        (string title, string question) = DeleteConfirmation.ForPermanentDelete(entries);
+        if (!await _dialogService.ConfirmationDialogAsync(title, question))
+            return;
 
         DeleteFiles op = new(fs.FileIoHandler, entries);
         IResult result = await _dialogService.BackgroundDialogAsync(

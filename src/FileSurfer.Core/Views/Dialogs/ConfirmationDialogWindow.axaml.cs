@@ -30,17 +30,15 @@ public partial class ConfirmationDialogWindow : Window
 
     private void OnNoClicked(object? sender, RoutedEventArgs e) => Close(false);
 
+    // Keyboard shortcuts never confirm: Escape cancels, and Enter also answers "No" as a safe
+    // default (callers include permanent deletion and trusting a changed SSH host key).
+    // Confirming requires clicking "Yes".
     private void KeyPressed(object sender, KeyEventArgs e)
     {
-        if (e.Key is Key.Enter)
+        if (e.Key is Key.Enter or Key.Escape)
         {
             e.Handled = true;
             Close(false);
-        }
-        if (e.Key is Key.Escape)
-        {
-            e.Handled = true;
-            Close(true);
         }
     }
 }
