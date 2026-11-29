@@ -31,6 +31,24 @@ public class RemoteUnixPathTools : IPathTools
 
     bool IPathTools.PathsAreEqual(string? pathA, string? pathB) => PathsAreEqual(pathA, pathB);
 
+    bool IPathTools.IsValidEntryName(string? name) => IsValidEntryName(name);
+
+    /// <summary>
+    /// Determines if <paramref name="name"/> is usable as a single file or directory name on a
+    /// remote Unix filesystem.
+    /// </summary>
+    /// <param name="name">
+    /// Candidate name, without any directory component.
+    /// </param>
+    /// <returns>
+    /// <see langword="false"/> for blank names, "." and "..", and names containing '/' or NUL.
+    /// </returns>
+    public static bool IsValidEntryName(string? name) =>
+        !string.IsNullOrWhiteSpace(name)
+        && name is not "." and not ".."
+        && name.IndexOf('/') < 0
+        && name.IndexOf('\0') < 0;
+
     /// <summary>
     /// Directory separator used by this path tool.
     /// </summary>

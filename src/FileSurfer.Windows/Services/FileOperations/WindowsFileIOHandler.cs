@@ -143,14 +143,9 @@ public class WindowsFileIoHandler : IFileIoHandler
     }
 
     private static bool IsValidFileName(string fileName) =>
-        !string.IsNullOrWhiteSpace(fileName)
-        && Path.GetInvalidFileNameChars()
-            .All(ch => !fileName.Contains(ch, StringComparison.OrdinalIgnoreCase));
+        LocalPathTools.IsValidEntryName(fileName);
 
-    private static bool IsValidDirName(string dirName) =>
-        !string.IsNullOrWhiteSpace(dirName)
-        && Path.GetInvalidPathChars()
-            .All(ch => !dirName.Contains(ch, StringComparison.OrdinalIgnoreCase));
+    private static bool IsValidDirName(string dirName) => LocalPathTools.IsValidEntryName(dirName);
 
     public IResult RenameFileAt(string filePath, string newName)
     {

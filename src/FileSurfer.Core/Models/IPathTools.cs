@@ -55,4 +55,15 @@ public interface IPathTools
     /// Determines if two file or directory paths are equal under the relevant filesystem's rules
     /// </summary>
     public bool PathsAreEqual(string? pathA, string? pathB);
+
+    /// <summary>
+    /// Determines if <paramref name="name"/> is usable as a single file or directory name under
+    /// the relevant filesystem's rules: not blank, not "." or "..", and free of directory
+    /// separators and other characters the filesystem forbids in a name.
+    /// </summary>
+    /// <remarks>
+    /// Rename and create operations must check this, otherwise a name such as "../x" or "a/b"
+    /// would place the entry in a different directory.
+    /// </remarks>
+    public bool IsValidEntryName(string? name);
 }

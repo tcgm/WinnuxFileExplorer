@@ -34,6 +34,28 @@ public class LocalPathTools : IPathTools
 
     bool IPathTools.PathsAreEqual(string? pathA, string? pathB) => PathsAreEqual(pathA, pathB);
 
+    bool IPathTools.IsValidEntryName(string? name) => IsValidEntryName(name);
+
+    private static readonly char[] InvalidNameChars = Path.GetInvalidFileNameChars();
+
+    /// <summary>
+    /// Determines if <paramref name="name"/> is usable as a single file or directory name on the
+    /// local filesystem.
+    /// </summary>
+    /// <param name="name">
+    /// Candidate name, without any directory component.
+    /// </param>
+    /// <returns>
+    /// <see langword="false"/> for blank names, "." and "..", and names containing a directory
+    /// separator or another character in <see cref="Path.GetInvalidFileNameChars"/>.
+    /// </returns>
+    public static bool IsValidEntryName(string? name) =>
+        !string.IsNullOrWhiteSpace(name)
+        && name is not "." and not ".."
+        && name.IndexOfAny(InvalidNameChars) < 0
+        && name.IndexOf(DirSeparator) < 0
+        && name.IndexOf(OtherSeparator) < 0;
+
     /// <summary>
     /// Gets the primary directory separator for the current platform.
     /// </summary>

@@ -37,6 +37,9 @@ public sealed class SftpFileIoHandler : IFileIoHandler
 
     public IResult NewFileAt(string dirPath, string fileName)
     {
+        if (!RemoteUnixPathTools.IsValidEntryName(fileName))
+            return SimpleResult.Error($"\"{fileName}\" is not a valid name.");
+
         try
         {
             string path = RemoteUnixPathTools.Combine(dirPath, fileName);
@@ -52,6 +55,9 @@ public sealed class SftpFileIoHandler : IFileIoHandler
 
     public IResult NewDirAt(string dirPath, string dirName)
     {
+        if (!RemoteUnixPathTools.IsValidEntryName(dirName))
+            return SimpleResult.Error($"\"{dirName}\" is not a valid name.");
+
         try
         {
             _client.CreateDirectory(RemoteUnixPathTools.Combine(dirPath, dirName));
@@ -153,6 +159,9 @@ public sealed class SftpFileIoHandler : IFileIoHandler
 
     private ValueResult<string> Rename(string path, string newName)
     {
+        if (!RemoteUnixPathTools.IsValidEntryName(newName))
+            return ValueResult<string>.Error($"\"{newName}\" is not a valid name.");
+
         string parent = RemoteUnixPathTools.GetParentDir(path);
         string newPath = RemoteUnixPathTools.Combine(parent, newName);
         return FileOpCommand("mv", path, newPath);
