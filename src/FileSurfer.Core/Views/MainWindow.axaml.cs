@@ -109,6 +109,7 @@ public partial class MainWindow : Window
                 FileDisplay.SelectionMode = SelectionMode.Multiple | SelectionMode.Toggle;
             _viewModel.SelectedFiles.CollectionChanged += OnSelectedFilesChanged;
             _viewModel.SelectedFiles.CollectionChanged += (_, _) => SyncSelectionToListBox();
+            _viewModel.ViewModeRequested += SetView;
         }
 
         ClearFocus();
@@ -980,6 +981,7 @@ public partial class MainWindow : Window
         FileDisplay.ItemsPanel = _previousPanel = _listViewPanel;
         FileDisplay.ItemTemplate = _previousTemplate = _listViewTemplate;
         FileSurferSettings.DisplayMode = DisplayMode.ListView;
+        _viewModel?.NotifyViewModeChanged();
     }
 
     /// <summary>
@@ -991,6 +993,7 @@ public partial class MainWindow : Window
         FileDisplay.ItemsPanel = _previousPanel = _iconViewPanel;
         FileDisplay.ItemTemplate = _previousTemplate = _iconViewTemplate;
         FileSurferSettings.DisplayMode = DisplayMode.IconView;
+        _viewModel?.NotifyViewModeChanged();
     }
 
     /// <summary>
@@ -1001,6 +1004,7 @@ public partial class MainWindow : Window
         FileDisplay.ItemsPanel = _previousPanel = _compactListViewPanel;
         FileDisplay.ItemTemplate = _previousTemplate = _compactListViewTemplate;
         FileSurferSettings.DisplayMode = DisplayMode.CompactListView;
+        _viewModel?.NotifyViewModeChanged();
     }
 
     /// <summary>
@@ -1525,6 +1529,7 @@ public partial class MainWindow : Window
         FileDisplay.ItemsPanel = _previousPanel = _iconViewPanel;
         FileDisplay.ItemTemplate = _previousTemplate = _largeIconViewTemplate;
         FileSurferSettings.DisplayMode = DisplayMode.LargeIconView;
+        _viewModel?.NotifyViewModeChanged();
     }
 
     private void ExtraLargeIconView(object? sender = null, RoutedEventArgs? e = null)
@@ -1533,6 +1538,7 @@ public partial class MainWindow : Window
         FileDisplay.ItemsPanel = _previousPanel = _iconViewPanel;
         FileDisplay.ItemTemplate = _previousTemplate = _extraLargeIconViewTemplate;
         FileSurferSettings.DisplayMode = DisplayMode.ExtraLargeIconView;
+        _viewModel?.NotifyViewModeChanged();
     }
 
     private void HugeIconView(object? sender = null, RoutedEventArgs? e = null)
@@ -1541,6 +1547,7 @@ public partial class MainWindow : Window
         FileDisplay.ItemsPanel = _previousPanel = _iconViewPanel;
         FileDisplay.ItemTemplate = _previousTemplate = _hugeIconViewTemplate;
         FileSurferSettings.DisplayMode = DisplayMode.HugeIconView;
+        _viewModel?.NotifyViewModeChanged();
     }
 
     // Small icons: the compact 16px item, flowing left to right (List flows top to bottom).
@@ -1549,6 +1556,7 @@ public partial class MainWindow : Window
         FileDisplay.ItemsPanel = _previousPanel = _iconViewPanel;
         FileDisplay.ItemTemplate = _previousTemplate = _compactListViewTemplate;
         FileSurferSettings.DisplayMode = DisplayMode.SmallIconView;
+        _viewModel?.NotifyViewModeChanged();
     }
 
     private void TilesView(object? sender = null, RoutedEventArgs? e = null)
@@ -1557,6 +1565,7 @@ public partial class MainWindow : Window
         FileDisplay.ItemsPanel = _previousPanel = _iconViewPanel;
         FileDisplay.ItemTemplate = _previousTemplate = _tilesViewTemplate;
         FileSurferSettings.DisplayMode = DisplayMode.TilesView;
+        _viewModel?.NotifyViewModeChanged();
     }
 
     private void ContentView(object? sender = null, RoutedEventArgs? e = null)
@@ -1565,6 +1574,7 @@ public partial class MainWindow : Window
         FileDisplay.ItemsPanel = _previousPanel = _listViewPanel;
         FileDisplay.ItemTemplate = _previousTemplate = _contentViewTemplate;
         FileSurferSettings.DisplayMode = DisplayMode.ContentView;
+        _viewModel?.NotifyViewModeChanged();
     }
 
     private void CloseWindow(object sender, RoutedEventArgs e) => Close();

@@ -56,6 +56,25 @@ public sealed class AppSession : IDisposable
     /// </summary>
     public ObservableCollection<SideBarEntryViewModel> FrequentFolders { get; } = [];
 
+    /// <summary>
+    /// Gets each folder's remembered view (Explorer's "Remember each folder's view settings").
+    /// </summary>
+    public FolderViewStore FolderViews { get; } = LoadFolderViews();
+
+    private static FolderViewStore LoadFolderViews()
+    {
+        try
+        {
+            return File.Exists(FileSurferSettings.FolderViewsFilePath)
+                ? FolderViewStore.FromJson(File.ReadAllText(FileSurferSettings.FolderViewsFilePath))
+                : new FolderViewStore();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new FolderViewStore();
+        }
+    }
+
     private const int FrequentFolderCount = 8;
     private readonly FrequentFolderHistory _history = LoadHistory();
 
@@ -71,6 +90,15 @@ public sealed class AppSession : IDisposable
         LoadQuickAccess();
         foreach (SftpConnection connection in FileSurferSettings.SftpConnections)
             SftpConnections.Add(new SftpConnectionViewModel(connection));
+
+        // Folders without a remembered view use the defaults; until "Apply to Folders" sets them,
+        // they are the view the user already had.
+        FolderViews.Defaults ??= new FolderView(
+            FileSurferSettings.DisplayMode,
+            FileSurferSettings.SortingMode,
+            FileSurferSettings.SortReversed,
+            FileSurferSettings.GroupBy
+        );
 
         // Pinning or unpinning changes which frequent folders are shown.
         QuickAccess.CollectionChanged += (_, _) => RefreshFrequentFolders();
@@ -174,6 +202,14 @@ public sealed class AppSession : IDisposable
     public void StoreInSettings()
     {
         SaveHistory();
+        try
+        {
+            File.WriteAllText(FileSurferSettings.FolderViewsFilePath, FolderViews.ToJson());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Losing remembered folder views isn't worth an error dialog.
+        }
         FileSurferSettings.QuickAccess = QuickAccess.Select(entry => entry.PathToEntry).ToList();
         FileSurferSettings.SftpConnections = SftpConnections
             .Select(vm => vm.SftpConnection)

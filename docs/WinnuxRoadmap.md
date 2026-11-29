@@ -108,7 +108,7 @@ These come before any new features.
 | Type column shows a friendly description ("PNG image") | Missing | It shows "PNG File". |
 | Sort by name / date / type / size | Done | The sort is global, not per folder. |
 | Group by with collapsible headers | Done | View › Group by Name / Date modified / Type / Size / (None), using Explorer's buckets (A - H…, Today / Yesterday / Last week…, File folder / PNG File…, Tiny / Small / Medium…). Header rows span the full width, show a count, and collapse when clicked. Headers can't be selected (Shift-click ranges, Ctrl+A, drag-select). The grouping is saved. Checked on the Linux build. |
-| Per-folder view settings, "Apply to folders" | Missing | |
+| Per-folder view settings, "Apply to folders" | Done | Each folder remembers its view mode, sort and grouping (`FolderViewStore`, saved in `folder-views.json`, 2000 most recent folders). Other folders use the defaults, which start as your current view, and File › "Apply this view to all folders" resets them. Explorer's "Remember each folder's view settings" option can turn it off. Checked on the Linux build. Known limit: two open windows share one current view/sort setting. |
 | Preview pane | Partial | Previews images, GIF, video (LibVLC) and text. No PDF/Office, no Alt+P. |
 | Details pane | Partial | Shows the first selected item only. No multi-select summary, no editable metadata, no Alt+Shift+P. |
 | Item check boxes, file name extensions, hidden items | Done | |

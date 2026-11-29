@@ -138,6 +138,14 @@ public static class FileSurferSettings
     );
 
     /// <summary>
+    /// The full path to the per-folder view settings.
+    /// </summary>
+    public static readonly string FolderViewsFilePath = Path.Combine(
+        FileSurferDataDir,
+        "folder-views.json"
+    );
+
+    /// <summary>
     /// The full path to the frequent-folders history used by Quick Access.
     /// </summary>
     public static readonly string FrequentFoldersFilePath = Path.Combine(
@@ -196,6 +204,7 @@ public static class FileSurferSettings
             automaticRefresh = AutomaticRefresh,
             launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
             showFrequentFolders = ShowFrequentFolders,
+            rememberFolderViews = RememberFolderViews,
             automaticRefreshInterval = AutomaticRefreshInterval,
             synchronizerPollingInterval = SynchronizerPollingInterval,
             quickAccess = QuickAccess,
@@ -343,6 +352,11 @@ public static class FileSurferSettings
     public static bool ShowFrequentFolders { get; set; }
 
     /// <summary>
+    /// Like Explorer's "Remember each folder's view settings".
+    /// </summary>
+    public static bool RememberFolderViews { get; set; }
+
+    /// <summary>
     /// Sets the interval (in milliseconds) for automatic refreshing of the file explorer.
     /// </summary>
     public static int AutomaticRefreshInterval { get; set; }
@@ -483,6 +497,7 @@ public static class FileSurferSettings
         AutomaticRefresh = settings.automaticRefresh;
         LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
         ShowFrequentFolders = settings.showFrequentFolders;
+        RememberFolderViews = settings.rememberFolderViews;
 
         AutomaticRefreshInterval = ClampValue(
             settings.automaticRefreshInterval,

@@ -418,6 +418,7 @@
                             <Button.Flyout>
                                 <MenuFlyout>
                                     <MenuItem Classes="MenuOption" Command="{Binding NewWindowCommand}" Header="Open new window" InputGesture="Ctrl+N" />
+                                    <MenuItem Classes="MenuOption" Command="{Binding ApplyViewToAllFoldersCommand}" Header="Apply this view to all folders" />
                                     <MenuItem Classes="MenuOption" Command="{Binding OpenTerminalCommand}" Header="Open terminal here" />
                                     <Separator />
                                     <MenuItem Classes="MenuOption" Click="OpenSettings" Header="Options" />

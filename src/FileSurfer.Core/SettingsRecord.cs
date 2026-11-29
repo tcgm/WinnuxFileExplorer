@@ -72,6 +72,7 @@ public record SettingsRecord
     public bool automaticRefresh { get; set; } = true;
     public bool launchWindowsInSeparateProcess { get; set; } = false;
     public bool showFrequentFolders { get; set; } = true;
+    public bool rememberFolderViews { get; set; } = true;
     public int automaticRefreshInterval { get; set; } = 3000;
     public int synchronizerPollingInterval { get; set; } = 3000;
     public List<string> quickAccess { get; set; } = new();

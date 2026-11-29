@@ -231,6 +231,11 @@ public sealed class SettingsWindowViewModel : ReactiveObject
     public bool ShowFrequentFolders { get; set; }
 
     /// <summary>
+    /// Gets or sets whether each folder's view settings are remembered.
+    /// </summary>
+    public bool RememberFolderViews { get; set; }
+
+    /// <summary>
     /// Gets or sets the automatic refresh interval in milliseconds.
     /// </summary>
     public int? AutomaticRefreshInterval { get; set; }
@@ -300,6 +305,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
         AutomaticRefresh = settings.automaticRefresh;
         LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
         ShowFrequentFolders = settings.showFrequentFolders;
+        RememberFolderViews = settings.rememberFolderViews;
         AutomaticRefreshInterval = settings.automaticRefreshInterval;
         SynchronizerPollingInterval = settings.synchronizerPollingInterval;
     }
@@ -335,6 +341,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             automaticRefresh = AutomaticRefresh,
             launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
             showFrequentFolders = ShowFrequentFolders,
+            rememberFolderViews = RememberFolderViews,
             automaticRefreshInterval =
                 AutomaticRefreshInterval ?? AutomaticRefreshIntervalLowerBound,
             synchronizerPollingInterval =

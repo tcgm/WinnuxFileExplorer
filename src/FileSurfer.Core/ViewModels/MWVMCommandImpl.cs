@@ -1363,6 +1363,7 @@ public sealed partial class MainWindowViewModel
             FileSurferSettings.SortingMode == sortBy && !FileSurferSettings.SortReversed;
 
         FileSurferSettings.SortingMode = sortBy;
+        RememberFolderView();
         HardReload();
         return Task.CompletedTask;
     }

@@ -130,6 +130,7 @@
                             <CheckBox Content="Show Undo/Redo Error Dialogs" IsChecked="{Binding ShowUndoRedoErrorDialogs}" />
                             <CheckBox Content="Launch folder windows in a separate process" IsChecked="{Binding LaunchWindowsInSeparateProcess}" />
                             <CheckBox Content="Show frequently used folders in Quick Access" IsChecked="{Binding ShowFrequentFolders}" />
+                            <CheckBox Content="Remember each folder's view settings" IsChecked="{Binding RememberFolderViews}" />
                         </StackPanel>
 
                         <StackPanel Margin="0 15 0 0" Spacing="8">

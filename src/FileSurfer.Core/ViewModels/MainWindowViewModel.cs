@@ -292,12 +292,106 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
     private void SetGroupBy(GroupBy groupBy)
     {
+        ApplyGroupBy(groupBy);
+        RememberFolderView();
+    }
+
+    private void ApplyGroupBy(GroupBy groupBy)
+    {
         FileSurferSettings.GroupBy = groupBy;
         _collapsedGroups.Clear();
         if (groupBy != GroupBy.None)
             Regroup();
         this.RaisePropertyChanged(nameof(DisplayItems));
         this.RaisePropertyChanged(nameof(CurrentGroupBy));
+    }
+
+    // ---- Per-folder view settings (Explorer's "Remember each folder's view settings").
+
+    /// <summary>
+    /// Raised when a folder's remembered view mode should be shown; the window applies it.
+    /// </summary>
+    public event Action<DisplayMode>? ViewModeRequested;
+
+    /// <summary>
+    /// Gets the command that makes the current view the default for all folders ("Apply to
+    /// Folders").
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> ApplyViewToAllFoldersCommand { get; }
+
+    private bool _applyingFolderView;
+
+    private static FolderView CurrentFolderView =>
+        new(
+            FileSurferSettings.DisplayMode,
+            FileSurferSettings.SortingMode,
+            FileSurferSettings.SortReversed,
+            FileSurferSettings.GroupBy
+        );
+
+    private static string FolderKey(Location location)
+    {
+        string path = location.FileSystem.IsLocal()
+            ? LocalPathTools.NormalizePath(location.Path)
+            : location.Path;
+        if (location.FileSystem.IsLocal() && OperatingSystem.IsWindows())
+            path = path.ToLowerInvariant();
+        return $"{location.FileSystem.GetLabel()}:{path}";
+    }
+
+    // Called when the view, sort or grouping changes: remember it for the current folder.
+    private void RememberFolderView()
+    {
+        if (_applyingFolderView || !FileSurferSettings.RememberFolderViews || _currentLocation is null)
+            return;
+
+        _session.FolderViews.Set(FolderKey(_currentLocation), CurrentFolderView);
+    }
+
+    /// <summary>
+    /// Tells the view model the window switched view mode (remembered for the current folder).
+    /// </summary>
+    public void NotifyViewModeChanged() => RememberFolderView();
+
+    // On entering a folder: show its remembered view, or the defaults.
+    private void ApplyFolderView(Location location)
+    {
+        if (!FileSurferSettings.RememberFolderViews)
+            return;
+
+        if ((_session.FolderViews.Get(FolderKey(location)) ?? _session.FolderViews.Defaults) is not { } view)
+            return;
+
+        _applyingFolderView = true;
+        try
+        {
+            FileSurferSettings.SortingMode = view.Sort;
+            FileSurferSettings.SortReversed = view.SortReversed;
+            this.RaisePropertyChanged(nameof(SortInfo));
+            if (FileSurferSettings.GroupBy != view.Group)
+                ApplyGroupBy(view.Group);
+            if (FileSurferSettings.DisplayMode != view.View)
+            {
+                // Before the window subscribes (the start folder), it reads the setting on opening.
+                if (ViewModeRequested is null)
+                    FileSurferSettings.DisplayMode = view.View;
+                else
+                    ViewModeRequested.Invoke(view.View);
+            }
+        }
+        finally
+        {
+            _applyingFolderView = false;
+        }
+    }
+
+    private void ApplyViewToAllFolders()
+    {
+        _session.FolderViews.ApplyToAllFolders(CurrentFolderView);
+        _dialogService.InfoDialog(
+            "Folder views",
+            "All folders now use this view, except ones you change from now on."
+        );
     }
 
     private void ToggleGroup(GroupHeaderViewModel header)
@@ -433,6 +527,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         {
             _currentLocation = value;
             _searchStatus = null;
+            ApplyFolderView(value);
             PathBoxText = value.Path;
             CurrentFsLabel = value.FileSystem.GetLabel();
             if (FileSurferSettings.OpenInLastLocation && value.FileSystem.IsLocal())
@@ -1068,6 +1163,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         NewTextDocumentCommand = ReactiveCommand.CreateFromTask(NewTextDocumentAsync, notSearching);
         OpenThisPcCommand = ReactiveCommand.CreateFromTask(OpenThisPcAsync);
         GroupByCommand = ReactiveCommand.Create<GroupBy>(SetGroupBy);
+        ApplyViewToAllFoldersCommand = ReactiveCommand.Create(ApplyViewToAllFolders);
         ToggleGroupCommand = ReactiveCommand.Create<GroupHeaderViewModel>(ToggleGroup);
         IObservable<bool> inBin = this.WhenAnyValue(x => x.IsRecycleBin);
         OpenRecycleBinCommand = ReactiveCommand.CreateFromTask(OpenRecycleBinAsync);
