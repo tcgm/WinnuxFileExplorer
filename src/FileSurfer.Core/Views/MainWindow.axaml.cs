@@ -334,6 +334,50 @@ public partial class MainWindow : Window
     /// <summary>
     /// Clears the selection if the user clicks on empty space.
     /// </summary>
+    // Explorer-style type-ahead: typing selects the first item whose name starts with what was
+    // typed in the last second; pressing the same letter repeatedly cycles through its matches.
+    private const int TypeAheadResetMs = 1000;
+    private string _typeAhead = string.Empty;
+    private DateTime _typeAheadLastUtc;
+
+    private void FileDisplayTextInput(object? sender, TextInputEventArgs e)
+    {
+        if (_viewModel is null || string.IsNullOrEmpty(e.Text) || char.IsControl(e.Text[0]))
+            return;
+
+        DateTime now = DateTime.UtcNow;
+        if ((now - _typeAheadLastUtc).TotalMilliseconds > TypeAheadResetMs)
+            _typeAhead = string.Empty;
+        _typeAheadLastUtc = now;
+        _typeAhead += e.Text;
+
+        IList<FileSystemEntryViewModel> items = _viewModel.FileEntries;
+        if (items.Count == 0)
+            return;
+
+        bool sameLetter = _typeAhead.All(c =>
+            char.ToUpperInvariant(c) == char.ToUpperInvariant(_typeAhead[0])
+        );
+        string prefix = sameLetter ? _typeAhead[..1] : _typeAhead;
+
+        // A single letter moves to the next match after the current item; a longer prefix
+        // re-matches from the current item itself.
+        int current = Math.Max(FileDisplay.SelectedIndex, 0);
+        int offset = prefix.Length == 1 && FileDisplay.SelectedIndex >= 0 ? 1 : 0;
+        for (int i = 0; i < items.Count; i++)
+        {
+            FileSystemEntryViewModel item = items[(current + offset + i) % items.Count];
+            if (!item.DisplayName.StartsWith(prefix, StringComparison.CurrentCultureIgnoreCase))
+                continue;
+
+            FileDisplay.SelectedItem = item;
+            FileDisplay.ScrollIntoView(item);
+            FileDisplay.ContainerFromItem(item)?.Focus();
+            e.Handled = true;
+            return;
+        }
+    }
+
     private void FilesTapped(object sender, TappedEventArgs e)
     {
         if (sender is not ListBox listBox)

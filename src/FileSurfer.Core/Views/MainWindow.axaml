@@ -1733,7 +1733,8 @@
                              ItemsSource="{Binding FileEntries}"
                              SelectedItems="{Binding SelectedFiles}"
                              SelectionMode="Multiple"
-                             Tapped="FilesTapped">
+                             Tapped="FilesTapped"
+                             TextInput="FileDisplayTextInput">
                         <ListBox.Styles>
                             <Style Selector="ListBoxItem">
                                 <Setter Property="Padding" Value="10 0 0 0" />
