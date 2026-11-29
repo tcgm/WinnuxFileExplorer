@@ -115,6 +115,7 @@ public partial class MainWindow : Window
             _viewModel.SelectedFiles.CollectionChanged += OnSelectedFilesChanged;
             _viewModel.SelectedFiles.CollectionChanged += (_, _) => ScheduleSyncSelectionToListBox();
             _viewModel.ViewModeRequested += SetView;
+            _viewModel.LastTabClosed += Close;
             // New items start in rename mode, as in Explorer.
             _viewModel.RenameRequested += entry =>
                 Dispatcher.UIThread.Post(() => StartInlineRename(entry), DispatcherPriority.Background);
@@ -732,8 +733,18 @@ public partial class MainWindow : Window
             flyout.Items.Add(item);
     }
 
+    // Middle-click closes a tab, as in browsers and Windows 11.
+    private void FolderTabPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (e.InitialPressMouseButton == MouseButton.Middle && sender is Control { DataContext: FolderTab tab })
+            _viewModel?.CloseTabCommand.Execute(tab).Subscribe();
+    }
+
     private void ItemMenuOpening(object? sender, CancelEventArgs e)
     {
+        // "Open in new tab" only while tabs are on.
+        if (sender is ContextMenu itemMenu && itemMenu.Items.OfType<MenuItem>().FirstOrDefault(i => "OpenInNewTab".Equals(i.Tag)) is { } openInTab)
+            openInTab.IsVisible = _viewModel?.ShowTabs == true && itemMenu.DataContext is FileSystemEntryViewModel { IsDirectory: true };
         if (_suppressNextContextMenu)
         {
             _suppressNextContextMenu = false;

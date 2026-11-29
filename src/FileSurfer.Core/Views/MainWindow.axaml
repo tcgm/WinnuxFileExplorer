@@ -37,6 +37,11 @@
         <KeyBinding Command="{Binding GoUpCommand}" Gesture="{DynamicResource GoUpGesture}" />
         <!--  Explorer: Ctrl+F1 minimizes / expands the ribbon  -->
         <KeyBinding Command="{Binding ToggleRibbonModeCommand}" Gesture="Ctrl+F1" />
+        <!--  Folder tab shortcuts (Windows 11 backport; inactive while tabs are off)  -->
+        <KeyBinding Command="{Binding NewTabCommand}" Gesture="Ctrl+T" />
+        <KeyBinding Command="{Binding CloseTabCommand}" Gesture="Ctrl+W" />
+        <KeyBinding Command="{Binding NextTabCommand}" Gesture="Ctrl+Tab" />
+        <KeyBinding Command="{Binding PreviousTabCommand}" Gesture="Ctrl+Shift+Tab" />
         <!--  Windows 11's Copy as path shortcut (backport)  -->
         <KeyBinding Command="{Binding CopySelectionPathsCommand}" Gesture="Ctrl+Shift+C" />
         <!--  Explorer: Ctrl+N opens a new window at the current folder  -->
@@ -1458,6 +1463,42 @@
             </DockPanel>
         </Border>
 
+        <!--  Folder tabs (Windows 11 backport, "Show folder tabs" option), between ribbon and address bar  -->
+        <Border Padding="6 3 6 0"
+                BorderBrush="{DynamicResource SecondaryColor}"
+                BorderThickness="0 0 0 1"
+                DockPanel.Dock="Top"
+                IsVisible="{Binding ShowTabs}">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+                <ItemsControl ItemsSource="{Binding Tabs}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="2" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FolderTab">
+                            <Border Classes="FolderTab" Classes.Active="{Binding IsActive}" PointerReleased="FolderTabPointerReleased">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="FolderTabTitle"
+                                            Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).SwitchTabCommand}"
+                                            CommandParameter="{Binding}"
+                                            Content="{Binding Title}"
+                                            ToolTip.Tip="{Binding Title}" />
+                                    <Button Classes="FolderTabClose"
+                                            Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).CloseTabCommand}"
+                                            CommandParameter="{Binding}"
+                                            Content="&#xF00D;"
+                                            ToolTip.Tip="Close tab (Ctrl+W)" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Classes="FolderTabNew" Command="{Binding NewTabCommand}" Content="&#xF067;" ToolTip.Tip="New tab (Ctrl+T)" />
+            </StackPanel>
+        </Border>
+
         <!--  Quick Access Toolbar shown below the ribbon  -->
         <Border x:Name="QatBelowBar"
                 Padding="6 2"
@@ -1928,6 +1969,7 @@
                                         <!--  ReSharper disable Xaml.PossibleNullReferenceException  -->
                                         <ContextMenu x:DataType="vm:FileSystemEntryViewModel" Classes="FileContextMenu" Opening="ItemMenuOpening">
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenEntriesCommand}" Header="Open" />
+                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenInNewTabCommand}" CommandParameter="{Binding}" Header="Open in new tab" IsVisible="{Binding IsDirectory}" Tag="OpenInNewTab" />
                                             <MenuItem Classes="ContextMenuItem"
                                                       Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenAsCommand}"
                                                       CommandParameter="{Binding}"

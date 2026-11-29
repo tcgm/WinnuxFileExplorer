@@ -747,6 +747,34 @@
         <Setter Property="CornerRadius" Value="3" />
     </Style>
 
+    <!--  Folder tabs (Windows 11 backport) in Windows 10 colours: flat, the active tab joined to the content  -->
+    <Style Selector="Border.FolderTab">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SecondaryColor}" />
+        <Setter Property="BorderThickness" Value="1 1 1 0" />
+        <Setter Property="Padding" Value="2 0" />
+    </Style>
+    <Style Selector="Border.FolderTab.Active">
+        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+    <Style Selector="Button.FolderTabTitle">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="8 3" />
+        <Setter Property="MaxWidth" Value="180" />
+    </Style>
+    <Style Selector="Button.FolderTabClose, Button.FolderTabNew">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="Foreground" Value="{DynamicResource IconColor}" />
+        <Setter Property="Padding" Value="5 3" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <Style Selector="TextBlock.RibbonSmallButtonIcon">
         <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
         <Setter Property="FontSize" Value="14" />

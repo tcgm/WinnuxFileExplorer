@@ -98,7 +98,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     private const string ArchiveName = "Archive";
 
     private readonly UndoRedoHandler<IUndoableFileOperation> _undoRedoHistory;
-    private readonly UndoRedoHandler<Location> _locationHistory;
+    // The active tab's history (see MWVMTabs.cs).
+    private UndoRedoHandler<Location> _locationHistory;
     private readonly SearchManager _searchManager;
     private readonly LocalFileSystem _localFs;
     private readonly AppSession _session;
@@ -540,6 +541,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             this.RaisePropertyChanged(nameof(IsLocal));
             this.RaisePropertyChanged(nameof(IsRecycleBin));
             RaiseContextualTabsChanged();
+            UpdateActiveTabTitle(value);
             UpdateDirWatcher();
             if (_recordVisits && value.FileSystem.IsLocal())
                 _session.RecordVisit(value.Path);
@@ -1095,13 +1097,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         _searchManager = new SearchManager(SetSearchStatus, entry => FileEntries.Add(entry));
         _dirWatcher.Changed += () => Dispatcher.UIThread.Post(OnWatchedDirChanged);
         _undoRedoHistory = new UndoRedoHandler<IUndoableFileOperation>();
-        _locationHistory = new UndoRedoHandler<Location>(() =>
-        {
-            this.RaisePropertyChanged(nameof(CanGoBack));
-            this.RaisePropertyChanged(nameof(CanGoForward));
-            this.RaisePropertyChanged(nameof(LocationsBack));
-            this.RaisePropertyChanged(nameof(LocationsForward));
-        });
+        _locationHistory = NewHistory();
+        InitializeTabs();
 
         IObservable<bool> canGoForward = this.WhenAnyValue(x => x.CanGoForward);
         IObservable<bool> canGoBack = this.WhenAnyValue(x => x.CanGoBack);
@@ -1260,7 +1257,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         this.WhenAnyValue(x => x.PathBoxText).Subscribe(BuildBreadcrumbs);
     }
 
-    private void OnSettingsChanged() => LoadSettings(true);
+    private void OnSettingsChanged()
+    {
+        LoadSettings(true);
+        ApplyShowTabs();
+    }
 
     /// <summary>
     /// Lists the subdirectories of <paramref name="path"/> on the current file system, sorted by

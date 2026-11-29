@@ -205,6 +205,7 @@ public static class FileSurferSettings
             launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
             showFrequentFolders = ShowFrequentFolders,
             rememberFolderViews = RememberFolderViews,
+            showTabs = ShowTabs,
             automaticRefreshInterval = AutomaticRefreshInterval,
             synchronizerPollingInterval = SynchronizerPollingInterval,
             quickAccess = QuickAccess,
@@ -393,6 +394,11 @@ public static class FileSurferSettings
     public static bool ShowItemCheckboxes { get; set; }
 
     /// <summary>
+    /// Gets or sets whether windows show folder tabs (a Windows 11 backport; off by default).
+    /// </summary>
+    public static bool ShowTabs { get; set; }
+
+    /// <summary>
     /// Gets or sets the Quick Access Toolbar's commands (see <see cref="Models.QuickAccessToolbar"/>).
     /// </summary>
     public static string QuickAccessToolbar { get; set; } = Models.QuickAccessToolbar.Default;
@@ -526,6 +532,7 @@ public static class FileSurferSettings
         SyncHiddenFiles = settings.syncHiddenFiles;
         ShowExtensions = settings.showExtensions;
         ShowItemCheckboxes = settings.showItemCheckboxes;
+        ShowTabs = settings.showTabs;
         QuickAccessToolbar = settings.quickAccessToolbar ?? Models.QuickAccessToolbar.Default;
         QuickAccessToolbarBelowRibbon = settings.quickAccessToolbarBelowRibbon;
 

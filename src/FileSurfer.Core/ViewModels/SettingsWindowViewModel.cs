@@ -226,6 +226,11 @@ public sealed class SettingsWindowViewModel : ReactiveObject
     public bool LaunchWindowsInSeparateProcess { get; set; }
 
     /// <summary>
+    /// Gets or sets whether windows show folder tabs.
+    /// </summary>
+    public bool ShowTabs { get; set; }
+
+    /// <summary>
     /// Gets or sets whether Quick Access shows frequently used folders.
     /// </summary>
     public bool ShowFrequentFolders { get; set; }
@@ -304,6 +309,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
         ShowUndoRedoErrorDialogs = settings.showUndoRedoErrorDialogs;
         AutomaticRefresh = settings.automaticRefresh;
         LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
+        ShowTabs = settings.showTabs;
         ShowFrequentFolders = settings.showFrequentFolders;
         RememberFolderViews = settings.rememberFolderViews;
         AutomaticRefreshInterval = settings.automaticRefreshInterval;
@@ -340,6 +346,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             showUndoRedoErrorDialogs = ShowUndoRedoErrorDialogs,
             automaticRefresh = AutomaticRefresh,
             launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
+            showTabs = ShowTabs,
             showFrequentFolders = ShowFrequentFolders,
             rememberFolderViews = RememberFolderViews,
             automaticRefreshInterval =
