@@ -351,6 +351,63 @@ public partial class MainWindow : Window
             _viewModel.ColumnWidths.Resize(column, e.Vector.X);
     }
 
+    // ---- View shortcuts (Ctrl+Shift+1..8, Ctrl+mouse wheel), ordered smallest to largest for the
+    // wheel: Content, Tiles, Details, List, Small, Medium, Large, Extra large, Huge.
+    private static readonly DisplayMode[] WheelOrder =
+    [
+        DisplayMode.ContentView,
+        DisplayMode.TilesView,
+        DisplayMode.ListView,
+        DisplayMode.CompactListView,
+        DisplayMode.SmallIconView,
+        DisplayMode.IconView,
+        DisplayMode.LargeIconView,
+        DisplayMode.ExtraLargeIconView,
+        DisplayMode.HugeIconView,
+    ];
+
+    private static DisplayMode? ViewForShortcut(Key key) =>
+        key switch
+        {
+            Key.D1 or Key.NumPad1 => DisplayMode.ExtraLargeIconView,
+            Key.D2 or Key.NumPad2 => DisplayMode.LargeIconView,
+            Key.D3 or Key.NumPad3 => DisplayMode.IconView,
+            Key.D4 or Key.NumPad4 => DisplayMode.SmallIconView,
+            Key.D5 or Key.NumPad5 => DisplayMode.CompactListView,
+            Key.D6 or Key.NumPad6 => DisplayMode.ListView,
+            Key.D7 or Key.NumPad7 => DisplayMode.TilesView,
+            Key.D8 or Key.NumPad8 => DisplayMode.ContentView,
+            _ => null,
+        };
+
+    private void SetView(DisplayMode mode)
+    {
+        switch (mode)
+        {
+            case DisplayMode.ListView: ListView(); break;
+            case DisplayMode.IconView: IconView(); break;
+            case DisplayMode.CompactListView: CompactListView(); break;
+            case DisplayMode.LargeIconView: LargeIconView(); break;
+            case DisplayMode.ExtraLargeIconView: ExtraLargeIconView(); break;
+            case DisplayMode.HugeIconView: HugeIconView(); break;
+            case DisplayMode.SmallIconView: SmallIconView(); break;
+            case DisplayMode.TilesView: TilesView(); break;
+            case DisplayMode.ContentView: ContentView(); break;
+        }
+    }
+
+    private void FileDisplayWheel(object? sender, PointerWheelEventArgs e)
+    {
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.Delta.Y == 0)
+            return;
+
+        e.Handled = true; // Ctrl+wheel changes the view instead of scrolling
+        int current = Array.IndexOf(WheelOrder, FileSurferSettings.DisplayMode);
+        int next = Math.Clamp((current < 0 ? 2 : current) + (e.Delta.Y > 0 ? 1 : -1), 0, WheelOrder.Length - 1);
+        if (next != current)
+            SetView(WheelOrder[next]);
+    }
+
     // ---- Rubber-band (marquee) selection: drag from empty space to select the items it touches;
     // Ctrl adds to the existing selection.
     private Point? _marqueeStart;
@@ -361,6 +418,7 @@ public partial class MainWindow : Window
     {
         // Tunnel: see the press before the ListBox handles it (it still clears the selection).
         FileDisplay.AddHandler(PointerPressedEvent, MarqueePressed, RoutingStrategies.Tunnel);
+        FileDisplay.AddHandler(PointerWheelChangedEvent, FileDisplayWheel, RoutingStrategies.Tunnel);
         FileDisplay.AddHandler(PointerMovedEvent, MarqueeMoved, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
         FileDisplay.AddHandler(PointerReleasedEvent, MarqueeReleased, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
     }
@@ -1495,6 +1553,11 @@ public partial class MainWindow : Window
                 return;
             case { KeyModifiers: KeyModifiers.Control, Key: Key.F }:
                 OnCtrlFPressed(e);
+                return;
+            // Explorer: Ctrl+Shift+1..8 pick the view.
+            case { KeyModifiers: KeyModifiers.Control | KeyModifiers.Shift } when ViewForShortcut(e.Key) is { } view:
+                e.Handled = true;
+                SetView(view);
                 return;
             case { Key: Key.Tab } when InlineRenameBox.IsVisible:
                 e.Handled = true;
