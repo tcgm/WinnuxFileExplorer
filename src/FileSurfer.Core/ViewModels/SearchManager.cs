@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -183,6 +184,25 @@ public class SearchManager : IDisposable
         return foundEntries;
     }
 
+    /// <summary>
+    /// Safety net against symlink cycles that can't be detected cheaply (e.g. on SFTP).
+    /// </summary>
+    private const int MaxSearchDepth = 64;
+
+    // Symlinked directories are listed as results but not descended into, so a link pointing at
+    // an ancestor can't make the search loop forever.
+    private static bool IsSymlinkedDir(string path)
+    {
+        try
+        {
+            return new DirectoryInfo(path).LinkTarget is not null;
+        }
+        catch (Exception)
+        {
+            return true; // unreadable: don't descend
+        }
+    }
+
     private async Task<int?> SearchDirectoryAsync(
         IFileSystem fileSystem,
         string searchQuery,
@@ -190,13 +210,14 @@ public class SearchManager : IDisposable
         CancellationToken ct
     )
     {
-        Queue<string> directories = new();
-        directories.Enqueue(dirToSearch);
+        Queue<(string Path, int Depth)> directories = new();
+        directories.Enqueue((dirToSearch, 0));
+        bool isLocal = fileSystem.IsLocal();
 
         int foundEntries = 0;
         while (directories.Count > 0 && !ct.IsCancellationRequested)
         {
-            string currentDirPath = directories.Dequeue();
+            (string currentDirPath, int depth) = directories.Dequeue();
 
             DirectoryContents entries = await GetAllEntriesAsync(fileSystem, currentDirPath, ct);
             Task<List<FileSystemEntryViewModel>> filesTask = Task.Run(
@@ -212,8 +233,12 @@ public class SearchManager : IDisposable
             foundEntries += filesTask.Result.Count + dirsTask.Result.Count;
             await PushResultsAsync(filesTask.Result.Concat(dirsTask.Result), ct);
 
+            if (depth >= MaxSearchDepth)
+                continue;
+
             foreach (DirectoryEntryInfo dir in entries.Dirs)
-                directories.Enqueue(dir.PathToEntry);
+                if (!isLocal || !IsSymlinkedDir(dir.PathToEntry))
+                    directories.Enqueue((dir.PathToEntry, depth + 1));
         }
         return ct.IsCancellationRequested ? null : foundEntries;
     }
