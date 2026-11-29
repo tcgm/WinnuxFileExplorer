@@ -149,6 +149,4 @@ Winnux Explorer relies on the following dependencies:
 ### **Linux**
 
 #### NuGet Packages
-- Mime-Detective (v25.8.1)  
-- Mime-Detective.Definitions.Exhaustive (v25.8.1)  
 - Mono.Posix.NETStandard (v1.0.0)  

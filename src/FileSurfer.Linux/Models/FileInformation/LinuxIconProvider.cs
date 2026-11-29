@@ -11,8 +11,6 @@ using FileSurfer.Core;
 using FileSurfer.Core.Models;
 using FileSurfer.Core.Models.FileInformation;
 using FileSurfer.Core.Services.Shell;
-using MimeDetective;
-using MimeDetective.Engine;
 
 namespace FileSurfer.Linux.Models.FileInformation;
 
@@ -33,15 +31,9 @@ public sealed class LinuxIconProvider : BaseIconProvider
         ".mp4", ".mov", ".avi", ".mkv", ".wmv", ".flv", ".webm", ".m4v",
     };
 
-    private static readonly Task<IContentInspector> MimeInspectorTask = Task.Run(() =>
-        new ContentInspectorBuilder
-        {
-            Definitions = new MimeDetective.Definitions.ExhaustiveBuilder
-            {
-                UsageType = MimeDetective.Definitions.Licensing.UsageType.PersonalNonCommercial,
-            }.Build(),
-        }.Build()
-    );
+    // Content-sniffed types of files whose extension the globs table doesn't know, keyed by path
+    // and kept while the file is unchanged, so a reload doesn't start xdg-mime again.
+    private readonly ConcurrentDictionary<string, (DateTime Modified, string Mime)> _sniffed = new(StringComparer.Ordinal);
 
     private readonly IShellHandler _shellHandler;
     private readonly IReadOnlyList<string> _searchPaths;
@@ -248,21 +240,30 @@ public sealed class LinuxIconProvider : BaseIconProvider
                 return mime;
         }
 
+        // Unknown extension or none: let shared-mime-info's magic rules decide (xdg-mime), the
+        // way GNOME and KDE file managers do.
+        DateTime modified;
+        try
+        {
+            modified = File.GetLastWriteTimeUtc(filePath);
+        }
+        catch
+        {
+            return GenericMimeType;
+        }
+        if (_sniffed.TryGetValue(filePath, out (DateTime Modified, string Mime) cached) && cached.Modified == modified)
+            return cached.Mime;
+
         string mimeType;
         try
         {
-            IContentInspector inspector = await MimeInspectorTask;
-            ImmutableArray<MimeTypeMatch> result = await Task.Run(() =>
-                inspector.Inspect(filePath).ByMimeType()
-            );
-            mimeType = result.IsEmpty
-                ? await GetXdgMimeTypeAsync(filePath)
-                : NormalizeMime(result[0].MimeType);
+            mimeType = await GetXdgMimeTypeAsync(filePath);
         }
         catch
         {
             mimeType = GenericMimeType;
         }
+        _sniffed[filePath] = (modified, mimeType);
         if (!string.IsNullOrEmpty(extension) && mimeType != GenericMimeType)
             _extToMime.TryAdd(extension, mimeType);
 
