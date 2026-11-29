@@ -251,18 +251,23 @@ public sealed class LinuxIconProvider : BaseIconProvider
         return NormalizeMime(result.Value);
     }
 
+    // The MIME icon across the whole theme chain first, then its generic fallbacks
+    // (image-x-generic, text-x-generic...), as the icon theme spec does.
     private Bitmap? ExtractIcon(string mimeType, int size)
     {
-        foreach (string path in _searchPaths)
-        {
-            string svgPath = Path.Combine(path, mimeType + ".svg");
-            if (File.Exists(svgPath))
-                return SvgHelper.RenderSvg(svgPath, size);
+        foreach (string name in IconTheme.FallbackNames(mimeType))
+            foreach (string path in _searchPaths)
+            {
+                // An SVG that can't be rendered (no resvg) doesn't end the search: a PNG of the
+                // same icon in another size directory will do.
+                string svgPath = Path.Combine(path, name + ".svg");
+                if (File.Exists(svgPath) && SvgHelper.RenderSvg(svgPath, size) is { } svg)
+                    return svg;
 
-            string pngPath = Path.Combine(path, mimeType + ".png");
-            if (File.Exists(pngPath))
-                return new Bitmap(pngPath);
-        }
+                string pngPath = Path.Combine(path, name + ".png");
+                if (File.Exists(pngPath))
+                    return new Bitmap(pngPath);
+            }
         return null;
     }
 
