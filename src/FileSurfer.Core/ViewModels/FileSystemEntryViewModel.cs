@@ -83,12 +83,47 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
     /// <summary>
     /// Holds this entry's size as human-readable <see cref="string"/>.
     /// </summary>
-    public string Size { get; }
+    public string Size
+    {
+        get => _size;
+        private set => this.RaiseAndSetIfChanged(ref _size, value);
+    }
+    private string _size = string.Empty;
 
     /// <summary>
     /// Holds this entry's type in the context of <see cref="FileSurfer"/>.
     /// </summary>
     public string Type { get; }
+
+    /// <summary>
+    /// Gets whether this entry is a drive in This PC (shown with a capacity bar).
+    /// </summary>
+    public bool IsDrive { get; }
+
+    /// <summary>
+    /// Gets the used share of the drive (0 to 1), for the capacity bar.
+    /// </summary>
+    public double DriveUsedFraction
+    {
+        get => _driveUsedFraction;
+        private set => this.RaiseAndSetIfChanged(ref _driveUsedFraction, value);
+    }
+    private double _driveUsedFraction;
+
+    /// <summary>
+    /// Gets whether the drive is nearly full (Explorer draws the bar red past 90%).
+    /// </summary>
+    public bool DriveNearlyFull => _driveUsedFraction >= 0.9;
+
+    /// <summary>
+    /// Gets "X GB free of Y GB" for a drive, once measured.
+    /// </summary>
+    public string DriveSpaceText
+    {
+        get => _driveSpaceText;
+        private set => this.RaiseAndSetIfChanged(ref _driveSpaceText, value);
+    }
+    private string _driveSpaceText = string.Empty;
 
     /// <summary>
     /// Holds this <see cref="FileSystemEntryViewModel"/>'s opacity in the context of <see cref="Views.MainWindow"/>.
@@ -204,6 +239,20 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
         Size = string.Empty;
         Type = DirectoryLabel;
 
+        // Drives in This PC: drive icon, "Local Disk", and free space measured in the
+        // background (a network mount may be slow to answer).
+        if (fileSystem is ThisPcFileSystem thisPc && thisPc.DriveAt(entry.PathToEntry) is { } drive)
+        {
+            IsDrive = true;
+            Type = drive.Volume is { IsRemovable: true } ? "Removable Disk" : "Local Disk";
+            _ = LoadDriveSpaceAsync(entry.PathToEntry);
+            _ = LoadDriveIconAsync(drive, fileSystem.IconProvider);
+            Opacity = 1;
+            IsArchived = false;
+            SupportsOpenAs = false;
+            return;
+        }
+
         Opacity = fileSystem.FileInfoProvider.IsHidden(entry.PathToEntry, IsDirectory)
             ? HiddenOpacity
             : 1;
@@ -211,6 +260,58 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
         SupportsOpenAs = fileSystem.FileProperties.SupportsOpenAs(entry);
 
         _ = LoadIconAsync(entry, fileSystem.IconProvider);
+    }
+
+    private async Task LoadDriveIconAsync(DriveEntryInfo drive, IIconProvider iconProvider)
+    {
+        try
+        {
+            Icon = await iconProvider.GetDriveIconAsync(drive);
+        }
+        catch (Exception)
+        {
+            // Keep the default icon.
+        }
+    }
+
+    private async Task LoadDriveSpaceAsync(string path)
+    {
+        (long Total, long Free)? space = await Task.Run<(long, long)?>(() =>
+        {
+            try
+            {
+                System.IO.DriveInfo info = new(path);
+                return info.IsReady ? (info.TotalSize, info.AvailableFreeSpace) : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        });
+        if (space is not { Total: > 0 } s)
+            return;
+
+        DriveUsedFraction = 1.0 - (double)s.Free / s.Total;
+        this.RaisePropertyChanged(nameof(DriveNearlyFull));
+        DriveSpaceText = $"{FormatDriveBytes(s.Free)} free of {FormatDriveBytes(s.Total)}";
+        Size = $"{FormatDriveBytes(s.Free)} free";
+    }
+
+    /// <summary>
+    /// Formats a drive size the way This PC does: "931 GB", "1.81 TB", "14.9 GB".
+    /// </summary>
+    public static string FormatDriveBytes(long bytes)
+    {
+        string[] units = ["bytes", "KB", "MB", "GB", "TB", "PB"];
+        double value = bytes;
+        int unit = 0;
+        while (value >= 1000 && unit < units.Length - 1)
+        {
+            value /= 1024;
+            unit++;
+        }
+        string number = value >= 100 ? value.ToString("0") : value >= 10 ? value.ToString("0.#") : value.ToString("0.##");
+        return $"{number} {units[unit]}";
     }
 
     private async Task LoadIconAsync(DirectoryEntryInfo entry, IIconProvider iconProvider)

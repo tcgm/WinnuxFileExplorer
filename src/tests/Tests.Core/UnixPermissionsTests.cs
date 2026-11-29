@@ -64,3 +64,25 @@ public class UnixPermissionsTests
         }
     }
 }
+
+public class DriveSizeFormatTests
+{
+    [Theory]
+    [InlineData(1_000_000_000_000L, "931 GB")]
+    [InlineData(2_000_000_000_000L, "1.82 TB")]
+    [InlineData(16_000_000_000L, "14.9 GB")]
+    [InlineData(500L, "500 bytes")]
+    public void Drive_sizes_read_like_This_PC(long bytes, string expected)
+    {
+        System.Globalization.CultureInfo previous = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        try
+        {
+            Assert.Equal(expected, FileSurfer.Core.ViewModels.FileSystemEntryViewModel.FormatDriveBytes(bytes));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+    }
+}

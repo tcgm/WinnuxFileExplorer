@@ -747,6 +747,23 @@
         <Setter Property="CornerRadius" Value="3" />
     </Style>
 
+    <!--  This PC drive capacity bar: Windows 10's blue, red past 90%  -->
+    <Style Selector="ProgressBar.DriveCapacity">
+        <Setter Property="Height" Value="12" />
+        <Setter Property="MinHeight" Value="12" />
+        <Setter Property="Width" Value="180" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Background" Value="#E6E6E6" />
+        <Setter Property="BorderBrush" Value="#BCBCBC" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="#26A0DA" />
+        <Setter Property="Margin" Value="0 2" />
+    </Style>
+    <Style Selector="ProgressBar.DriveCapacity.NearlyFull">
+        <Setter Property="Foreground" Value="#DA2626" />
+    </Style>
+
     <!--  Folder tabs (Windows 11 backport) in Windows 10 colours: flat, the active tab joined to the content  -->
     <Style Selector="Border.FolderTab">
         <Setter Property="Background" Value="Transparent" />

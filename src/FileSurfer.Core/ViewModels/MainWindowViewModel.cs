@@ -360,7 +360,12 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         if (!FileSurferSettings.RememberFolderViews)
             return;
 
-        if ((_session.FolderViews.Get(FolderKey(location)) ?? _session.FolderViews.Defaults) is not { } view)
+        // This PC opens in Tiles, where drives show their capacity bars, unless the user chose
+        // another view for it.
+        FolderView? defaults = _session.FolderViews.Defaults;
+        if (location.FileSystem is ThisPcFileSystem && defaults is not null)
+            defaults = defaults with { View = DisplayMode.TilesView };
+        if ((_session.FolderViews.Get(FolderKey(location)) ?? defaults) is not { } view)
             return;
 
         _applyingFolderView = true;

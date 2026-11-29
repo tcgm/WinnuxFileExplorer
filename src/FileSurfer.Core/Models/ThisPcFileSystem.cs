@@ -58,6 +58,12 @@ public sealed class ThisPcFileSystem : IFileSystem
 
     public bool IsReady() => true;
 
+    /// <summary>
+    /// Gets the drives listed by the last This PC listing, by path.
+    /// </summary>
+    public DriveEntryInfo? DriveAt(string path) =>
+        ((ThisPcInfoProvider)FileInfoProvider).Drives.TryGetValue(path, out DriveEntryInfo? drive) ? drive : null;
+
     public bool IsLocal() => false;
 
     public string GetLabel() => "computer";
@@ -97,6 +103,8 @@ public sealed class ThisPcFileSystem : IFileSystem
             return ValueResult<DirectoryContents>.Ok(await Task.Run(() => BuildContents(drives), ct));
         }
 
+        public System.Collections.Concurrent.ConcurrentDictionary<string, DriveEntryInfo> Drives { get; } = new(StringComparer.Ordinal);
+
         // Folders first (Explorer's "Folders" group), then "Devices and drives".
         private DirectoryContents BuildContents(IEnumerable<DriveEntryInfo> drives)
         {
@@ -114,9 +122,13 @@ public sealed class ThisPcFileSystem : IFileSystem
                 )
                     dirs.Add(Entry(folder, LocalPathTools.GetFileName(folder)));
 
+            Drives.Clear();
             foreach (DriveEntryInfo drive in drives)
                 if (!string.IsNullOrEmpty(drive.PathToEntry) && seen.Add(drive.PathToEntry))
+                {
+                    Drives[drive.PathToEntry] = drive;
                     dirs.Add(Entry(drive.PathToEntry, drive.Name));
+                }
 
             return new DirectoryContents { Dirs = dirs, Files = [] };
         }
