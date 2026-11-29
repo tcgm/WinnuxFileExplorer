@@ -210,14 +210,20 @@ public class LinuxShellHandler : IShellCommandHandler
         if (!Directory.Exists(dirPath))
             return SimpleResult.Error("Current directory does not exist.");
 
-        string shellCommand = elevated
-            ? "pkexec env DISPLAY=\"$DISPLAY\" XAUTHORITY=\"$XAUTHORITY\" \"$1\" $2 \"$3\""
+        // Terminals without a "start in folder" option (xterm, xdg-terminal-exec...) get the
+        // folder as their working directory only. pkexec keeps the display variables, Wayland's
+        // included, so the elevated terminal can open a window.
+        string launch = string.IsNullOrWhiteSpace(FileSurferSettings.TerminalArgs)
+            ? "\"$1\""
             : "\"$1\" $2 \"$3\"";
+        string shellCommand = elevated
+            ? "pkexec env DISPLAY=\"$DISPLAY\" XAUTHORITY=\"$XAUTHORITY\" WAYLAND_DISPLAY=\"$WAYLAND_DISPLAY\" XDG_RUNTIME_DIR=\"$XDG_RUNTIME_DIR\" " + launch
+            : launch;
         try
         {
             using Process process = new();
             process.StartInfo = GetShellPsi(
-                new ProcessStartInfo(),
+                new ProcessStartInfo { WorkingDirectory = dirPath },
                 shellCommand,
                 FileSurferSettings.Terminal,
                 FileSurferSettings.TerminalArgs,

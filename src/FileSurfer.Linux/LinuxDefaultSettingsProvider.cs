@@ -10,18 +10,6 @@ namespace FileSurfer.Linux;
 /// </summary>
 public class LinuxDefaultSettingsProvider : IDefaultSettingsProvider
 {
-    private static readonly (string Executable, string TerminalArgs)[] CommonTerminals =
-    {
-        ("wezterm", "start --cwd"),
-        ("kitty", "--directory"),
-        ("konsole", "--workdir"),
-        ("gnome-terminal", "--working-directory"),
-        ("tilix", "--working-directory"),
-        ("xfce4-terminal", "--working-directory"),
-        ("lxterminal", "--working-directory"),
-        ("alacritty", "--working-directory"),
-    };
-
     private static readonly string[] CommonGuiTextEditors =
     {
         "gedit",
@@ -54,14 +42,11 @@ public class LinuxDefaultSettingsProvider : IDefaultSettingsProvider
         if (_terminal is not null)
             return _terminal.Value;
 
-        foreach ((string executable, string argsForDir) in CommonTerminals)
-            if (_shellHandler.ExecuteCommand("which", executable).IsOk)
-            {
-                _terminal = (executable, argsForDir);
-                return _terminal.Value;
-            }
-
-        _terminal = (string.Empty, string.Empty);
+        _terminal = TerminalDetection.Choose(
+            program => _shellHandler.ExecuteCommand("which", program).IsOk,
+            Variable("TERMINAL"),
+            Variable("XDG_CURRENT_DESKTOP")
+        );
         return _terminal.Value;
     }
 
