@@ -982,8 +982,23 @@ public partial class MainWindow : Window
 
     private void UpdateDetailsContent()
     {
-        if (!_detailsPaneVisible || _viewModel is null || _viewModel.SelectedFiles.Count == 0)
+        if (!_detailsPaneVisible || _viewModel is null)
             return;
+
+        int selected = _viewModel.SelectedFiles.Count;
+        if (selected != 1)
+        {
+            // As in Explorer: a summary instead of the last item that happened to be selected.
+            DetailsPaneIcon.Source = null;
+            DetailsPaneName.Text =
+                selected == 0
+                    ? ItemCountText(_viewModel.FileEntries.Count)
+                    : $"{selected} items selected";
+            DetailsPaneType.Text = string.Empty;
+            DetailsPaneSize.Text = string.Empty;
+            DetailsPaneDate.Text = string.Empty;
+            return;
+        }
 
         FileSystemEntryViewModel entry = _viewModel.SelectedFiles[0];
         DetailsPaneIcon.Source = entry.Icon;
@@ -992,6 +1007,8 @@ public partial class MainWindow : Window
         DetailsPaneSize.Text = entry.IsDirectory ? string.Empty : entry.Size;
         DetailsPaneDate.Text = entry.LastModTime.ToString("g");
     }
+
+    private static string ItemCountText(int count) => count == 1 ? "1 item" : $"{count} items";
 
     private void SortAscending(object? sender, RoutedEventArgs e)
     {

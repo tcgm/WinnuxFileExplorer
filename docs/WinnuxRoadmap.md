@@ -41,7 +41,7 @@ These come before any new features.
 | Concurrent pastes share clipboard state with no lock. | `MainWindowViewModel.cs` |
 | ~~The labeled swap partition appears in the sidebar as `[SWAP]`.~~ **Fixed** along with the drive parsing: `lsblk -J` nests partitions under `children`, which the old code never read. Partitions, whole-disk USB sticks, LUKS/LVM/RAID and optical media are now found; swap, `/boot`, `/efi` and snap loops are skipped. Not yet run against a real `lsblk`. | `LinuxFileInfoProvider.cs` |
 | ~~While a search runs, "Searching..." appears as a clickable breadcrumb segment.~~ **Fixed** (not yet checked on screen): the breadcrumb keeps the searched folder's segments and adds one status segment, which returns to the folder when clicked. Cancelling a search restores the path. | `MainWindowViewModel.cs` / `SearchManager.cs` |
-| The details pane keeps showing the old item after the selection is cleared. | `MainWindow.axaml.cs` |
+| ~~The details pane keeps showing the old item after the selection is cleared.~~ **Fixed** (not yet checked on screen): it shows "N items" with nothing selected and "N items selected" for several, as Explorer does. | `MainWindow.axaml.cs` |
 | Smaller UI bugs: **Ctrl+N** creates a file (Win10: new window). **New › Text file** creates an extension-less "New File". **Paste shortcut** links to the selected item, not the clipboard. Ribbon **Pin to Quick access** and **Copy path** act on the current folder, not the selection. The ribbon mode toggle is one-way. The **Email** body is double-encoded. Copy naming goes "- Copy (1)" (Win10: "(2)"). | various |
 
 ---
