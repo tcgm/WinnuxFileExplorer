@@ -148,7 +148,37 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     }
     private IReadOnlyList<BreadcrumbSegment> _breadcrumbSegments = [];
 
-    private void BuildBreadcrumbs(string path)
+    /// <summary>
+    /// Search progress text ("Searching...", "Searching finished") while search results are shown;
+    /// <see langword="null"/> otherwise.
+    /// </summary>
+    private string? _searchStatus;
+
+    private void SetSearchStatus(string status)
+    {
+        _searchStatus = status;
+        PathBoxText = status;
+    }
+
+    private void BuildBreadcrumbs(string pathBoxText)
+    {
+        if (_searchStatus is not null && pathBoxText == _searchStatus)
+        {
+            // Like Explorer's "Search Results in ...": keep the searched folder's segments and
+            // append the status, instead of turning the status text into a fake path segment.
+            BuildPathBreadcrumbs(CurrentLocation.Path);
+            BreadcrumbSegments =
+            [
+                .. BreadcrumbSegments,
+                new BreadcrumbSegment(_searchStatus, CurrentLocation.Path, BreadcrumbSegments.Count),
+            ];
+            return;
+        }
+
+        BuildPathBreadcrumbs(pathBoxText);
+    }
+
+    private void BuildPathBreadcrumbs(string path)
     {
         if (string.IsNullOrEmpty(path))
         {
@@ -245,6 +275,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         set
         {
             _currentLocation = value;
+            _searchStatus = null;
             PathBoxText = value.Path;
             CurrentFsLabel = value.FileSystem.GetLabel();
             if (FileSurferSettings.OpenInLastLocation && value.FileSystem.IsLocal())
@@ -689,7 +720,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         _dialogService = dialogService;
         _setDarkMode = setDarkMode;
 
-        _searchManager = new SearchManager(s => PathBoxText = s, entry => FileEntries.Add(entry));
+        _searchManager = new SearchManager(SetSearchStatus, entry => FileEntries.Add(entry));
         _undoRedoHistory = new UndoRedoHandler<IUndoableFileOperation>();
         _locationHistory = new UndoRedoHandler<Location>(() =>
         {

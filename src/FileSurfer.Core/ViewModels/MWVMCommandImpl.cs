@@ -714,6 +714,12 @@ public sealed partial class MainWindowViewModel
         Searching = false;
         CurrentQuery = string.Empty;
         await _searchManager.CancelSearchAsync();
+
+        if (_searchStatus is not null)
+        {
+            _searchStatus = null;
+            PathBoxText = CurrentLocation.Path;
+        }
     }
 
     private async Task CancelSearchAndGoBackAsync()
