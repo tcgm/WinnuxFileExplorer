@@ -16,11 +16,6 @@ public class LinuxFileInfoProvider : LocalFileInfoProvider
 {
     private const string RootDir = "/";
     private readonly IShellHandler _shellHandler;
-    private readonly JsonSerializerOptions _jsonSerializerOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true,
-    };
 
     /// <summary>
     /// Creates a Linux file info provider that queries shell tools for platform data.
@@ -28,13 +23,39 @@ public class LinuxFileInfoProvider : LocalFileInfoProvider
     public LinuxFileInfoProvider(IShellHandler shellHandler) => _shellHandler = shellHandler;
 
     [SuppressMessage("ReSharper", "ClassNeverInstantiated.Local")]
-    private sealed record LsblkEntry(string? Label, string? MountPoint, long Size, string? Type);
+    private sealed record LsblkEntry(
+        string? Label,
+        string? MountPoint,
+        long Size,
+        string? Type,
+        List<LsblkEntry>? Children
+    );
 
     private sealed record LsblkOutput(List<LsblkEntry> BlockDevices);
 
+    // Block device types that can carry a user-visible filesystem. Excludes "loop" (snap and
+    // squashfs images) and anything else lsblk may report.
+    private static readonly HashSet<string> VolumeTypes =
+    [
+        "part",
+        "disk",
+        "crypt",
+        "lvm",
+        "rom",
+        "md",
+        "raid0",
+        "raid1",
+        "raid5",
+        "raid6",
+        "raid10",
+    ];
+
+    // Mounts that are part of the OS plumbing rather than places users browse.
+    private static readonly string[] HiddenMountPrefixes = ["/boot", "/efi"];
+
     public override DriveEntryInfo[] GetDrives()
     {
-        DriveEntryInfo[] defaultList = [new(RootDir, "Root")];
+        DriveEntryInfo[] defaultList = [new(RootDir, "File System")];
         ValueResult<string> result = _shellHandler.ExecuteCommand(
             "lsblk",
             "-Jnbpo",
@@ -43,23 +64,86 @@ public class LinuxFileInfoProvider : LocalFileInfoProvider
         if (!result.IsOk || string.IsNullOrEmpty(result.Value))
             return defaultList;
 
-        List<DriveEntryInfo> drives = new();
-        LsblkOutput entries;
+        DriveEntryInfo[] drives = ParseLsblkDrives(result.Value);
+        return drives.Length > 0 ? drives : defaultList;
+    }
+
+    /// <summary>
+    /// Extracts the mounted, user-visible volumes from <c>lsblk -J</c> output.
+    /// </summary>
+    /// <param name="lsblkJson">
+    /// JSON from <c>lsblk -Jnbpo LABEL,MOUNTPOINT,SIZE,TYPE</c>. Partitions are nested in each
+    /// disk's <c>children</c> array, and LUKS or LVM volumes nest one level deeper.
+    /// </param>
+    /// <returns>
+    /// One entry per mounted filesystem, root first; empty when the JSON can't be parsed.
+    /// </returns>
+    public static DriveEntryInfo[] ParseLsblkDrives(string lsblkJson)
+    {
+        LsblkOutput? output;
         try
         {
-            entries =
-                JsonSerializer.Deserialize<LsblkOutput>(result.Value, _jsonSerializerOptions)
-                ?? throw new InvalidDataException();
+            output = JsonSerializer.Deserialize<LsblkOutput>(lsblkJson, LsblkJsonOptions);
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException)
         {
-            return defaultList;
+            return [];
         }
-        foreach (LsblkEntry entry in entries.BlockDevices)
-            if (entry is { Type: "part", Label: not null, MountPoint: not null, Size: > 0 })
-                drives.Add(new DriveEntryInfo(entry.MountPoint, entry.Label));
+        if (output?.BlockDevices is null)
+            return [];
 
-        return drives.Count > 0 ? drives.ToArray() : defaultList;
+        List<DriveEntryInfo> drives = new();
+        HashSet<string> seenMounts = new(StringComparer.Ordinal);
+        Stack<LsblkEntry> pending = new(output.BlockDevices);
+        while (pending.Count > 0)
+        {
+            LsblkEntry entry = pending.Pop();
+            if (entry.Children is not null)
+                foreach (LsblkEntry child in entry.Children)
+                    pending.Push(child);
+
+            if (
+                entry is not { MountPoint: { } mount, Size: > 0, Type: { } type }
+                || !VolumeTypes.Contains(type)
+                || !mount.StartsWith('/') // "[SWAP]" and other pseudo mount points
+                || IsHiddenMount(mount)
+                || !seenMounts.Add(mount)
+            )
+                continue;
+
+            drives.Add(new DriveEntryInfo(mount, VolumeName(entry.Label, mount)));
+        }
+
+        drives.Sort(
+            (a, b) =>
+                a.PathToEntry == RootDir ? -1
+                : b.PathToEntry == RootDir ? 1
+                : string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase)
+        );
+        return drives.ToArray();
+    }
+
+    private static readonly JsonSerializerOptions LsblkJsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+    };
+
+    private static bool IsHiddenMount(string mount)
+    {
+        foreach (string prefix in HiddenMountPrefixes)
+            if (mount == prefix || mount.StartsWith(prefix + "/", StringComparison.Ordinal))
+                return true;
+
+        return false;
+    }
+
+    private static string VolumeName(string? label, string mount)
+    {
+        if (!string.IsNullOrWhiteSpace(label))
+            return label;
+
+        return mount == RootDir ? "File System" : Path.GetFileName(mount.TrimEnd('/'));
     }
 
     public override IEnumerable<string> GetSpecialFolders()

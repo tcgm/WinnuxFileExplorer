@@ -39,7 +39,7 @@ These come before any new features.
 | ~~Search follows symlinked directories with no visited set, so a symlink cycle makes it loop forever.~~ **Fixed:** local search lists symlinked folders but doesn't descend into them; a 64-level depth cap covers SFTP. | `SearchManager.cs` |
 | ~~`RunProcess` reads stdout to the end before stderr, so a child process with a lot of stderr can deadlock it.~~ **Fixed** on Linux and Windows: stderr is drained concurrently. | `LinuxShellHandler.cs` |
 | Concurrent pastes share clipboard state with no lock. | `MainWindowViewModel.cs` |
-| The labeled swap partition appears in the sidebar as `[SWAP]`. | `LinuxFileInfoProvider.cs` |
+| ~~The labeled swap partition appears in the sidebar as `[SWAP]`.~~ **Fixed** along with the drive parsing: `lsblk -J` nests partitions under `children`, which the old code never read. Partitions, whole-disk USB sticks, LUKS/LVM/RAID and optical media are now found; swap, `/boot`, `/efi` and snap loops are skipped. Not yet run against a real `lsblk`. | `LinuxFileInfoProvider.cs` |
 | While a search runs, "Searching..." appears as a clickable breadcrumb segment. | `MainWindowViewModel.cs` / `SearchManager.cs` |
 | The details pane keeps showing the old item after the selection is cleared. | `MainWindow.axaml.cs` |
 | Smaller UI bugs: **Ctrl+N** creates a file (Win10: new window). **New › Text file** creates an extension-less "New File". **Paste shortcut** links to the selected item, not the clipboard. Ribbon **Pin to Quick access** and **Copy path** act on the current folder, not the selection. The ribbon mode toggle is one-way. The **Email** body is double-encoded. Copy naming goes "- Copy (1)" (Win10: "(2)"). | various |
@@ -192,7 +192,7 @@ These are restyled to fit the Win10 UI and optional where sensible.
 
 | Area | Linux | Windows | Notes |
 |---|---|---|---|
-| **Drives and devices** | Partial (weak) | Partial | *Linux*: one `lsblk` call at startup, keeping only labeled, mounted partitions. It drops unlabeled roots, whole-disk USB sticks, LUKS/LVM, optical and network mounts. No capacity, mount, eject or hotplug. **Target:** udisks2 over D-Bus plus `/proc/self/mountinfo`. *Windows*: drives without media are hidden, no capacity display, no eject. |
+| **Drives and devices** | Partial (weak) | Partial | *Linux*: one `lsblk` call at startup. Since the fix in §0 it lists every mounted volume (partitions, whole-disk sticks, LUKS/LVM, optical), but not network mounts. No capacity, mount, eject or hotplug. **Target:** udisks2 over D-Bus plus `/proc/self/mountinfo`. *Windows*: drives without media are hidden, no capacity display, no eject. |
 | **Network** | Partial | Partial | SFTP only. No gvfs (`/run/user/$UID/gvfs`), SMB/NFS browsing or discovery, no "Map network drive". |
 | **Special folders** | Partial | Partial | Downloads is hardcoded on both platforms (ignores `XDG_DOWNLOAD_DIR` and FOLDERID_Downloads). Display names aren't localized. |
 | **File watching** | Stub | Stub | A 3 s timer checks the folder's mtime and does a full reload, thumbnails included. Edits inside files don't refresh. **Target:** inotify / `FileSystemWatcher` with incremental updates, with polling only for network mounts. |
