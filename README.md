@@ -45,7 +45,6 @@ All what you'd expect from a file manager plus some more:
 
 ### **On Linux**
 Make sure to have the following command line tools installed!:
-- [**trash-cli**](https://github.com/andreafrancia/trash-cli): for interacting with the system trash.
 - [**resvg**](https://github.com/linebender/resvg): for handling svg icons.
 - [**xdg-mime**](https://linux.die.net/man/1/xdg-mime): for resolving file mimetypes (most likely already installed).
 
@@ -91,7 +90,6 @@ To build Winnux Explorer from source on Windows, you'll need the following:
 - [**Git for Linux**](https://git-scm.com/install/linux): (optional, for Git integration)  
 
 #### **To Run**:
-- [**trash-cli**](https://github.com/andreafrancia/trash-cli): for interacting with the system trash.
 - [**resvg**](https://github.com/linebender/resvg): for handling svg icons.
 - [**xdg-mime**](https://linux.die.net/man/1/xdg-mime): for resolving file mimetypes (most likely already installed).
 

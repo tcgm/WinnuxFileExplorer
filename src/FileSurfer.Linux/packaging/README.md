@@ -93,14 +93,14 @@ doesn't attach anything to GitHub Releases.
 
 ## Known caveats
 
-- Only `trash-cli` is declared as a hard package dependency (needed for
-  [`LinuxBinInteraction`](../Services/Shell/LinuxBinInteraction.cs)'s trash support and
-  available under the same name on Debian, Fedora, and Arch). `resvg` and `xdg-mime`
+- No hard package dependencies are declared. The trash is handled natively (freedesktop.org
+  Trash spec, see [`FreedesktopTrashWriter`](../Services/Shell/FreedesktopTrashWriter.cs)), so
+  trash-cli is no longer needed. `resvg` and `xdg-mime`
   (see the main [README](../../../README.md#on-linux)) are left as manual prerequisites
   rather than hard depends, since package availability/naming for `resvg` isn't consistent
   enough across all three repos to declare reliably.
-- Inside the Flatpak sandbox, `trash-put`/`resvg` calls resolve to host binaries only if
+- Inside the Flatpak sandbox, `resvg` calls resolve to host binaries only if
   present in the runtime or on `PATH` via `--filesystem=host`; they are not bundled as
-  Flatpak modules. Trash/SVG-icon features may be degraded in the Flatpak build until that's
+  Flatpak modules. SVG-icon features may be degraded in the Flatpak build until that's
   addressed separately (bundling those tools as proper Flatpak modules, or having the app
   shell out through `flatpak-spawn --host`).

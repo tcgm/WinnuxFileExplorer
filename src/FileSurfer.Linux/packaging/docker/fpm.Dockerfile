@@ -64,8 +64,7 @@ RUN mkdir -p /out && \
         --maintainer 'TCGM <thecrazygamemaster@gmail.com>' \
         --url https://github.com/tcgm/WinnuxFileExplorer \
         --description 'A modern, open-source file explorer for Linux, built with AvaloniaUI.' \
-        --category utils \
-        --depends trash-cli" && \
+        --category utils" && \
     eval fpm $common_args -t deb --architecture "${DEB_ARCH}" \
         -p "/out/${PKG_NAME}_${APP_VERSION}-${ITERATION}_${DEB_ARCH}.deb" usr && \
     eval fpm $common_args -t rpm --architecture "${RPM_ARCH}" \

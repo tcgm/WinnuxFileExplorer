@@ -41,23 +41,44 @@ public sealed class TestShellCommandHandler : MockShellHandler, IShellCommandHan
 
 public class LinuxBinInteractionTests
 {
-    public static TheoryData<bool, string> EntryPaths =>
-        new() { { false, "/tmp/a.txt" }, { true, "/tmp/a-dir" } };
+    public static TheoryData<bool> Kinds => new() { false, true };
 
+    // Trashing is native now: nothing is run through the shell.
     [Theory]
-    [MemberData(nameof(EntryPaths))]
-    public void MoveEntryToTrash_UsesTrashPut(bool isDir, string path)
+    [MemberData(nameof(Kinds))]
+    public void MoveEntryToTrash_DoesNotShellOut(bool isDir)
     {
-        TestShellCommandHandler shell = new() { TrashPutResult = ValueResult<string>.Ok("done") };
-        LinuxBinInteraction interaction = new(shell, "/nonexistent-trash", null);
+        if (OperatingSystem.IsWindows())
+            return;
 
-        IResult result = Move(interaction, isDir, path);
+        string root = Directory.CreateTempSubdirectory("winnux-bin-").FullName;
+        try
+        {
+            string path = Path.Combine(root, isDir ? "a-dir" : "a.txt");
+            if (isDir)
+                Directory.CreateDirectory(path);
+            else
+                File.WriteAllText(path, "x");
+            TestShellCommandHandler shell = new();
+            LinuxBinInteraction interaction = new(shell, Path.Combine(root, "Trash"), 1000);
 
-        Assert.True(result.IsOk);
-        Assert.Equal("trash-put", shell.LastProgramName);
-        Assert.Equal([path], shell.LastProgramArgs);
+            IResult result = isDir ? interaction.MoveDirToTrash(path) : interaction.MoveFileToTrash(path);
+
+            Assert.True(result.IsOk, string.Join("; ", result.Errors));
+            Assert.Null(shell.LastProgramName);
+            Assert.False(File.Exists(path) || Directory.Exists(path));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
     }
 
-    private static IResult Move(LinuxBinInteraction interaction, bool isDir, string path) =>
-        isDir ? interaction.MoveDirToTrash(path) : interaction.MoveFileToTrash(path);
+    [Fact]
+    public void Without_a_user_id_nothing_is_trashed()
+    {
+        LinuxBinInteraction interaction = new(new TestShellCommandHandler(), "/nonexistent-trash", null);
+
+        Assert.False(interaction.MoveFileToTrash("/tmp/whatever").IsOk);
+    }
 }

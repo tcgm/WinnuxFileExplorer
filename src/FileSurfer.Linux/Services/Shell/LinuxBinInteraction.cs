@@ -7,8 +7,9 @@ using FileSurfer.Core.Services.Shell;
 namespace FileSurfer.Linux.Services.Shell;
 
 /// <summary>
-/// Moves files and directories to the system trash with <c>trash-put</c> (trash-cli) and restores
-/// them natively by reading the freedesktop.org trash directories (see <see cref="FreedesktopTrash"/>).
+/// Moves files and directories to the system trash and restores them natively, following the
+/// freedesktop.org Trash specification (see <see cref="FreedesktopTrashWriter"/> and
+/// <see cref="FreedesktopTrash"/>).
 /// </summary>
 public class LinuxBinInteraction : IBinInteraction
 {
@@ -75,8 +76,11 @@ public class LinuxBinInteraction : IBinInteraction
 
     public IResult MoveDirToTrash(string dirPath) => MoveEntryToTrash(dirPath);
 
-    private ValueResult<string> MoveEntryToTrash(string path) =>
-        _shellHandler.ExecuteCommand("trash-put", path);
+    // Native freedesktop.org trashing (no trash-cli needed, which also works in the Flatpak).
+    private IResult MoveEntryToTrash(string path) =>
+        _uid is { } uid
+            ? FreedesktopTrashWriter.Trash(path, _homeTrashDir, uid)
+            : SimpleResult.Error("The current user couldn't be determined, so nothing was moved to the trash.");
 
     public void Dispose() { }
 }
