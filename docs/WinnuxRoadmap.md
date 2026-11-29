@@ -214,9 +214,9 @@ These are restyled to fit the Win10 UI and optional where sensible.
 | Flatpak doesn't start on Wayland | See §0. Use `--socket=x11`. |
 | Flatpak is missing its tools | resvg, ffmpeg, xdg-mime, git and host terminals aren't in the runtime. There's no `flatpak-spawn --host` and no `--talk-name=org.freedesktop.Flatpak`. |
 | ~~Flatpak FileManager1 permission~~ | **Fixed:** now `--own-name=org.freedesktop.FileManager1`. |
-| Flatpak runtime | 23.08 is end-of-life. |
+| ~~Flatpak runtime~~ | **Fixed:** now 25.08, supported until about August 2027. The build image no longer depends on a prebuilt runtime image (those stop at the end-of-life 24.08); it installs flatpak-builder, elfutils and the SVG pixbuf loader on Debian and the runtime from Flathub. Checked: the bundle builds, installs, reports runtime 25.08 and starts. |
 | Flatpak install paths | The package installer writes to `~/.var/app/...`, where the host can't see it. |
-| deb/rpm/pacman dependencies | Nothing is declared (trash-cli is no longer needed). Missing: resvg, xdg-utils, util-linux, which, polkit, libicu and the X11 libs, plus ffmpeg as Recommends. Alternatively, drop the CLI dependencies (see below). |
+| ~~deb/rpm/pacman dependencies~~ | **Fixed:** declared per package type. Required: ICU, OpenSSL, X11/ICE/SM, fontconfig, xdg-utils, shared-mime-info (Debian ICU/OpenSSL with versioned alternatives). Recommended/optional: ffmpeg, resvg, pkexec/polkit, udisks2, gvfs. Checked by installing in clean Debian 12, Ubuntu 24.04, Fedora and Arch containers, and launching on Debian with only the required ones. |
 | ~~Package-installer `.desktop` files~~ | **Fixed:** `Exec=` is quoted per the Desktop Entry spec (`DesktopEntryWriter`). Patching a bundled entry replaces only the program, keeping arguments and `%U`/`%F` (actions and `TryExec=` too), and generated entries get `%F`. The round-trip tests also exposed that our own `.desktop` parser skipped the spec's string unescaping (`\`, `\s`…), so "Open with" could mangle such Exec lines. That is fixed too. |
 
 **Direction:** replace shell-outs with in-process implementations wherever practical: native Trash spec, Svg.Skia instead of resvg, shared-mime-info parsing instead of xdg-mime, udisks2 over D-Bus instead of lsblk. Each one removes a runtime dependency and makes the Flatpak work.

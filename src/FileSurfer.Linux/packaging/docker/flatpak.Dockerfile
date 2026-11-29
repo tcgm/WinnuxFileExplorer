@@ -17,10 +17,21 @@ RUN dotnet publish src/FileSurfer.Linux/FileSurfer.Linux.csproj \
         -o /out/app
 
 # ---- Stage 2: assemble the manifest directory ------------------------------------------
-# This image ships flatpak-builder plus a preinstalled org.freedesktop.Platform/Sdk 23.08,
-# matching runtime-version in io.github.tcgm.WinnuxExplorer.yml — no network access needed
-# to fetch the runtime at build/run time.
-FROM bilelmoussaoui/flatpak-github-actions:freedesktop-23.08 AS package
+# flatpak-builder plus org.freedesktop.Platform/Sdk installed from Flathub when this image is
+# built, so the runtime isn't tied to a prebuilt image (the ones available stopped at the
+# end-of-life 23.08/24.08 runtimes). FREEDESKTOP_VERSION must match runtime-version in
+# io.github.tcgm.WinnuxExplorer.yml.
+FROM debian:trixie-slim AS package
+ARG FREEDESKTOP_VERSION=25.08
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        flatpak flatpak-builder elfutils ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
+    && flatpak install -y --noninteractive flathub \
+        "org.freedesktop.Platform//${FREEDESKTOP_VERSION}" "org.freedesktop.Sdk//${FREEDESKTOP_VERSION}"
+# flatpak-builder's AppStream compose renders the SVG app icon through gdk-pixbuf, which needs
+# the SVG loader. (Separate layer, so changing it doesn't re-download the runtime.)
+RUN apt-get update && apt-get install -y --no-install-recommends librsvg2-common     && rm -rf /var/lib/apt/lists/*
 
 ARG APP_VERSION=0.1.0
 

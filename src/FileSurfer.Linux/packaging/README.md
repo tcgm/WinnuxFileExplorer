@@ -32,9 +32,9 @@ Both Dockerfiles are multi-stage:
    - `fpm.Dockerfile` stages an FHS tree (`usr/bin`, `usr/lib/winnuxexplorer`, `usr/share/...`)
      and runs [`fpm`](https://fpm.readthedocs.io) three times (`-t deb`, `-t rpm`, `-t pacman`)
      to build all three native packages from that one staged tree.
-   - `flatpak.Dockerfile` uses the `bilelmoussaoui/flatpak-github-actions` image, which
-     ships `flatpak-builder` with `org.freedesktop.Platform`/`Sdk` `23.08` preinstalled,
-     and stages [`flatpak/io.github.tcgm.WinnuxExplorer.yml`](flatpak/io.github.tcgm.WinnuxExplorer.yml)
+   - `flatpak.Dockerfile` installs `flatpak-builder` on Debian and the
+     `org.freedesktop.Platform`/`Sdk` runtime from Flathub (`FREEDESKTOP_VERSION`, 25.08,
+     which must match `runtime-version` in the manifest), and stages [`flatpak/io.github.tcgm.WinnuxExplorer.yml`](flatpak/io.github.tcgm.WinnuxExplorer.yml)
      plus its sources into `/work`. That manifest's one module just copies in the
      already-built binaries — it never compiles anything inside the Flatpak sandbox.
 3. **`export`** — for deb/rpm/pacman, a trailing `FROM scratch` stage holding just the
@@ -93,12 +93,13 @@ doesn't attach anything to GitHub Releases.
 
 ## Known caveats
 
-- No hard package dependencies are declared. The trash is handled natively (freedesktop.org
-  Trash spec, see [`FreedesktopTrashWriter`](../Services/Shell/FreedesktopTrashWriter.cs)), so
-  trash-cli is no longer needed. `resvg` and `xdg-mime`
-  (see the main [README](../../../README.md#on-linux)) are left as manual prerequisites
-  rather than hard depends, since package availability/naming for `resvg` isn't consistent
-  enough across all three repos to declare reliably.
+- Runtime dependencies are declared per package type: ICU and OpenSSL (.NET), the X11 client
+  libraries and fontconfig (Avalonia), xdg-utils and shared-mime-info. ffmpeg, resvg, pkexec,
+  udisks2 and gvfs are recommended (deb `Recommends`, rpm weak dependencies, pacman optional
+  dependencies). Debian's ICU and OpenSSL names carry versions, so the deb lists alternatives
+  covering Debian 12/13 and Ubuntu 22.04 onward. The trash is handled natively, so trash-cli
+  isn't needed. Checked by installing the packages in clean Debian 12, Ubuntu 24.04, Fedora
+  and Arch containers, and launching the app on Debian with only the required dependencies.
 - Inside the Flatpak sandbox, `resvg` calls resolve to host binaries only if
   present in the runtime or on `PATH` via `--filesystem=host`; they are not bundled as
   Flatpak modules. SVG-icon features may be degraded in the Flatpak build until that's

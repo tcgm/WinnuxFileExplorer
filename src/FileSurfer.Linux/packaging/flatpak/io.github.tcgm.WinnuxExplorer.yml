@@ -1,6 +1,7 @@
 app-id: io.github.tcgm.WinnuxExplorer
 runtime: org.freedesktop.Platform
-runtime-version: '23.08'
+# Freedesktop runtimes are supported for about two years; 25.08 until ~August 2027.
+runtime-version: '25.08'
 sdk: org.freedesktop.Sdk
 command: winnuxexplorer
 finish-args:
