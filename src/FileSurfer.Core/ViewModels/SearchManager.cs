@@ -309,11 +309,21 @@ public class SearchManager : IDisposable
             .Select(entry => new FileSystemEntryViewModel(fileSystem, entry))
             .ToList();
 
+    // Name words plus Explorer's Refine filters (datemodified:, kind:, size:, type:).
     private static IEnumerable<T> FilterPaths<T>(IEnumerable<T> entries, string query)
-        where T : IFileSystemEntry =>
-        entries.Where(entry =>
-            entry.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase)
+        where T : IFileSystemEntry
+    {
+        SearchQuery parsed = SearchQuery.Parse(query);
+        DateTime now = DateTime.Now;
+        return entries.Where(entry =>
+            entry switch
+            {
+                FileEntryInfo file => parsed.Matches(file.Name, false, file.LastModified, file.SizeB, now),
+                DirectoryEntryInfo dir => parsed.Matches(dir.Name, true, dir.LastModified, null, now),
+                _ => parsed.Matches(entry.Name, entry is DirectoryEntry, DateTime.MinValue, null, now),
+            }
         );
+    }
 
     public void Dispose()
     {

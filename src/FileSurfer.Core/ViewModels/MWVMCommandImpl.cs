@@ -944,7 +944,8 @@ public sealed partial class MainWindowViewModel
         IFileSystem fs = CurrentLocation.FileSystem;
         string currentDir = CurrentLocation.Path;
 
-        CurrentQuery = searchQuery;
+        // The highlight follows the longest name word, not filter tokens such as size:large.
+        CurrentQuery = SearchQuery.Parse(searchQuery).Words.OrderByDescending(w => w.Length).FirstOrDefault() ?? string.Empty;
         if (Searching)
         {
             CurrentInfoMessage = null;

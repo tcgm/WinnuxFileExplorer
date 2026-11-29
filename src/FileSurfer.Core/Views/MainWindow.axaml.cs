@@ -63,6 +63,7 @@ public partial class MainWindow : Window
         SetupGroupHeaders();
         SetupDragAndDrop();
         BuildQuickAccessToolbar();
+        SetupRefineMenus();
 
         if (
             Resources["ListViewTemplate"] is not DataTemplate listViewTemplate
@@ -1573,6 +1574,36 @@ public partial class MainWindow : Window
             button.Click += async (_, _) => await _viewModel.ExtractSelectionToAsync(path);
             ExtractToPanel.Children.Add(button);
         }
+    }
+
+    // ---- Search Tools > Refine: each choice puts its token in the search box and searches again.
+    private void SetupRefineMenus()
+    {
+        AttachRefineMenu(RefineDateButton, "datemodified", SearchQuery.DateChoices);
+        AttachRefineMenu(RefineKindButton, "kind", SearchQuery.KindChoices);
+        AttachRefineMenu(RefineSizeButton, "size", SearchQuery.SizeChoices);
+    }
+
+    private void AttachRefineMenu(Button button, string key, IReadOnlyList<string> choices)
+    {
+        MenuFlyout flyout = new();
+        foreach (string choice in choices)
+        {
+            MenuItem item = new() { Header = char.ToUpperInvariant(choice[0]) + choice[1..] };
+            item.Classes.Add("MenuOption");
+            item.Click += (_, _) => RefineSearch(key, choice);
+            flyout.Items.Add(item);
+        }
+        button.Flyout = flyout;
+    }
+
+    private void RefineSearch(string key, string value)
+    {
+        if (_viewModel is null)
+            return;
+        string query = SearchQuery.WithFilter(SearchBox.Text ?? string.Empty, key, value);
+        SearchBox.Text = query;
+        _viewModel.SearchCommand.Execute(query).Subscribe();
     }
 
     private async void OnOpenFileLocationClicked(object? sender, RoutedEventArgs e)

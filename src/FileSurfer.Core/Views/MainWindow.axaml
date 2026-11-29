@@ -960,6 +960,32 @@
 
                     <!--  Contextual "Search Tools > Search" tab  -->
                     <StackPanel x:Name="RibbonSearchTab" IsVisible="False" Orientation="Horizontal">
+                        <!--  Refine: Explorer's Date modified / Kind / Size menus, filled in code  -->
+                        <Border Classes="RibbonGroup">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Refine" />
+                                <Grid ColumnDefinitions="Auto" RowDefinitions="20,20,20">
+                                    <Button x:Name="RefineDateButton" Grid.Row="0" Classes="RibbonSmallButton StateButton" VerticalAlignment="Stretch" ToolTip.Tip="Date modified">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF073;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Date modified" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="RefineKindButton" Grid.Row="1" Classes="RibbonSmallButton StateButton" VerticalAlignment="Stretch" ToolTip.Tip="Kind">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF15B;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Kind" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="RefineSizeButton" Grid.Row="2" Classes="RibbonSmallButton StateButton" VerticalAlignment="Stretch" ToolTip.Tip="Size">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0C9;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Size" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Options" />
