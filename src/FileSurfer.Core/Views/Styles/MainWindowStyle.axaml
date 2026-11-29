@@ -514,6 +514,19 @@
     </Style>
 
     <!--  File tab button (Button styled to sit alongside ribbon tab RadioButtons)  -->
+    <Style Selector="Button.RibbonMinimizeButton">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Margin" Value="0 2 6 0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FontFamily" Value="{DynamicResource IconFont}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
     <Style Selector="Button.RibbonFileTabButton">
         <Setter Property="Height" Value="22" />
         <Setter Property="Padding" Value="10 2" />

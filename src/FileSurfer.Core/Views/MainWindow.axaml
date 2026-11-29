@@ -34,6 +34,8 @@
         <KeyBinding Command="{Binding SelectNoneCommand}" Gesture="{DynamicResource SelectNoneGesture}" />
         <KeyBinding Command="{Binding InvertSelectionCommand}" Gesture="{DynamicResource InvertSelectionGesture}" />
         <KeyBinding Command="{Binding GoUpCommand}" Gesture="{DynamicResource GoUpGesture}" />
+        <!--  Explorer: Ctrl+F1 minimizes / expands the ribbon  -->
+        <KeyBinding Command="{Binding ToggleRibbonModeCommand}" Gesture="Ctrl+F1" />
     </Window.KeyBindings>
 
     <Window.Resources>
@@ -328,6 +330,11 @@
             <Grid RowDefinitions="26 Auto">
                 <!--  Tab strip + git controls  -->
                 <DockPanel Grid.Row="0" LastChildFill="False">
+                    <Button Classes="RibbonMinimizeButton"
+                            DockPanel.Dock="Right"
+                            Command="{Binding ToggleRibbonModeCommand}"
+                            Content="&#xF077;"
+                            ToolTip.Tip="Minimize the Ribbon (Ctrl+F1)" />
                     <StackPanel DockPanel.Dock="Right"
                                 IsVisible="{Binding IsVersionControlled}"
                                 Orientation="Horizontal">
