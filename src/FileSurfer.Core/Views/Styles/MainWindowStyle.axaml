@@ -362,6 +362,21 @@
         <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
     </Style>
 
+    <!--  Column resize handle on the right edge of a Details header  -->
+    <Style Selector="Thumb.ColumnResizeThumb">
+        <!--  Reaches across the header's 10px right margin up to the next column's divider line  -->
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Margin" Value="0 0 -10 0" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Cursor" Value="SizeWestEast" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="Transparent" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
     <Style Selector="Button.SideBarLinkButton">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />

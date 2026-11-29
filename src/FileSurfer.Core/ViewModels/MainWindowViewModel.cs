@@ -135,6 +135,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// <summary>
     /// Gets the currently active sorting mode and direction.
     /// </summary>
+    public DetailsColumnWidths ColumnWidths { get; } = new();
+
+    /// <summary>
+    /// Gets the currently active sorting mode and direction.
+    /// </summary>
     public SortInfo SortInfo =>
         new(FileSurferSettings.SortingMode, FileSurferSettings.SortReversed);
 

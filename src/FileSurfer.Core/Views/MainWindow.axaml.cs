@@ -335,6 +335,12 @@ public partial class MainWindow : Window
     /// <summary>
     /// Clears the selection if the user clicks on empty space.
     /// </summary>
+    private void ColumnResizeDragDelta(object? sender, VectorEventArgs e)
+    {
+        if (sender is Thumb { Tag: string column } && _viewModel is not null)
+            _viewModel.ColumnWidths.Resize(column, e.Vector.X);
+    }
+
     // ---- Rubber-band (marquee) selection: drag from empty space to select the items it touches;
     // Ctrl adds to the existing selection.
     private Point? _marqueeStart;

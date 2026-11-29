@@ -1,0 +1,70 @@
+using System;
+using ReactiveUI;
+
+namespace FileSurfer.Core.ViewModels;
+
+/// <summary>
+/// Widths of the Details view columns, shared by the column headers and every row so that
+/// dragging a header's edge resizes the whole column (as in Explorer).
+/// </summary>
+public sealed class DetailsColumnWidths : ReactiveObject
+{
+    /// <summary>
+    /// The narrowest a column can be dragged.
+    /// </summary>
+    public const double MinWidth = 50;
+
+    private double _name = 260;
+    private double _modified = 160;
+    private double _type = 130;
+    private double _size = 90;
+
+    public double Name
+    {
+        get => _name;
+        set => this.RaiseAndSetIfChanged(ref _name, Clamp(value));
+    }
+
+    public double Modified
+    {
+        get => _modified;
+        set => this.RaiseAndSetIfChanged(ref _modified, Clamp(value));
+    }
+
+    public double Type
+    {
+        get => _type;
+        set => this.RaiseAndSetIfChanged(ref _type, Clamp(value));
+    }
+
+    public double Size
+    {
+        get => _size;
+        set => this.RaiseAndSetIfChanged(ref _size, Clamp(value));
+    }
+
+    /// <summary>
+    /// Widens or narrows the column named <paramref name="column"/> ("Name", "Modified", "Type"
+    /// or "Size") by <paramref name="delta"/> pixels.
+    /// </summary>
+    public void Resize(string column, double delta)
+    {
+        switch (column)
+        {
+            case nameof(Name):
+                Name += delta;
+                break;
+            case nameof(Modified):
+                Modified += delta;
+                break;
+            case nameof(Type):
+                Type += delta;
+                break;
+            case nameof(Size):
+                Size += delta;
+                break;
+        }
+    }
+
+    private static double Clamp(double width) => Math.Max(MinWidth, width);
+}

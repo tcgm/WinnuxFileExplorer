@@ -47,14 +47,15 @@
         <helpers:BoolToCheckboxIconConverter x:Key="BoolToCheckboxIconConverter" />
 
         <DataTemplate x:Key="ListViewTemplate" x:DataType="{x:Type vm:FileSystemEntryViewModel}">
+            <!--  Name/Modified/Type/Size widths are shared with the headers (DetailsColumnWidths)  -->
             <Grid Height="36">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="24" />
                     <ColumnDefinition Width="30" />
-                    <ColumnDefinition Width="*" MinWidth="90" MaxWidth="400" />
-                    <ColumnDefinition Width="160" />
-                    <ColumnDefinition Width="130" />
-                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="100" />
                 </Grid.ColumnDefinitions>
 
@@ -73,7 +74,7 @@
                        Opacity="{Binding Opacity}"
                        Source="{Binding Icon}" />
 
-                <Canvas Grid.Column="2">
+                <Canvas Grid.Column="2" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Name}">
                     <TextBlock Canvas.Top="8"
                                Width="{Binding $parent[Canvas].Bounds.Width}"
                                Classes="FileInfo"
@@ -82,11 +83,11 @@
                                Text="{Binding DisplayName}" />
                 </Canvas>
 
-                <TextBlock Grid.Column="3" Classes="FileInfo" Text="{Binding LastModified}" />
+                <TextBlock Grid.Column="3" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Modified}" Classes="FileInfo" Text="{Binding LastModified}" />
 
-                <TextBlock Grid.Column="4" Classes="FileInfo" Text="{Binding Type}" />
+                <TextBlock Grid.Column="4" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Type}" Classes="FileInfo" Text="{Binding Type}" />
 
-                <TextBlock Grid.Column="5" Classes="FileInfo" Text="{Binding Size}" TextAlignment="Right" />
+                <TextBlock Grid.Column="5" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Size}" Classes="FileInfo" Text="{Binding Size}" TextAlignment="Right" />
 
                 <CheckBox Grid.Column="6"
                           Classes="StagedCheckbox"
@@ -1648,10 +1649,10 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="24" />
                             <ColumnDefinition Width="30" />
-                            <ColumnDefinition Width="*" MinWidth="90" MaxWidth="400" />
-                            <ColumnDefinition Width="160" />
-                            <ColumnDefinition Width="130" />
-                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="100" />
                         </Grid.ColumnDefinitions>
 
@@ -1662,37 +1663,49 @@
                                   IsVisible="{Binding ShowItemCheckboxes}"
                                   Click="SelectAllCheckboxClicked" />
 
-                        <Border Grid.Column="2" BorderThickness="0" Classes="LabelBorder">
-                            <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Name}" ToolTip.Tip="Sort by name">
-                                <Grid ColumnDefinitions="Auto *">
-                                    <Label Classes="InfoLabel" Content="Name" />
-                                    <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Name}}" />
-                                </Grid>
-                            </Button>
+                        <Border Grid.Column="2" Width="{Binding ColumnWidths.Name}" BorderThickness="0" Classes="LabelBorder">
+                            <Panel>
+                                <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Name}" ToolTip.Tip="Sort by name">
+                                    <Grid ColumnDefinitions="Auto *">
+                                        <Label Classes="InfoLabel" Content="Name" />
+                                        <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Name}}" />
+                                    </Grid>
+                                </Button>
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Name" ToolTip.Tip="Drag to resize" />
+                            </Panel>
                         </Border>
-                        <Border Grid.Column="3" Classes="LabelBorder">
-                            <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Date}" ToolTip.Tip="Sort by modified">
-                                <Grid ColumnDefinitions="Auto *">
-                                    <Label Classes="InfoLabel" Content="Modified" />
-                                    <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Date}}" />
-                                </Grid>
-                            </Button>
+                        <Border Grid.Column="3" Width="{Binding ColumnWidths.Modified}" Classes="LabelBorder">
+                            <Panel>
+                                <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Date}" ToolTip.Tip="Sort by modified">
+                                    <Grid ColumnDefinitions="Auto *">
+                                        <Label Classes="InfoLabel" Content="Modified" />
+                                        <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Date}}" />
+                                    </Grid>
+                                </Button>
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Modified" ToolTip.Tip="Drag to resize" />
+                            </Panel>
                         </Border>
-                        <Border Grid.Column="4" Classes="LabelBorder">
-                            <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Type}" ToolTip.Tip="Sort by type">
-                                <Grid ColumnDefinitions="Auto *">
-                                    <Label Classes="InfoLabel" Content="Type" />
-                                    <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Type}}" />
-                                </Grid>
-                            </Button>
+                        <Border Grid.Column="4" Width="{Binding ColumnWidths.Type}" Classes="LabelBorder">
+                            <Panel>
+                                <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Type}" ToolTip.Tip="Sort by type">
+                                    <Grid ColumnDefinitions="Auto *">
+                                        <Label Classes="InfoLabel" Content="Type" />
+                                        <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Type}}" />
+                                    </Grid>
+                                </Button>
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Type" ToolTip.Tip="Drag to resize" />
+                            </Panel>
                         </Border>
-                        <Border Grid.Column="5" Classes="LabelBorder">
-                            <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Size}" ToolTip.Tip="Sort by size">
-                                <Grid ColumnDefinitions="Auto *">
-                                    <Label Classes="InfoLabel" Content="Size" />
-                                    <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Size}}" />
-                                </Grid>
-                            </Button>
+                        <Border Grid.Column="5" Width="{Binding ColumnWidths.Size}" Classes="LabelBorder">
+                            <Panel>
+                                <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Size}" ToolTip.Tip="Sort by size">
+                                    <Grid ColumnDefinitions="Auto *">
+                                        <Label Classes="InfoLabel" Content="Size" />
+                                        <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Size}}" />
+                                    </Grid>
+                                </Button>
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Size" ToolTip.Tip="Drag to resize" />
+                            </Panel>
                         </Border>
                         <Border Grid.Column="6" Classes="LabelBorder" IsVisible="{Binding IsVersionControlled}">
                             <Label Classes="InfoLabel" Content="Staged" />
