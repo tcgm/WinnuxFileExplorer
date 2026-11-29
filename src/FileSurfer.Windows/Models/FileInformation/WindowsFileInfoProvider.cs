@@ -50,7 +50,10 @@ public class WindowsFileInfoProvider : LocalFileInfoProvider
             string folderPath;
             try
             {
-                folderPath = Path.Combine(Environment.GetFolderPath(folder), suffix);
+                // Downloads has no SpecialFolder; it may also have been moved or renamed.
+                folderPath = suffix == "Downloads"
+                    ? KnownFolders.Downloads
+                    : Path.Combine(Environment.GetFolderPath(folder), suffix);
             }
             catch
             {

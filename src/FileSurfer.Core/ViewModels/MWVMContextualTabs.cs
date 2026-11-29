@@ -121,8 +121,7 @@ public sealed partial class MainWindowViewModel
             List<ExtractDestination> result = folders
                 .Select(f => new ExtractDestination(f.Name, Environment.GetFolderPath(f.Folder)))
                 .ToList();
-            string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-            result.Insert(1, new ExtractDestination("Downloads", downloads));
+            result.Insert(1, new ExtractDestination("Downloads", KnownFolders.Downloads));
             return result.Where(d => !string.IsNullOrEmpty(d.Path) && Directory.Exists(d.Path)).ToList();
         }
     }
