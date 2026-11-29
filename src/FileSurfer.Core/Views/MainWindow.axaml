@@ -1663,16 +1663,36 @@
                                   Click="SelectAllCheckboxClicked" />
 
                         <Border Grid.Column="2" BorderThickness="0" Classes="LabelBorder">
-                            <Label Classes="InfoLabel" Content="Name" />
+                            <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Name}" ToolTip.Tip="Sort by name">
+                                <Grid ColumnDefinitions="Auto *">
+                                    <Label Classes="InfoLabel" Content="Name" />
+                                    <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Name}}" />
+                                </Grid>
+                            </Button>
                         </Border>
                         <Border Grid.Column="3" Classes="LabelBorder">
-                            <Label Classes="InfoLabel" Content="Modified" />
+                            <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Date}" ToolTip.Tip="Sort by modified">
+                                <Grid ColumnDefinitions="Auto *">
+                                    <Label Classes="InfoLabel" Content="Modified" />
+                                    <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Date}}" />
+                                </Grid>
+                            </Button>
                         </Border>
                         <Border Grid.Column="4" Classes="LabelBorder">
-                            <Label Classes="InfoLabel" Content="Type" />
+                            <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Type}" ToolTip.Tip="Sort by type">
+                                <Grid ColumnDefinitions="Auto *">
+                                    <Label Classes="InfoLabel" Content="Type" />
+                                    <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Type}}" />
+                                </Grid>
+                            </Button>
                         </Border>
                         <Border Grid.Column="5" Classes="LabelBorder">
-                            <Label Classes="InfoLabel" Content="Size" />
+                            <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Size}" ToolTip.Tip="Sort by size">
+                                <Grid ColumnDefinitions="Auto *">
+                                    <Label Classes="InfoLabel" Content="Size" />
+                                    <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Size}}" />
+                                </Grid>
+                            </Button>
                         </Border>
                         <Border Grid.Column="6" Classes="LabelBorder" IsVisible="{Binding IsVersionControlled}">
                             <Label Classes="InfoLabel" Content="Staged" />

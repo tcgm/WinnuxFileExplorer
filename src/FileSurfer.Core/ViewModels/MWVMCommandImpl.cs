@@ -15,6 +15,7 @@ using FileSurfer.Core.Services.FileOperations.Undoable;
 using FileSurfer.Core.Services.Shell;
 using FileSurfer.Core.Services.VersionControl;
 using FileSurfer.Core.Views;
+using ReactiveUI;
 
 namespace FileSurfer.Core.ViewModels;
 
@@ -77,6 +78,11 @@ public sealed partial class MainWindowViewModel
     {
         if (Searching)
             return;
+
+        // Sorting changes (header clicks, View tab, settings) all end in a hard reload; keep the
+        // header and menu sort arrows in step.
+        if (forceHardReload)
+            this.RaisePropertyChanged(nameof(SortInfo));
 
         IResult result = await UpdateEntriesAsync(forceHardReload);
         ShowIfError(result);

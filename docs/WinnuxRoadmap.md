@@ -102,7 +102,7 @@ These come before any new features.
 | Extra large, Large and Medium icons, List, Details | Done | There's also an extra "Huge" size. |
 | Small icons, Tiles, Content | Stub | These buttons fall back to Details or Medium icons. |
 | Ctrl+mouse wheel / Ctrl+Shift+1..8 to change view | Missing | |
-| Click a column header to sort (with arrow) | Missing | Sorting is only available from menus. |
+| Click a column header to sort (with arrow) | Done | Clicking Name / Modified / Type / Size sorts by it; clicking again reverses. The arrow follows the active column (it also used to go stale in the Sort menu). Checked on the Linux build. |
 | Resizable and reorderable columns | Missing | Column widths are fixed. |
 | Column chooser (right-click header, "More...") | Missing | Columns are fixed: Name, Modified, Type, Size (+ Git). |
 | Type column shows a friendly description ("PNG image") | Missing | It shows "PNG File". |
