@@ -14,7 +14,11 @@ public class WindowsBinInteraction : IBinInteraction
 {
     private const int BinFolderId = 10;
     private const string DeletedFromProperty = "System.Recycle.DeletedFrom";
-    private const string RestoreVerb = "ESTORE";
+    private const string DateDeletedProperty = "System.Recycle.DateDeleted";
+
+    // Canonical (language-independent) name of the Recycle Bin's "Restore" verb. Matching the
+    // displayed caption only worked on English Windows.
+    private const string RestoreVerb = "undelete";
 
     private readonly StaWorkerSync _workerSync = new("Bin worker thread");
 
@@ -31,17 +35,30 @@ public class WindowsBinInteraction : IBinInteraction
         SimpleResult result = SimpleResult.Error($"Entry: \"{originalPath}\" not found.");
         try
         {
+            // Several deleted items can share an original path; restore the most recently deleted
+            // one, which is the one an undo refers to.
+            dynamic? newest = null;
+            DateTime newestDeleted = DateTime.MinValue;
             foreach (dynamic item in bin.Items())
             {
                 if (
-                    TryGetOriginalPath(item, out string? itemOriginalPath)
-                    && LocalPathTools.PathsAreEqual(itemOriginalPath, originalPath)
+                    !TryGetOriginalPath(item, out string? itemOriginalPath)
+                    || !LocalPathTools.PathsAreEqual(itemOriginalPath, originalPath)
                 )
+                    continue;
+
+                DateTime deleted = GetDateDeleted(item);
+                if (newest is null || deleted > newestDeleted)
                 {
-                    DoVerb(item, RestoreVerb);
-                    result = SimpleResult.Ok();
-                    break;
+                    newest = item;
+                    newestDeleted = deleted;
                 }
+            }
+
+            if (newest is not null)
+            {
+                newest.InvokeVerb(RestoreVerb);
+                result = SimpleResult.Ok();
             }
         }
         catch (Exception ex)
@@ -75,14 +92,18 @@ public class WindowsBinInteraction : IBinInteraction
         }
     }
 
-    private static void DoVerb(dynamic item, string verb)
+    private static DateTime GetDateDeleted(dynamic item)
     {
-        foreach (dynamic verbObject in item.Verbs())
-            if (((string)verbObject.Name).Contains(verb, StringComparison.CurrentCultureIgnoreCase))
-            {
-                verbObject.DoIt();
-                return;
-            }
+        try
+        {
+            return item.ExtendedProperty(DateDeletedProperty) is DateTime deleted
+                ? deleted
+                : DateTime.MinValue;
+        }
+        catch
+        {
+            return DateTime.MinValue;
+        }
     }
 
     public IResult MoveFileToTrash(string filePath)
