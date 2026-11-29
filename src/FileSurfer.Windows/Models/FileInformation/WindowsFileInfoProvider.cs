@@ -13,6 +13,53 @@ namespace FileSurfer.Windows.Models.FileInformation;
 /// </summary>
 public class WindowsFileInfoProvider : LocalFileInfoProvider
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string?> TypeNames =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private struct ShFileInfo
+    {
+        public IntPtr hIcon;
+        public int iIcon;
+        public uint dwAttributes;
+
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 260)]
+        public string szDisplayName;
+
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 80)]
+        public string szTypeName;
+    }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern IntPtr SHGetFileInfo(string pszPath, uint dwFileAttributes, ref ShFileInfo psfi, uint cbFileInfo, uint uFlags);
+
+    private const uint FileAttributeNormal = 0x80;
+    private const uint ShgfiTypeName = 0x400;
+    private const uint ShgfiUseFileAttributes = 0x10;
+
+    /// <summary>
+    /// Explorer's type name ("Text Document", "PNG File") from the shell, by extension only (the
+    /// file itself isn't touched), cached per extension.
+    /// </summary>
+    public override string? GetTypeName(string extension)
+    {
+        if (string.IsNullOrEmpty(extension))
+            return null;
+
+        return TypeNames.GetOrAdd(extension, ext =>
+        {
+            ShFileInfo info = new();
+            IntPtr ok = SHGetFileInfo(
+                "file" + ext,
+                FileAttributeNormal,
+                ref info,
+                (uint)System.Runtime.InteropServices.Marshal.SizeOf<ShFileInfo>(),
+                ShgfiTypeName | ShgfiUseFileAttributes
+            );
+            return ok != IntPtr.Zero && !string.IsNullOrWhiteSpace(info.szTypeName) ? info.szTypeName : null;
+        });
+    }
+
     public override DriveEntryInfo[] GetDrives() =>
         DriveInfo
             .GetDrives()

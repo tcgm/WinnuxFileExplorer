@@ -24,7 +24,7 @@ namespace FileSurfer.Core.ViewModels;
 public sealed class FileSystemEntryViewModel : ReactiveObject
 {
     private const double HiddenOpacity = 0.5;
-    private const string DirectoryLabel = "Directory";
+    private const string DirectoryLabel = "File folder"; // as in Explorer
     private static readonly IReadOnlyList<string> ByteUnits =
     [
         "B",
@@ -157,7 +157,9 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
         SizeB = entry.SizeB;
         Size = GetSizeString(entry.SizeB);
         string extension = entry.Extension.TrimStart('.').ToUpperInvariant();
-        Type = string.IsNullOrEmpty(extension) ? "File" : $"{extension} File";
+        Type =
+            fileSystem.FileInfoProvider.GetTypeName(entry.Extension)
+            ?? (string.IsNullOrEmpty(extension) ? "File" : $"{extension} File");
 
         Opacity = fileSystem.FileInfoProvider.IsHidden(entry.PathToEntry, IsDirectory)
             ? HiddenOpacity

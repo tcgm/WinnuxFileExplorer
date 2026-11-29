@@ -74,6 +74,12 @@ public sealed class DirectoryContents
 public interface IFileInfoProvider
 {
     /// <summary>
+    /// Gets the friendly type name for files with <paramref name="extension"/> (".png" gives
+    /// "PNG image"), or <see langword="null"/> to use the generic "PNG File".
+    /// </summary>
+    public string? GetTypeName(string extension) => null;
+
+    /// <summary>
     /// Provides methods for manipulating paths for specific filesystems
     /// </summary>
     public IPathTools PathTools { get; }

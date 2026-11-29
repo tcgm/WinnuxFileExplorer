@@ -15,6 +15,41 @@ namespace FileSurfer.Linux.Models.FileInformation;
 /// </summary>
 public class LinuxFileInfoProvider : LocalFileInfoProvider
 {
+    // Extension -> MIME type (globs) and MIME type -> description (shared-mime-info), loaded
+    // on first use.
+    private static readonly Lazy<Dictionary<string, string>> ExtensionToMime = new(() =>
+    {
+        try
+        {
+            using StreamReader reader = File.OpenText(GlobsParser.GlobsPath);
+            return GlobsParser.Parse(reader);
+        }
+        catch (Exception)
+        {
+            return new Dictionary<string, string>();
+        }
+    });
+
+    private static readonly Lazy<MimeDescriptions> Descriptions = new(MimeDescriptions.ForSystem);
+
+    /// <summary>
+    /// "PNG image", "PDF document"... from shared-mime-info, in the user's language.
+    /// </summary>
+    public override string? GetTypeName(string extension)
+    {
+        string ext = extension.TrimStart('.');
+        if (ext.Length == 0)
+            return null;
+
+        Dictionary<string, string> map = ExtensionToMime.Value;
+        if (!map.TryGetValue(ext, out string? mimeIcon) && !map.TryGetValue(ext.ToLowerInvariant(), out mimeIcon))
+            return null;
+
+        // GlobsParser stores icon-style names ("image-png"); the media type never contains '-'.
+        int dash = mimeIcon.IndexOf('-');
+        return dash > 0 ? Descriptions.Value.Describe($"{mimeIcon[..dash]}/{mimeIcon[(dash + 1)..]}") : null;
+    }
+
     private const string RootDir = "/";
     private readonly IShellHandler _shellHandler;
 

@@ -19,6 +19,8 @@ public abstract class LocalFileInfoProvider : ILocalFileInfoProvider
 {
     public virtual IPathTools PathTools => LocalPathTools.Instance;
 
+    public virtual string? GetTypeName(string extension) => null;
+
     public abstract bool IsLinkedToDirectory(
         string linkPath,
         [NotNullWhen(true)] out string? directory
