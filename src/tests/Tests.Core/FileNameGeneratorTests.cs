@@ -37,8 +37,8 @@ public class FileNameGeneratorTests
         {
             { "report.txt", [] },
             { "report.txt", ["report.txt"] },
-            { "report.txt", ["report.txt", "report (1).txt"] },
-            { "archive.tar.gz", ["archive.tar.gz", "archive.tar (1).gz"] },
+            { "report.txt", ["report.txt", "report (2).txt"] },
+            { "archive.tar.gz", ["archive.tar.gz", "archive.tar (2).gz"] },
         };
 
     [Theory]
@@ -55,7 +55,7 @@ public class FileNameGeneratorTests
         string actual = FileNameGenerator.GetAvailableName(provider, dir, inputName);
 
         string expected = inputName;
-        int suffix = 0;
+        int suffix = 1; // Explorer-style: the unnumbered name is the first, then (2), (3)...
         while (existingInDirectory.Contains(expected))
         {
             suffix++;
@@ -85,6 +85,18 @@ public class FileNameGeneratorTests
         );
 
         Assert.Equal(syncResult, asyncResult);
+    }
+
+    [Theory]
+    [InlineData(new string[0], "New folder")]
+    [InlineData(new[] { "New folder" }, "New folder (2)")]
+    [InlineData(new[] { "New folder", "New folder (2)" }, "New folder (3)")]
+    public void GetAvailableName_NumbersLikeExplorer(string[] existing, string expected)
+    {
+        InMemoryExistsFileInfoProvider provider = new();
+        provider.AddExisting("/work", existing);
+
+        Assert.Equal(expected, FileNameGenerator.GetAvailableName(provider, "/work", "New folder"));
     }
 
     [Fact]

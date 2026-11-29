@@ -30,7 +30,9 @@ public static class FileNameGenerator
 
         string nameWithoutExtension = Path.GetFileNameWithoutExtension(newName);
         string extension = Path.GetExtension(newName);
-        for (int index = 1; ; index++)
+        // Like Explorer: "New folder", "New folder (2)", "x - Copy", "x - Copy (2)"; the unnumbered
+        // name counts as the first.
+        for (int index = 2; ; index++)
         {
             string newFileName = $"{nameWithoutExtension} ({index}){extension}";
 
@@ -58,7 +60,9 @@ public static class FileNameGenerator
 
         string nameWithoutExtension = Path.GetFileNameWithoutExtension(newName);
         string extension = Path.GetExtension(newName);
-        for (int index = 1; ; index++)
+        // Like Explorer: "New folder", "New folder (2)", "x - Copy", "x - Copy (2)"; the unnumbered
+        // name counts as the first.
+        for (int index = 2; ; index++)
         {
             string newFileName = $"{nameWithoutExtension} ({index}){extension}";
 
@@ -87,7 +91,9 @@ public static class FileNameGenerator
 
         string nameWithoutExtension = Path.GetFileNameWithoutExtension(newName);
         string extension = Path.GetExtension(newName);
-        for (int index = 1; ; index++)
+        // Like Explorer: "New folder", "New folder (2)", "x - Copy", "x - Copy (2)"; the unnumbered
+        // name counts as the first.
+        for (int index = 2; ; index++)
         {
             string newFileName = $"{nameWithoutExtension} ({index}){extension}";
 

@@ -175,20 +175,20 @@ public class FlattenFolderTests
     {
         string parentDir = Abs("parent");
         string originalDirPath = Abs("parent", "child");
-        string renamedDirPath = Abs("parent", "child (1)");
+        string renamedDirPath = Abs("parent", "child (2)");
         string nestedOriginalDirPath = Abs("parent", "child", "child");
-        string nestedRenamedDirPath = Abs("parent", "child (1)", "child");
+        string nestedRenamedDirPath = Abs("parent", "child (2)", "child");
 
         FlattenFileIoMock io = new();
         FlattenInfoProviderMock info = new();
         info.SetExists(nestedOriginalDirPath, true);
-        // "parent/child" is renamed to "child (1)" before its nested "child" is moved up, so
+        // "parent/child" is renamed to "child (2)" before its nested "child" is moved up, so
         // nothing named "child" is in the parent at move time (the static mock can't model the
         // rename, so it's left unset here and set again for the undo step below).
         info.SetPathEntries(
             renamedDirPath,
             dirs: [Dir(nestedRenamedDirPath)],
-            files: [File(Abs("parent", "child (1)", "a.txt"))]
+            files: [File(Abs("parent", "child (2)", "a.txt"))]
         );
 
         FlattenFolder operation = new(io, info, originalDirPath);
@@ -209,7 +209,7 @@ public class FlattenFolderTests
         Assert.True(undoResult.IsOk);
         Assert.Contains(
             io.Calls.Where(call => call.Method == nameof(FlattenFileIoMock.NewDirAt)),
-            call => (string)call.Args[0] == parentDir && (string)call.Args[1] == "child (1)"
+            call => (string)call.Args[0] == parentDir && (string)call.Args[1] == "child (2)"
         );
         Assert.Contains(
             io.Calls.Where(call => call.Method == nameof(FlattenFileIoMock.MoveDirTo)),
