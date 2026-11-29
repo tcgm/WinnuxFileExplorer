@@ -270,8 +270,11 @@ public class LinuxShellHandler : IShellCommandHandler
         try
         {
             process.Start();
+            // Drain stderr concurrently: reading stdout to the end first deadlocks when the child
+            // fills the stderr pipe buffer and blocks.
+            Task<string> stdErrTask = process.StandardError.ReadToEndAsync();
             string stdOut = process.StandardOutput.ReadToEnd();
-            string stdErr = process.StandardError.ReadToEnd();
+            string stdErr = stdErrTask.GetAwaiter().GetResult();
             process.WaitForExit();
 
             if (string.IsNullOrWhiteSpace(stdOut))

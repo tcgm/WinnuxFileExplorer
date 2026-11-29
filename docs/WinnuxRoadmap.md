@@ -37,7 +37,7 @@ These come before any new features.
 | ~~More than one CLI argument (e.g. `%F` with two folders) makes the app exit silently with code 1.~~ **Fixed:** startup takes the first existing folder, opens the containing folder for a file path, and accepts `file://` URIs. Selecting the item and opening one window per path still need FileManager1 and multi-window support. | `App.axaml.cs` |
 | ~~The paste order checks bitmap → text → files, so files copied from Nautilus/Dolphin (which also offer text) may paste as "New Text File.txt".~~ **Fixed:** files on the clipboard take priority; image and text paste only apply when no files are present. | `ClipboardManager.cs` |
 | ~~Search follows symlinked directories with no visited set, so a symlink cycle makes it loop forever.~~ **Fixed:** local search lists symlinked folders but doesn't descend into them; a 64-level depth cap covers SFTP. | `SearchManager.cs` |
-| `RunProcess` reads stdout to the end before stderr, so a child process with a lot of stderr can deadlock it. | `LinuxShellHandler.cs` |
+| ~~`RunProcess` reads stdout to the end before stderr, so a child process with a lot of stderr can deadlock it.~~ **Fixed** on Linux and Windows: stderr is drained concurrently. | `LinuxShellHandler.cs` |
 | Concurrent pastes share clipboard state with no lock. | `MainWindowViewModel.cs` |
 | The labeled swap partition appears in the sidebar as `[SWAP]`. | `LinuxFileInfoProvider.cs` |
 | While a search runs, "Searching..." appears as a clickable breadcrumb segment. | `MainWindowViewModel.cs` / `SearchManager.cs` |
