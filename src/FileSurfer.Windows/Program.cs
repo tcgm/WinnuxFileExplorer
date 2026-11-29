@@ -24,6 +24,14 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // The elevated helper (UAC "administrator permission" retry): one operation, then exit,
+        // before anything else starts.
+        if (args is [UacElevation.HelperFlag, var file, var hash])
+        {
+            Environment.Exit(UacElevation.RunHelper(file, hash));
+            return;
+        }
+
         App.Bootstrap = new WindowsPlatformBootstrap();
         if (App.HandOffToRunningInstance(args))
             return; // the running instance opens the window
@@ -64,6 +72,7 @@ public class WindowsPlatformBootstrap : IPlatformBootstrap
             GitIntegration = new LocalGitIntegration(shellHandler),
             PackageInstaller = new WindowsPackageInstaller(),
             TemplateProvider = new ShellNewTemplates(),
+            Elevation = new UacElevation(),
         };
         return localFileSystem;
     }

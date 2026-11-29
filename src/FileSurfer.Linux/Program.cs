@@ -98,6 +98,7 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
             TemplateProvider = new FolderTemplateProvider(() =>
                 Environment.GetFolderPath(Environment.SpecialFolder.Templates)
             ),
+            Elevation = new PkexecElevation() is { IsAvailable: true } pkexec ? pkexec : null,
         };
         return localFileSystem;
     }

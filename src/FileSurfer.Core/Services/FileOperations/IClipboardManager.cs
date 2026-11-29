@@ -81,4 +81,9 @@ public interface IClipboardManager
     /// The clipboard entries; empty when the clipboard holds no local files.
     /// </returns>
     public Task<IFileSystemEntry[]> GetLocalEntriesAsync();
+
+    /// <summary>
+    /// Gets whether the clipboard's files were cut (pasting moves them) rather than copied.
+    /// </summary>
+    public bool IsCut => false;
 }

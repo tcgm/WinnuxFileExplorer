@@ -240,6 +240,15 @@ public sealed partial class MainWindowViewModel
             move ? "Moving files" : "Copying files",
             op.InvokeAsync
         );
+        if (
+            !result.IsOk
+            && await RetryElevatedAsync(
+                result,
+                $"{(move ? "move" : "copy")} {Quoted(items)} to \"{dest}\"",
+                new ElevatedOperation(move ? ElevatedKind.Move : ElevatedKind.Copy, items.Select(i => i.PathToEntry).ToArray(), dest)
+            )
+        )
+            return;
         ShowIfError(result);
         if (result.IsOk)
             _undoRedoHistory.AddNewNode(op);
@@ -1116,6 +1125,49 @@ public sealed partial class MainWindowViewModel
         RenameRequested?.Invoke(entry);
     }
 
+    /// <summary>
+    /// Explorer's "You'll need to provide administrator permission": when <paramref name="failed"/>
+    /// was refused for lack of permission, asks the user and retries <paramref name="operation"/>
+    /// with administrator rights (pkexec / UAC). Returns whether the failure was handled (retried
+    /// or declined), in which case the caller shouldn't report it again. Elevated operations
+    /// aren't added to undo: undoing them without the same rights would fail.
+    /// </summary>
+    private async Task<bool> RetryElevatedAsync(IResult failed, string action, ElevatedOperation operation)
+    {
+        if (
+            failed.IsOk
+            || _localFs.Elevation is not { } elevation
+            || !CurrentLocation.FileSystem.IsLocal()
+            || !PermissionErrors.IsPermissionDenied(failed)
+        )
+            return false;
+
+        // Copy / move: items that already got there before the failure aren't sent again.
+        if (operation.Kind is ElevatedKind.Copy or ElevatedKind.Move && operation.Target is { } dest)
+        {
+            string[] remaining = operation.Sources
+                .Where(s => !File.Exists(Path.Combine(dest, Path.GetFileName(s))) && !Directory.Exists(Path.Combine(dest, Path.GetFileName(s))))
+                .ToArray();
+            if (remaining.Length == 0)
+                return false;
+            operation = operation with { Sources = remaining };
+        }
+
+        if (!await _dialogService.ConfirmationDialogAsync(
+            "Administrator permission",
+            $"You'll need to provide administrator permission to {action}.\n\nContinue?"
+        ))
+            return true;
+
+        IResult result = await Task.Run(() => elevation.Run(operation));
+        ShowIfError(result);
+        HardReload();
+        return true;
+    }
+
+    private static string Quoted(IReadOnlyList<IFileSystemEntry> entries) =>
+        entries.Count == 1 ? $"\"{entries[0].Name}\"" : $"these {entries.Count} items";
+
     private async Task NewDirAsync()
     {
         Location current = CurrentLocation;
@@ -1142,6 +1194,18 @@ public sealed partial class MainWindowViewModel
         {
             _undoRedoHistory.AddNewNode(op);
             await SelectAndRenameAsync(newDirName);
+        }
+        else if (
+            newDirName is not null
+            && await RetryElevatedAsync(
+                result,
+                $"create a folder in \"{current.Path}\"",
+                new ElevatedOperation(ElevatedKind.CreateDirectory, [LocalPathTools.Combine(current.Path, newDirName)])
+            )
+        )
+        {
+            await SelectAndRenameAsync(newDirName);
+            return;
         }
         ShowIfError(result);
     }
@@ -1313,6 +1377,21 @@ public sealed partial class MainWindowViewModel
             "Pasting...",
             (r, ct) => ClipboardManager.PasteAsync(CurrentLocation, r, ct)
         );
+
+        if (!r.IsOk && CurrentLocation.FileSystem.IsLocal())
+        {
+            IFileSystemEntry[] entries = await ClipboardManager.GetLocalEntriesAsync();
+            bool cut = ClipboardManager.IsCut;
+            if (
+                entries.Length > 0
+                && await RetryElevatedAsync(
+                    r,
+                    $"{(cut ? "move" : "copy")} {Quoted(entries)} to \"{CurrentLocation.Path}\"",
+                    new ElevatedOperation(cut ? ElevatedKind.Move : ElevatedKind.Copy, entries.Select(e => e.PathToEntry).ToArray(), CurrentLocation.Path)
+                )
+            )
+                return;
+        }
 
         ShowIfError(r);
         if (r is { IsOk: true, Value: IUndoableFileOperation operation })
@@ -1498,6 +1577,19 @@ public sealed partial class MainWindowViewModel
             if (newEntry is not null)
                 SelectedFiles.Add(newEntry);
         }
+        else if (
+            current.FileSystem.IsLocal()
+            && await RetryElevatedAsync(
+                result,
+                $"rename \"{entry.Name}\"",
+                new ElevatedOperation(
+                    ElevatedKind.Rename,
+                    [entry.PathToEntry],
+                    LocalPathTools.Combine(LocalPathTools.GetParentDir(entry.PathToEntry), newName)
+                )
+            )
+        )
+            return;
         ShowIfError(result);
     }
 
@@ -1565,6 +1657,21 @@ public sealed partial class MainWindowViewModel
         );
         if (result.IsOk)
             _undoRedoHistory.AddNewNode(op);
+        else
+        {
+            // Items owned by another user (root) can't go to this user's trash: offer to delete
+            // them permanently with administrator rights instead.
+            IFileSystemEntry[] left = entries.Where(e => File.Exists(e.PathToEntry) || Directory.Exists(e.PathToEntry)).ToArray();
+            if (
+                left.Length > 0
+                && await RetryElevatedAsync(
+                    result,
+                    $"delete {Quoted(left)}. They can't be moved to the trash and will be deleted permanently",
+                    new ElevatedOperation(ElevatedKind.Delete, left.Select(e => e.PathToEntry).ToArray())
+                )
+            )
+                return;
+        }
 
         StageSilently(entries);
         ShowIfError(result);
@@ -1610,6 +1717,18 @@ public sealed partial class MainWindowViewModel
             "Deleting files",
             op.InvokeAsync
         );
+
+        IFileSystemEntry[] left = entries.Where(e => File.Exists(e.PathToEntry) || Directory.Exists(e.PathToEntry)).ToArray();
+        if (
+            !result.IsOk
+            && left.Length > 0
+            && await RetryElevatedAsync(
+                result,
+                $"delete {Quoted(left)}",
+                new ElevatedOperation(ElevatedKind.Delete, left.Select(e => e.PathToEntry).ToArray())
+            )
+        )
+            return;
 
         ShowIfError(result);
         if (result.IsOk)

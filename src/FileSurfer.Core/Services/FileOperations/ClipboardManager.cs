@@ -43,6 +43,15 @@ public class ClipboardManager : IClipboardManager
     private readonly List<IFileSystemEntry> _programClipboard = [];
     private PasteType _pasteType = PasteType.Copy;
 
+    public bool IsCut
+    {
+        get
+        {
+            lock (_stateLock)
+                return _pasteType == PasteType.Cut;
+        }
+    }
+
     // Guards the clipboard fields above. Pastes run concurrently (fire-and-forget commands), so
     // each paste works from an immutable snapshot taken under this lock, and a finished cut only
     // clears the clipboard if nothing replaced it meanwhile (_clipboardVersion is unchanged).

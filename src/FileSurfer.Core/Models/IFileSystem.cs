@@ -127,6 +127,11 @@ public sealed class LocalFileSystem : IFileSystem
     /// </summary>
     public ITemplateProvider? TemplateProvider { get; init; }
 
+    /// <summary>
+    /// Gets how failed operations are retried with administrator rights, if the platform can.
+    /// </summary>
+    public Services.Shell.IElevation? Elevation { get; init; }
+
     public bool IsReady() => true;
 
     public bool IsLocal() => true;
