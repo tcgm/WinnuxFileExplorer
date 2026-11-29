@@ -1,61 +1,49 @@
-using System.IO;
 using FileSurfer.Core.Models;
 using FileSurfer.Core.Services.Shell;
 
 namespace FileSurfer.Linux.Services.Shell;
 
 /// <summary>
-/// Interacts with the <c>gio trash</c> cli utility in order to move/restore files and directories to/from the system trash.
+/// Moves files and directories to the system trash with <c>trash-put</c> (trash-cli) and restores
+/// them natively by reading the freedesktop.org trash directories (see <see cref="FreedesktopTrash"/>).
 /// </summary>
 public class LinuxBinInteraction : IBinInteraction
 {
     private readonly IShellCommandHandler _shellHandler;
+    private readonly string _homeTrashDir;
+    private readonly int? _uid;
 
-    public LinuxBinInteraction(IShellCommandHandler shellHandler) => _shellHandler = shellHandler;
+    /// <summary>
+    /// Creates a bin interaction for the current user's trash.
+    /// </summary>
+    public LinuxBinInteraction(IShellCommandHandler shellHandler)
+        : this(shellHandler, FreedesktopTrash.HomeTrashDir(), FreedesktopTrash.CurrentUid()) { }
+
+    /// <summary>
+    /// Creates a bin interaction for an explicit home trash directory and user id (for tests).
+    /// </summary>
+    public LinuxBinInteraction(IShellCommandHandler shellHandler, string homeTrashDir, int? uid)
+    {
+        _shellHandler = shellHandler;
+        _homeTrashDir = homeTrashDir;
+        _uid = uid;
+    }
 
     public IResult RestoreFile(string originalFilePath) => RestoreEntry(originalFilePath);
 
     public IResult RestoreDir(string originalDirPath) => RestoreEntry(originalDirPath);
 
+    // Restores the most recently trashed entry from this location. trash-restore picked entries
+    // by their index in its own listing, which could restore the wrong item.
     private IResult RestoreEntry(string originalPath)
     {
-        ValueResult<string> result = _shellHandler.ExecuteCommand("trash-list");
-        if (!result.IsOk)
-            return SimpleResult.Error("Failed to access system trash.");
-
-        if (string.IsNullOrEmpty(result.Value))
-            return SimpleResult.Error("Trash list is empty.");
-
-        int newestIndex = GetNewestIndex(result.Value, originalPath);
-        if (newestIndex < 0)
-            return SimpleResult.Error($"Could not find \"{originalPath}\" in trash.");
-
-        return _shellHandler.ExecuteShellCommand(
-            $"echo {newestIndex} | trash-restore \"$1\"",
-            originalPath
+        FreedesktopTrash.TrashItem? item = FreedesktopTrash.FindNewest(
+            originalPath,
+            FreedesktopTrash.CandidateDirs(originalPath, _homeTrashDir, _uid)
         );
-    }
-
-    private static int GetNewestIndex(string stdOut, string originalPath)
-    {
-        originalPath = LocalPathTools.NormalizePath(originalPath);
-        StringReader reader = new(stdOut);
-
-        int index = -1;
-        while (reader.ReadLine() is string line)
-        {
-            int secondSpaceIdx = line.IndexOf(' ', line.IndexOf(' ') + 1);
-            string path = line[(secondSpaceIdx + 1)..];
-
-            if (
-                LocalPathTools.PathsAreEqualNormalized(
-                    LocalPathTools.NormalizePath(path),
-                    originalPath
-                )
-            )
-                index++;
-        }
-        return index;
+        return item is null
+            ? SimpleResult.Error($"Could not find \"{originalPath}\" in trash.")
+            : FreedesktopTrash.Restore(item);
     }
 
     public IResult MoveFileToTrash(string filePath) => MoveEntryToTrash(filePath);

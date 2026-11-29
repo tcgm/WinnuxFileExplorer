@@ -49,7 +49,7 @@ public class LinuxBinInteractionTests
     public void MoveEntryToTrash_UsesTrashPut(bool isDir, string path)
     {
         TestShellCommandHandler shell = new() { TrashPutResult = ValueResult<string>.Ok("done") };
-        LinuxBinInteraction interaction = new(shell);
+        LinuxBinInteraction interaction = new(shell, "/nonexistent-trash", null);
 
         IResult result = Move(interaction, isDir, path);
 
@@ -58,84 +58,6 @@ public class LinuxBinInteractionTests
         Assert.Equal([path], shell.LastProgramArgs);
     }
 
-    [Theory]
-    [MemberData(nameof(EntryPaths))]
-    public void RestoreEntry_WhenTrashListFails_ReturnsError(bool isDir, string path)
-    {
-        TestShellCommandHandler shell = new()
-        {
-            TrashListResult = ValueResult<string>.Error("trash-list failed"),
-        };
-        LinuxBinInteraction interaction = new(shell);
-
-        IResult result = Restore(interaction, isDir, path);
-
-        Assert.False(result.IsOk);
-        Assert.Equal("Failed to access system trash.", result.Errors.First());
-    }
-
-    [Theory]
-    [MemberData(nameof(EntryPaths))]
-    public void RestoreEntry_WhenTrashListEmpty_ReturnsError(bool isDir, string path)
-    {
-        TestShellCommandHandler shell = new()
-        {
-            TrashListResult = ValueResult<string>.Ok(string.Empty),
-        };
-        LinuxBinInteraction interaction = new(shell);
-
-        IResult result = Restore(interaction, isDir, path);
-
-        Assert.False(result.IsOk);
-        Assert.Equal("Trash list is empty.", result.Errors.First());
-    }
-
-    [Theory]
-    [MemberData(nameof(EntryPaths))]
-    public void RestoreEntry_WhenPathNotFound_ReturnsError(bool isDir, string path)
-    {
-        TestShellCommandHandler shell = new()
-        {
-            TrashListResult = ValueResult<string>.Ok("2026-05-01 10:00:00 /tmp/other.txt"),
-        };
-        LinuxBinInteraction interaction = new(shell);
-
-        IResult result = Restore(interaction, isDir, path);
-
-        Assert.False(result.IsOk);
-        Assert.Equal($"Could not find \"{path}\" in trash.", result.Errors.First());
-    }
-
-    [Theory]
-    [MemberData(nameof(EntryPaths))]
-    public void RestoreEntry_WhenPathExistsMultipleTimes_RestoresNewestMatch(
-        bool isDir,
-        string path
-    )
-    {
-        TestShellCommandHandler shell = new()
-        {
-            TrashListResult = ValueResult<string>.Ok(
-                $"""
-                2026-05-01 10:00:00 /tmp/other.txt
-                2026-05-01 11:00:00 {path}
-                2026-05-01 12:00:00 {path}
-                """
-            ),
-            TrashRestoreResult = ValueResult<string>.Ok("restored"),
-        };
-        LinuxBinInteraction interaction = new(shell);
-
-        IResult result = Restore(interaction, isDir, path);
-
-        Assert.True(result.IsOk);
-        Assert.Equal("echo 1 | trash-restore \"$1\"", shell.LastShellCommand);
-        Assert.Equal([path], shell.LastShellCommandArgs);
-    }
-
     private static IResult Move(LinuxBinInteraction interaction, bool isDir, string path) =>
         isDir ? interaction.MoveDirToTrash(path) : interaction.MoveFileToTrash(path);
-
-    private static IResult Restore(LinuxBinInteraction interaction, bool isDir, string path) =>
-        isDir ? interaction.RestoreDir(path) : interaction.RestoreFile(path);
 }
