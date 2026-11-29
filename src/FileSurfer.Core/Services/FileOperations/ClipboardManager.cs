@@ -401,7 +401,7 @@ public class ClipboardManager : IClipboardManager
     )
     {
         CopyFilesTo op = new(
-            destination.FileSystem.FileInfoProvider.PathTools,
+            destination.FileSystem.FileInfoProvider,
             destination.FileSystem.FileIoHandler,
             _programClipboard.ToArray(),
             destination.Path
@@ -418,7 +418,7 @@ public class ClipboardManager : IClipboardManager
     )
     {
         MoveFilesTo op = new(
-            destination.FileSystem.FileInfoProvider.PathTools,
+            destination.FileSystem.FileInfoProvider,
             destination.FileSystem.FileIoHandler,
             _programClipboard.ToArray(),
             destination.Path

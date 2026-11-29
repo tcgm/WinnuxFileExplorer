@@ -10,6 +10,29 @@ using FileSurfer.Core.Services.Shell;
 namespace FileSurfer.Core.Services.FileOperations.Undoable;
 
 /// <summary>
+/// Guards copy and move operations against name conflicts at their destination.
+/// </summary>
+/// <remarks>
+/// Until a Replace / Skip conflict dialog exists, conflicting entries are refused rather than
+/// merged or overwritten. This keeps undo safe: anything an operation placed at its destination
+/// was created by that operation, so undoing it cannot remove pre-existing data.
+/// </remarks>
+internal static class DestinationConflict
+{
+    /// <summary>
+    /// Returns an error result if <paramref name="name"/> already exists in
+    /// <paramref name="destinationDir"/>; otherwise <see langword="null"/>.
+    /// </summary>
+    public static IResult? Check(IFileInfoProvider infoProvider, string destinationDir, string name)
+    {
+        string target = infoProvider.PathTools.Combine(destinationDir, name);
+        return infoProvider.Exists(target).AsPath
+            ? SimpleResult.Error($"\"{name}\" already exists in \"{destinationDir}\". It was skipped.")
+            : null;
+    }
+}
+
+/// <summary>
 /// Represents the action of moving selected files to the system trash.
 /// </summary>
 public sealed class MoveFilesToTrash : UndoableFileOperation
@@ -54,6 +77,7 @@ public sealed class MoveFilesToTrash : UndoableFileOperation
 /// </summary>
 public sealed class MoveFilesTo : UndoableFileOperation
 {
+    private readonly IFileInfoProvider _infoProvider;
     private readonly IPathTools _pathTools;
     private readonly string _destinationDir;
 
@@ -63,8 +87,8 @@ public sealed class MoveFilesTo : UndoableFileOperation
     /// <summary>
     /// Initializes an undoable move operation for a batch of entries.
     /// </summary>
-    /// <param name="pathTools">
-    /// Path helper used to compose source and destination paths.
+    /// <param name="infoProvider">
+    /// File info provider used to compose paths and detect name conflicts at the destination.
     /// </param>
     /// <param name="fileIoHandler">
     /// File I/O handler used to execute move operations.
@@ -76,26 +100,35 @@ public sealed class MoveFilesTo : UndoableFileOperation
     /// Destination directory path.
     /// </param>
     public MoveFilesTo(
-        IPathTools pathTools,
+        IFileInfoProvider infoProvider,
         IFileIoHandler fileIoHandler,
         IFileSystemEntry[] entries,
         string destinationDir
     )
         : base(fileIoHandler, entries)
     {
-        _pathTools = pathTools;
+        _infoProvider = infoProvider;
+        _pathTools = infoProvider.PathTools;
         _destinationDir = destinationDir;
     }
 
-    protected override IResult InvokeAction(IFileSystemEntry entry, int index) =>
-        entry is DirectoryEntry
+    protected override IResult InvokeAction(IFileSystemEntry entry, int index)
+    {
+        if (DestinationConflict.Check(_infoProvider, _destinationDir, entry.Name) is { } conflict)
+            return conflict;
+
+        return entry is DirectoryEntry
             ? FileIoHandler.MoveDirTo(entry.PathToEntry, _destinationDir)
             : FileIoHandler.MoveFileTo(entry.PathToEntry, _destinationDir);
+    }
 
     protected override IResult UndoAction(IFileSystemEntry entry, int index)
     {
         string newPath = _pathTools.Combine(_destinationDir, entry.Name);
         string oldParentDir = _pathTools.GetParentDir(entry.PathToEntry);
+        if (DestinationConflict.Check(_infoProvider, oldParentDir, entry.Name) is { } conflict)
+            return conflict;
+
         return entry is DirectoryEntry
             ? FileIoHandler.MoveDirTo(newPath, oldParentDir)
             : FileIoHandler.MoveFileTo(newPath, oldParentDir);
@@ -107,6 +140,7 @@ public sealed class MoveFilesTo : UndoableFileOperation
 /// </summary>
 public sealed class CopyFilesTo : UndoableFileOperation
 {
+    private readonly IFileInfoProvider _infoProvider;
     private readonly IPathTools _pathTools;
     private readonly string _destinationDir;
 
@@ -116,8 +150,8 @@ public sealed class CopyFilesTo : UndoableFileOperation
     /// <summary>
     /// Initializes an undoable copy operation for a batch of entries.
     /// </summary>
-    /// <param name="pathTools">
-    /// Path helper used to compose copied entry paths.
+    /// <param name="infoProvider">
+    /// File info provider used to compose paths and detect name conflicts at the destination.
     /// </param>
     /// <param name="fileIoHandler">
     /// File I/O handler used to execute copy and undo-delete operations.
@@ -129,21 +163,27 @@ public sealed class CopyFilesTo : UndoableFileOperation
     /// Destination directory path.
     /// </param>
     public CopyFilesTo(
-        IPathTools pathTools,
+        IFileInfoProvider infoProvider,
         IFileIoHandler fileIoHandler,
         IFileSystemEntry[] entries,
         string destinationDir
     )
         : base(fileIoHandler, entries)
     {
-        _pathTools = pathTools;
+        _infoProvider = infoProvider;
+        _pathTools = infoProvider.PathTools;
         _destinationDir = destinationDir;
     }
 
-    protected override IResult InvokeAction(IFileSystemEntry entry, int index) =>
-        entry is DirectoryEntry
+    protected override IResult InvokeAction(IFileSystemEntry entry, int index)
+    {
+        if (DestinationConflict.Check(_infoProvider, _destinationDir, entry.Name) is { } conflict)
+            return conflict;
+
+        return entry is DirectoryEntry
             ? FileIoHandler.CopyDirTo(entry.PathToEntry, _destinationDir)
             : FileIoHandler.CopyFileTo(entry.PathToEntry, _destinationDir);
+    }
 
     protected override IResult UndoAction(IFileSystemEntry entry, int index)
     {
@@ -320,7 +360,7 @@ public sealed class FlattenFolder : IUndoableFileOperation
             .ToArray();
 
         result = await new MoveFilesTo(
-            _infoProvider.PathTools,
+            _infoProvider,
             _fileIoHandler,
             oldEntries,
             _parentDir
@@ -373,7 +413,7 @@ public sealed class FlattenFolder : IUndoableFileOperation
             return result;
 
         result = await new MoveFilesTo(
-            _infoProvider.PathTools,
+            _infoProvider,
             _fileIoHandler,
             _movedEntries,
             newDirPath

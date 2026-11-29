@@ -23,11 +23,11 @@ These come before any new features.
 
 | Bug | Where |
 |---|---|
-| **Undo of Copy permanently deletes the destination.** If the copy merged into an existing folder, undo deletes the whole pre-existing folder. If Windows overwrote a file, undo deletes it without recycling. | `Core/Services/FileOperations/Undoable/UndoableFileOperations.cs` (`CopyFilesTo.UndoAction`) |
+| ~~**Undo of Copy permanently deletes the destination.**~~ **Fixed:** copy and move now refuse an entry whose name already exists at the destination, so undo only removes what the operation created. Undo of move also refuses to overwrite a new entry at the original location. | `Core/Services/FileOperations/Undoable/UndoableFileOperations.cs` (`CopyFilesTo.UndoAction`) |
 | **Folder rename and new-folder names are validated with `GetInvalidPathChars`**, so a name like `../x` or `sub/x` *moves* the folder. | `LinuxFileIOHandler.IsValidDirName`, `WindowsFileIOHandler` |
 | **A failed stream write deletes the destination**, even when the file already existed before the write. | `LinuxFileIOHandler.WriteFileStreamAsync`, `WindowsFileIOHandler` |
 | **Permanent delete has no confirmation.** This covers Shift+Del, the context-menu "Delete", and plain Delete on SFTP (rebound to permanent delete). | `MWVMCommandImpl.cs`, `MainWindow.axaml.cs` |
-| **No conflict handling.** Linux fails with a raw error, or merges a folder half-way. Windows and SFTP likely overwrite silently. | `LinuxFileIOHandler`, `WindowsFileIOHandler` (VB `FileSystem`, `UIOption.OnlyErrorDialogs`), `SftpFileIoHandler` |
+| **No conflict handling.** Linux fails with a raw error, or merges a folder half-way. Windows and SFTP likely overwrite silently. **Partly fixed:** same-filesystem copy, move, Copy to and Move to now skip conflicting entries with an error instead of merging or overwriting. Still to do: cross-filesystem and SFTP paste, and the real Replace / Skip / Compare dialog (§1). | `LinuxFileIOHandler`, `WindowsFileIOHandler` (VB `FileSystem`, `UIOption.OnlyErrorDialogs`), `SftpFileIoHandler` |
 | **Linux trash restore can restore the wrong item**: it picks an index from `trash-list`, but `trash-restore` lists by path prefix in its own order. | `LinuxBinInteraction.cs` |
 | **Windows bin restore matches the verb text "ESTORE"**, so it breaks on localized Windows. | `WindowsBinInteraction.cs` |
 | **Linux `Directory.Move` fails across mount points**, so moving a folder to a USB drive fails. | `LinuxFileIOHandler.cs` |

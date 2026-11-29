@@ -262,7 +262,7 @@ public sealed partial class MainWindowViewModel
         IPathTools pathTools = current.PathTools();
 
         IFileSystemEntry[] entries = SelectedFiles.ConvertToArray(e => e.FileSystemEntry);
-        MoveFilesTo op = new(pathTools, fs.FileIoHandler, entries, destPath);
+        MoveFilesTo op = new(fs.FileInfoProvider, fs.FileIoHandler, entries, destPath);
 
         IResult result = await _dialogService.BackgroundDialogAsync("Moving files", op.InvokeAsync);
         ShowIfError(result);
@@ -292,7 +292,7 @@ public sealed partial class MainWindowViewModel
         IPathTools pathTools = current.PathTools();
 
         IFileSystemEntry[] entries = SelectedFiles.ConvertToArray(e => e.FileSystemEntry);
-        CopyFilesTo op = new(pathTools, fs.FileIoHandler, entries, destPath);
+        CopyFilesTo op = new(fs.FileInfoProvider, fs.FileIoHandler, entries, destPath);
 
         IResult result = await _dialogService.BackgroundDialogAsync("Copying files", op.InvokeAsync);
         ShowIfError(result);

@@ -182,8 +182,9 @@ public class FlattenFolderTests
         FlattenFileIoMock io = new();
         FlattenInfoProviderMock info = new();
         info.SetExists(nestedOriginalDirPath, true);
-        info.SetExists(originalDirPath, true);
-        info.SetExists(renamedDirPath, false);
+        // "parent/child" is renamed to "child (1)" before its nested "child" is moved up, so
+        // nothing named "child" is in the parent at move time (the static mock can't model the
+        // rename, so it's left unset here and set again for the undo step below).
         info.SetPathEntries(
             renamedDirPath,
             dirs: [Dir(nestedRenamedDirPath)],
