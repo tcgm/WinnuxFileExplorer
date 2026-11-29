@@ -43,6 +43,20 @@ public class ClipboardManager : IClipboardManager
     private readonly List<IFileSystemEntry> _programClipboard = [];
     private PasteType _pasteType = PasteType.Copy;
 
+    // Guards the clipboard fields above. Pastes run concurrently (fire-and-forget commands), so
+    // each paste works from an immutable snapshot taken under this lock, and a finished cut only
+    // clears the clipboard if nothing replaced it meanwhile (_clipboardVersion is unchanged).
+    private readonly object _stateLock = new();
+    private int _clipboardVersion;
+
+    private sealed record ClipboardSnapshot(
+        IFileSystem OriginFs,
+        string? OriginPath,
+        IFileSystemEntry[] Entries,
+        PasteType PasteType,
+        int Version
+    );
+
     /// <summary>
     /// Initializes a clipboard manager that bridges FileSurfer clipboard operations with platform
     /// clipboard and storage-provider services.
@@ -72,20 +86,22 @@ public class ClipboardManager : IClipboardManager
             ? await _osClipboard.CopyToOsClipboardAsync(entries)
             : await _osClipboard.ClearAsync();
 
-        if (!result.IsOk)
+        lock (_stateLock)
         {
+            _clipboardVersion++;
             _programClipboard.Clear();
-            _originFs = null;
-            _originPath = null;
-            return result;
+            if (!result.IsOk)
+            {
+                _originFs = null;
+                _originPath = null;
+                return result;
+            }
+
+            _pasteType = pasteType;
+            _originFs = location.FileSystem;
+            _originPath = location.Path;
+            _programClipboard.AddRange(entries);
         }
-
-        _pasteType = pasteType;
-        _originFs = location.FileSystem;
-        _originPath = location.Path;
-        _programClipboard.Clear();
-        _programClipboard.AddRange(entries);
-
         return SimpleResult.Ok();
     }
 
@@ -152,15 +168,15 @@ public class ClipboardManager : IClipboardManager
         }
     }
 
-    private string? DetermineBaseLocation()
+    private static string? DetermineBaseLocation(IReadOnlyList<IFileSystemEntry> entries)
     {
-        if (_programClipboard.Count == 0)
+        if (entries.Count == 0)
             throw new UnreachableException();
 
         string basePath = LocalPathTools.NormalizePath(
-            LocalPathTools.GetParentDir(_programClipboard[0].PathToEntry)
+            LocalPathTools.GetParentDir(entries[0].PathToEntry)
         );
-        return _programClipboard.All(entry =>
+        return entries.All(entry =>
             LocalPathTools.PathsAreEqualNormalized(
                 basePath,
                 LocalPathTools.NormalizePath(LocalPathTools.GetParentDir(entry.PathToEntry))
@@ -209,14 +225,16 @@ public class ClipboardManager : IClipboardManager
         IFileSystemEntry[]? osFiles = await _osClipboard.TryGetFilesAsync();
         if (osFiles is { Length: > 0 })
         {
-            if (!CompareClipboards(osFiles, _programClipboard))
-            {
-                _pasteType = PasteType.Copy;
-                _programClipboard.Clear();
-                _programClipboard.AddRange(osFiles);
-                _originFs = _localFs;
-                _originPath = DetermineBaseLocation();
-            }
+            lock (_stateLock)
+                if (!CompareClipboards(osFiles, _programClipboard))
+                {
+                    _clipboardVersion++;
+                    _pasteType = PasteType.Copy;
+                    _programClipboard.Clear();
+                    _programClipboard.AddRange(osFiles);
+                    _originFs = _localFs;
+                    _originPath = DetermineBaseLocation(osFiles);
+                }
         }
         else
         {
@@ -227,44 +245,67 @@ public class ClipboardManager : IClipboardManager
                 return await SaveTextToPath(destination, text);
         }
 
-        if (_originFs is null || _programClipboard.Count == 0)
+        ClipboardSnapshot? snapshot;
+        lock (_stateLock)
+            snapshot =
+                _originFs is null || _programClipboard.Count == 0
+                    ? null
+                    : new ClipboardSnapshot(
+                        _originFs,
+                        _originPath,
+                        _programClipboard.ToArray(),
+                        _pasteType,
+                        _clipboardVersion
+                    );
+
+        if (snapshot is null)
             return OpResult.Error("Clipboard is empty.");
 
-        return await PasteInternalAsync(destination, reporter, ct);
+        return await PasteInternalAsync(snapshot, destination, reporter, ct);
     }
 
     private async Task<OpResult> PasteInternalAsync(
+        ClipboardSnapshot clip,
         Location destination,
         ProgressReporter reporter,
         CancellationToken ct
     )
     {
-        bool fsIsSame = destination.FileSystem.IsSame(_originFs);
+        bool fsIsSame = destination.FileSystem.IsSame(clip.OriginFs);
         bool destIsSame =
             fsIsSame
-            && _originPath is not null
+            && clip.OriginPath is not null
             && destination.FileSystem.FileInfoProvider.PathTools.PathsAreEqual(
                 destination.Path,
-                _originPath
+                clip.OriginPath
             );
 
-        OpResult result = _pasteType switch
+        OpResult result = clip.PasteType switch
         {
-            PasteType.Copy when destIsSame => await DuplicateSameFs(destination, reporter, ct),
-            PasteType.Copy when fsIsSame => await CopySameFs(destination, reporter, ct),
-            PasteType.Copy => await UploadFiles(destination, reporter, ct),
+            PasteType.Copy when destIsSame => await DuplicateSameFs(clip, destination, reporter, ct),
+            PasteType.Copy when fsIsSame => await CopySameFs(clip, destination, reporter, ct),
+            PasteType.Copy => await UploadFiles(clip, destination, reporter, ct),
             PasteType.Cut when destIsSame => CutSameDirectoryResult,
-            PasteType.Cut when fsIsSame => await MoveSameFs(destination, reporter, ct),
-            PasteType.Cut => await UploadAndDelete(destination, reporter, ct),
+            PasteType.Cut when fsIsSame => await MoveSameFs(clip, destination, reporter, ct),
+            PasteType.Cut => await UploadAndDelete(clip, destination, reporter, ct),
             _ => throw new UnreachableException(),
         };
 
-        if (result.IsOk && _pasteType is PasteType.Cut)
+        if (result.IsOk && clip.PasteType is PasteType.Cut)
         {
-            _ = await _osClipboard.ClearAsync();
-            _programClipboard.Clear();
-            _originFs = null;
-            _originPath = null;
+            bool cleared = false;
+            lock (_stateLock)
+                if (_clipboardVersion == clip.Version)
+                {
+                    _clipboardVersion++;
+                    _programClipboard.Clear();
+                    _originFs = null;
+                    _originPath = null;
+                    cleared = true;
+                }
+
+            if (cleared)
+                _ = await _osClipboard.ClearAsync();
         }
         return result;
     }
@@ -281,23 +322,20 @@ public class ClipboardManager : IClipboardManager
         bool includeOs
     ) => DirTransferStream.FromInfoProvider(infoProvider, e.PathToEntry, includeHidden, includeOs);
 
-    private ValueResult<(FileTransferStream[], DirTransferStream[])> GetStreams()
+    private static ValueResult<(FileTransferStream[], DirTransferStream[])> GetStreams(
+        ClipboardSnapshot clip
+    )
     {
-        if (_originFs is null)
-            return ValueResult<(FileTransferStream[], DirTransferStream[])>.Error(
-                "Clipboard origin file system is unavailable."
-            );
-
         bool includeHidden = FileSurferSettings.ShowHiddenFiles;
         bool includeOs = FileSurferSettings.ShowProtectedFiles;
-        IFileInfoProvider infoProvider = _originFs.FileInfoProvider;
+        IFileInfoProvider infoProvider = clip.OriginFs.FileInfoProvider;
 
-        List<ValueResult<FileTransferStream>> fileResults = _programClipboard
+        List<ValueResult<FileTransferStream>> fileResults = clip.Entries
             .Where(e => e is FileEntry)
             .Select(e => ToFileTransferStream(e, infoProvider))
             .ToList();
 
-        List<ValueResult<DirTransferStream>> dirResults = _programClipboard
+        List<ValueResult<DirTransferStream>> dirResults = clip.Entries
             .Where(e => e is DirectoryEntry)
             .Select(e => ToDirTransferStream(e, infoProvider, includeHidden, includeOs))
             .ToList();
@@ -322,21 +360,19 @@ public class ClipboardManager : IClipboardManager
         ).OkResult();
     }
 
-    private async Task<OpResult> UploadAndDelete(
+    private static async Task<OpResult> UploadAndDelete(
+        ClipboardSnapshot clip,
         Location destination,
         ProgressReporter reporter,
         CancellationToken ct
     )
     {
-        OpResult result = await UploadFiles(destination, reporter, ct);
+        OpResult result = await UploadFiles(clip, destination, reporter, ct);
         if (!result.IsOk)
             return result;
 
-        if (_originFs is null)
-            return OpResult.Error("Clipboard origin file system is unavailable.");
-
-        IFileIoHandler f = _originFs.FileIoHandler;
-        foreach (IFileSystemEntry e in _programClipboard)
+        IFileIoHandler f = clip.OriginFs.FileIoHandler;
+        foreach (IFileSystemEntry e in clip.Entries)
         {
             IResult r = e is FileEntry ? f.DeleteFile(e.PathToEntry) : f.DeleteDir(e.PathToEntry);
             if (!r.IsOk)
@@ -346,13 +382,14 @@ public class ClipboardManager : IClipboardManager
         return OpResult.Ok(null);
     }
 
-    private async Task<OpResult> UploadFiles(
+    private static async Task<OpResult> UploadFiles(
+        ClipboardSnapshot clip,
         Location destination,
         ProgressReporter reporter,
         CancellationToken ct
     )
     {
-        var streamsR = await Task.Run(GetStreams);
+        var streamsR = await Task.Run(() => GetStreams(clip));
         if (!streamsR.IsOk)
             return OpResult.Error(streamsR);
 
@@ -399,7 +436,8 @@ public class ClipboardManager : IClipboardManager
         return SimpleResult.Ok();
     }
 
-    private async Task<OpResult> CopySameFs(
+    private static async Task<OpResult> CopySameFs(
+        ClipboardSnapshot clip,
         Location destination,
         ProgressReporter reporter,
         CancellationToken ct
@@ -408,7 +446,7 @@ public class ClipboardManager : IClipboardManager
         CopyFilesTo op = new(
             destination.FileSystem.FileInfoProvider,
             destination.FileSystem.FileIoHandler,
-            _programClipboard.ToArray(),
+            clip.Entries,
             destination.Path
         );
 
@@ -416,7 +454,8 @@ public class ClipboardManager : IClipboardManager
         return result.IsOk ? OpResult.Ok(op) : OpResult.Error(result);
     }
 
-    private async Task<OpResult> MoveSameFs(
+    private static async Task<OpResult> MoveSameFs(
+        ClipboardSnapshot clip,
         Location destination,
         ProgressReporter reporter,
         CancellationToken ct
@@ -425,7 +464,7 @@ public class ClipboardManager : IClipboardManager
         MoveFilesTo op = new(
             destination.FileSystem.FileInfoProvider,
             destination.FileSystem.FileIoHandler,
-            _programClipboard.ToArray(),
+            clip.Entries,
             destination.Path
         );
 
@@ -433,7 +472,8 @@ public class ClipboardManager : IClipboardManager
         return result.IsOk ? OpResult.Ok(op) : OpResult.Error(result);
     }
 
-    private async Task<OpResult> DuplicateSameFs(
+    private static async Task<OpResult> DuplicateSameFs(
+        ClipboardSnapshot clip,
         Location currentLocation,
         ProgressReporter reporter,
         CancellationToken ct
@@ -441,14 +481,14 @@ public class ClipboardManager : IClipboardManager
     {
         IFileInfoProvider f = currentLocation.FileSystem.FileInfoProvider;
 
-        string[] copyNames = _programClipboard
+        string[] copyNames = clip.Entries
             .Select(entry => FileNameGenerator.GetCopyName(f, currentLocation.Path, entry))
             .ToArray();
 
         DuplicateFiles op = new(
             f.PathTools,
             currentLocation.FileSystem.FileIoHandler,
-            _programClipboard.ToArray(),
+            clip.Entries,
             copyNames
         );
 

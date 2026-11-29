@@ -79,6 +79,55 @@ public class ClipboardManagerTests
         );
     }
 
+    private sealed class BlockingMoveIo : MockFileIoHandler
+    {
+        public ManualResetEventSlim Entered { get; } = new();
+        public ManualResetEventSlim Release { get; } = new();
+
+        public override IResult MoveFileTo(string filePath, string destinationDir)
+        {
+            Entered.Set();
+            Release.Wait(TimeSpan.FromSeconds(10));
+            return base.MoveFileTo(filePath, destinationDir);
+        }
+    }
+
+    [Fact]
+    public async Task PasteAsync_CutFinishingLate_DoesNotClearNewerClipboard()
+    {
+        BlockingMoveIo io = new();
+        MockFileSystem fs = new()
+        {
+            Local = true,
+            FileIoHandler = io,
+            FileInfoProvider = new MockFileInfoProvider(),
+        };
+        ClipboardManager manager = new(new MockClipboardProxy(), fs);
+        IFileSystemEntry cutEntry = new FileEntry("/origin/cut.txt", fs.FileInfoProvider.PathTools);
+        IFileSystemEntry copyEntry = new FileEntry("/origin/copy.txt", fs.FileInfoProvider.PathTools);
+
+        await manager.CutAsync([cutEntry], new Location(fs, "/origin"));
+        Task<ValueResult<IUndoableFileOperation?>> slowPaste = manager.PasteAsync(
+            new Location(fs, "/dest"),
+            ProgressReporter.None,
+            CancellationToken.None
+        );
+        Assert.True(io.Entered.Wait(TimeSpan.FromSeconds(10)));
+
+        // The user copies something else while the cut-paste is still running.
+        await manager.CopyAsync([copyEntry], new Location(fs, "/origin"));
+        io.Release.Set();
+        Assert.True((await slowPaste).IsOk);
+
+        ValueResult<IUndoableFileOperation?> next = await manager.PasteAsync(
+            new Location(fs, "/dest2"),
+            ProgressReporter.None,
+            CancellationToken.None
+        );
+        Assert.True(next.IsOk);
+        Assert.IsType<CopyFilesTo>(next.Value);
+    }
+
     [Fact]
     public async Task PasteAsync_EmptyClipboard_ReturnsError()
     {
