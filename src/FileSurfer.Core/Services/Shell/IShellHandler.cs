@@ -79,6 +79,21 @@ public interface ILocalShellHandler : IShellHandler
     /// </returns>
     public IResult OpenTerminalAt(string dirPath);
 
+    /// <summary>
+    /// Creates a shortcut to <paramref name="targetPath"/> inside <paramref name="destinationDir"/>
+    /// (Explorer's "Paste shortcut"). An existing name is never overwritten; a number is added.
+    /// </summary>
+    /// <param name="targetPath">
+    /// The file or directory the shortcut points to.
+    /// </param>
+    /// <param name="destinationDir">
+    /// The directory that receives the shortcut.
+    /// </param>
+    /// <returns>
+    /// The operation result, including any error details if link creation fails.
+    /// </returns>
+    public IResult CreateLinkIn(string targetPath, string destinationDir);
+
     public IResult OpenElevatedTerminalAt(string dirPath);
 
     /// <summary>

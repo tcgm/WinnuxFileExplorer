@@ -49,6 +49,34 @@ public class LinuxShellHandler : IShellCommandHandler
         }
     }
 
+    public IResult CreateLinkIn(string targetPath, string destinationDir)
+    {
+        try
+        {
+            bool isDir = Directory.Exists(targetPath);
+            string name = Path.GetFileName(targetPath.TrimEnd('/'));
+            string stem = isDir ? name : Path.GetFileNameWithoutExtension(name);
+            string ext = isDir ? string.Empty : Path.GetExtension(name);
+
+            string linkPath = Path.Combine(destinationDir, $"{stem} - link{ext}");
+            for (int i = 2; File.Exists(linkPath) || Directory.Exists(linkPath) || IsLink(linkPath); i++)
+                linkPath = Path.Combine(destinationDir, $"{stem} - link ({i}){ext}");
+
+            if (isDir)
+                Directory.CreateSymbolicLink(linkPath, targetPath);
+            else
+                File.CreateSymbolicLink(linkPath, targetPath);
+            return SimpleResult.Ok();
+        }
+        catch (Exception ex)
+        {
+            return SimpleResult.Error(ex.Message);
+        }
+    }
+
+    // A dangling symlink reports neither File.Exists nor Directory.Exists.
+    private static bool IsLink(string path) => new FileInfo(path).LinkTarget is not null;
+
     public IResult CreateDirectoryLink(string dirPath)
     {
         try

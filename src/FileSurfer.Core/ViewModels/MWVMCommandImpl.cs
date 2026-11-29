@@ -989,6 +989,22 @@ public sealed partial class MainWindowViewModel
         HardReload();
     }
 
+    private async Task PasteShortcutAsync()
+    {
+        IFileSystemEntry[] entries = await ClipboardManager.GetLocalEntriesAsync();
+        if (entries.Length == 0)
+        {
+            ShowError("There are no files on the clipboard to create shortcuts to.");
+            return;
+        }
+
+        string destination = CurrentLocation.Path;
+        foreach (IFileSystemEntry entry in entries)
+            ShowIfError(_localFs.LocalShellHandler.CreateLinkIn(entry.PathToEntry, destination));
+
+        HardReload();
+    }
+
     private void ShowProperties(FileSystemEntryViewModel entry) =>
         ShowIfError(CurrentLocation.FileSystem.FileProperties.ShowFileProperties(entry));
 

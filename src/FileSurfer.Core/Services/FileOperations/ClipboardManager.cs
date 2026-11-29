@@ -73,6 +73,17 @@ public class ClipboardManager : IClipboardManager
         _localFs = localFs;
     }
 
+    public async Task<IFileSystemEntry[]> GetLocalEntriesAsync()
+    {
+        if (await _osClipboard.TryGetFilesAsync() is { Length: > 0 } osFiles)
+            return osFiles;
+
+        lock (_stateLock)
+            return _originFs is not null && _originFs.IsLocal()
+                ? _programClipboard.ToArray()
+                : [];
+    }
+
     public async Task<IResult> CopyPathToFileAsync(string filePath) =>
         await _osClipboard.SetTextAsync(filePath);
 

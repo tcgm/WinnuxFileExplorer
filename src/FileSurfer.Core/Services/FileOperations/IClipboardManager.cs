@@ -72,4 +72,13 @@ public interface IClipboardManager
     /// A task that returns the operation result, including any error details if clipboard update fails.
     /// </returns>
     public Task<IResult> CopyPathToFileAsync(string filePath);
+
+    /// <summary>
+    /// Gets the local files and directories currently on the clipboard: those copied from other
+    /// apps, or else those cut or copied in this app from a local folder.
+    /// </summary>
+    /// <returns>
+    /// The clipboard entries; empty when the clipboard holds no local files.
+    /// </returns>
+    public Task<IFileSystemEntry[]> GetLocalEntriesAsync();
 }

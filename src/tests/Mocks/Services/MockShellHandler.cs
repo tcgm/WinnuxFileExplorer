@@ -11,6 +11,12 @@ public class MockShellHandler : ServiceMock, ILocalShellHandler
         return SimpleResult.Ok();
     }
 
+    public virtual IResult CreateLinkIn(string targetPath, string destinationDir)
+    {
+        RecordCall(nameof(CreateLinkIn), targetPath, destinationDir);
+        return SimpleResult.Ok();
+    }
+
     public virtual IResult CreateDirectoryLink(string dirPath)
     {
         RecordCall(nameof(CreateDirectoryLink), dirPath);

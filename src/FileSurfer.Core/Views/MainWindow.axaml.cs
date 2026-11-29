@@ -564,11 +564,8 @@ public partial class MainWindow : Window
         RibbonViewTab.IsVisible = true;
     }
 
-    private void OnPasteShortcutClicked(object sender, RoutedEventArgs e)
-    {
-        if (_viewModel?.SelectedFiles.FirstOrDefault() is FileSystemEntryViewModel entry)
-            _viewModel.CreateShortcutCommand.Execute(entry).Subscribe();
-    }
+    private void OnPasteShortcutClicked(object sender, RoutedEventArgs e) =>
+        _viewModel?.PasteShortcutCommand.Execute().Subscribe();
 
     private void OnPropertiesClicked(object sender, RoutedEventArgs e)
     {

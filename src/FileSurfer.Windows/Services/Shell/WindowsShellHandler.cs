@@ -23,6 +23,28 @@ public class WindowsShellHandler : ILocalShellHandler
 
     public IResult CreateDirectoryLink(string dirPath) => CreateLink(dirPath);
 
+    public IResult CreateLinkIn(string targetPath, string destinationDir)
+    {
+        try
+        {
+            string name = Path.GetFileName(targetPath.TrimEnd('\\', '/'));
+            string linkPath = Path.Combine(destinationDir, $"{name} - Shortcut.lnk");
+            for (int i = 2; File.Exists(linkPath); i++)
+                linkPath = Path.Combine(destinationDir, $"{name} - Shortcut ({i}).lnk");
+
+            dynamic wshShell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+            dynamic shortcut = wshShell.CreateShortcut(linkPath);
+            shortcut.TargetPath = targetPath;
+            shortcut.WorkingDirectory = Path.GetDirectoryName(targetPath);
+            shortcut.Save();
+            return SimpleResult.Ok();
+        }
+        catch (Exception ex)
+        {
+            return SimpleResult.Error(ex.Message);
+        }
+    }
+
     private static SimpleResult CreateLink(string path)
     {
         try

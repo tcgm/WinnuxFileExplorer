@@ -435,6 +435,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<Unit, Unit> PinSelectionToQuickAccessCommand { get; }
 
     /// <summary>
+    /// Gets the command that creates shortcuts to the clipboard's files in the current folder.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> PasteShortcutCommand { get; }
+
+    /// <summary>
     /// Gets the command that archives the selected entries.
     /// </summary>
     public ReactiveCommand<Unit, Task> AddToArchiveCommand { get; }
@@ -775,6 +780,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             local
         );
         PinSelectionToQuickAccessCommand = ReactiveCommand.Create(PinSelectionToQuickAccess, local);
+        PasteShortcutCommand = ReactiveCommand.CreateFromTask(PasteShortcutAsync, localNotSearching);
         CopySelectionPathsCommand = ReactiveCommand.CreateFromTask(CopySelectionPathsAsync);
         AddToArchiveCommand = ReactiveCommand.Create(AddToArchiveAsync, localNotSearching);
         ExtractArchiveCommand = ReactiveCommand.Create(ExtractArchiveAsync, localNotSearching);
