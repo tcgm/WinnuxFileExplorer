@@ -84,7 +84,7 @@ These come before any new features.
 
 | Feature | Status | Notes |
 |---|---|---|
-| Expandable folder tree | Missing | The pane is flat lists: Quick Access, special folders, drives, SFTP. |
+| Expandable folder tree | Partial | Special folders and drives are trees: expanding loads subfolders lazily, and a node gets an expander only if it has subfolders. Clicking the expander doesn't navigate. Checked on the Linux build under Xvfb. Still to do: one Explorer-style tree (Quick access / This PC / Network roots), expandable Quick Access, auto-expand to the open folder. |
 | Quick Access: pinned items | Done | |
 | Quick Access: frequent folders + recent files | Missing | |
 | This PC node and landing page (folders + drives with capacity bars) | Missing | |

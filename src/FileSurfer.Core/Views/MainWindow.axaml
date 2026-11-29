@@ -294,6 +294,19 @@
             </Grid>
         </DataTemplate>
 
+        <!--  Navigation pane folder tree (Explorer-style: expand a folder to see its subfolders)  -->
+        <TreeDataTemplate x:Key="SideBarTreeTemplate" x:DataType="{x:Type vm:SideBarEntryViewModel}" ItemsSource="{Binding Children}">
+            <Grid Height="27" ColumnDefinitions="Auto *">
+                <Image Grid.Column="0"
+                       Width="20"
+                       Height="20"
+                       Margin="2 0 10 0"
+                       Opacity="{Binding Opacity}"
+                       Source="{Binding Icon}" />
+                <TextBlock Grid.Column="1" Classes="FileInfo" FontFamily="Arial" Opacity="{Binding Opacity}" Text="{Binding Name}" />
+            </Grid>
+        </TreeDataTemplate>
+
         <DataTemplate x:Key="DisplayLocationTemplate" x:DataType="{x:Type vm:LocationDisplay}">
             <Grid Margin="20 0 20 0">
                 <Grid.ColumnDefinitions>
@@ -1447,29 +1460,22 @@
 
                         <StackPanel IsVisible="{Binding ItemCount, ElementName=SpecialsListBox, Converter={StaticResource IsNotEmptyConverter}}">
                             <TextBlock x:Name="SpecialsLabel" Classes="SidebarLabel" Text="Special Folders" />
-                            <ListBox x:Name="SpecialsListBox"
-                                     Classes="SideBarListBox"
-                                     ItemTemplate="{StaticResource SideBarTemplate}"
-                                     ItemsSource="{Binding SpecialFolders}"
-                                     Tapped="SideBarEntryClicked">
-                                <ListBox.Styles>
-                                    <Style Selector="ListBoxItem">
-                                        <Setter Property="Padding" Value="10 3 10 3" />
-                                    </Style>
-                                </ListBox.Styles>
-                            </ListBox>
+                            <TreeView x:Name="SpecialsListBox"
+                                      Classes="SideBarTree"
+                                      ItemTemplate="{StaticResource SideBarTreeTemplate}"
+                                      ItemsSource="{Binding SpecialFolders}"
+                                      Tapped="SideBarEntryClicked" />
                             <Separator x:Name="SecondSeparator" Background="{DynamicResource SecondaryColor}" IsVisible="False" />
                         </StackPanel>
 
                         <TextBlock Classes="SidebarLabel" Text="System Drives" />
-                        <ListBox x:Name="DrivesListBox"
-                                 Classes="SideBarListBox"
-                                 ItemTemplate="{StaticResource SideBarTemplate}"
+                        <TreeView x:Name="DrivesListBox"
+                                 Classes="SideBarTree"
+                                 ItemTemplate="{StaticResource SideBarTreeTemplate}"
                                  ItemsSource="{Binding Drives}"
                                  Tapped="SideBarEntryClicked">
-                            <ListBox.Styles>
-                                <Style Selector="ListBoxItem">
-                                    <Setter Property="Padding" Value="10 3 10 3" />
+                            <TreeView.Styles>
+                                <Style Selector="TreeViewItem">
                                     <Setter Property="ContextMenu">
                                         <Setter.Value>
                                             <ContextMenu x:DataType="vm:SideBarEntryViewModel">
@@ -1491,8 +1497,8 @@
                                         </Setter.Value>
                                     </Setter>
                                 </Style>
-                            </ListBox.Styles>
-                        </ListBox>
+                            </TreeView.Styles>
+                        </TreeView>
                         <Separator Background="{DynamicResource SecondaryColor}" />
 
                         <TextBlock Classes="SidebarLabel" Text="SFTP Connections" />

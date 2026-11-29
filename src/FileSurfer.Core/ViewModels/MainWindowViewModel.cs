@@ -1064,7 +1064,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             .Where(dirPath => !string.IsNullOrEmpty(dirPath))
             .Select(path => new SideBarEntryViewModel(
                 _localFs,
-                new DirectoryEntry(path, LocalPathTools.Instance)
+                new DirectoryEntry(path, LocalPathTools.Instance),
+                expandable: true
             ));
 
     private void UpdateSelectionInfo(object? sender, NotifyCollectionChangedEventArgs? args)

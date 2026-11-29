@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using AnimatedImage.Avalonia;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml.Templates;
@@ -347,7 +348,17 @@ public partial class MainWindow : Window
     /// </summary>
     private void SideBarEntryClicked(object sender, TappedEventArgs e)
     {
-        if (sender is ListBox { SelectedItem: SideBarEntryViewModel entry })
+        // Clicking a tree node's expander only expands it; it must not navigate.
+        if (e.Source is Visual source && source.FindAncestorOfType<ToggleButton>(includeSelf: true) is not null)
+            return;
+
+        object? selected = sender switch
+        {
+            ListBox listBox => listBox.SelectedItem,
+            TreeView treeView => treeView.SelectedItem,
+            _ => null,
+        };
+        if (selected is SideBarEntryViewModel { IsPlaceholder: false } entry)
             _viewModel?.OpenSideBarEntryCommand.Execute(entry).Subscribe();
 
         ClearFocus();
