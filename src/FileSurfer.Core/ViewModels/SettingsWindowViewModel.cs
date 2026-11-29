@@ -346,7 +346,14 @@ public sealed class SettingsWindowViewModel : ReactiveObject
                 AutomaticRefreshInterval ?? AutomaticRefreshIntervalLowerBound,
             synchronizerPollingInterval =
                 SynchronizerPollingInterval ?? SynchronizerPollingIntervalLowerBound,
+            // Settings owned by other parts of the window (the ribbon, the SFTP synchronizer) keep
+            // their current values; saving this dialog must not reset them.
             quickAccess = FileSurferSettings.QuickAccess,
+            ribbonMode = FileSurferSettings.RibbonMode.ToString(),
+            groupBy = FileSurferSettings.GroupBy.ToString(),
+            showExtensions = FileSurferSettings.ShowExtensions,
+            showItemCheckboxes = FileSurferSettings.ShowItemCheckboxes,
+            syncHiddenFiles = FileSurferSettings.SyncHiddenFiles,
         };
 
     /// <summary>

@@ -1,5 +1,6 @@
 using System.Reflection;
 using FileSurfer.Core;
+using FileSurfer.Core.Models;
 using FileSurfer.Core.ViewModels;
 using Mocks;
 
@@ -11,7 +12,30 @@ public class SettingsWindowViewModelTests
     [
         nameof(SettingsRecord.quickAccess),
         nameof(SettingsRecord.syncHiddenFiles),
+        // Set from the ribbon, not the Settings window.
+        nameof(SettingsRecord.ribbonMode),
+        nameof(SettingsRecord.groupBy),
+        nameof(SettingsRecord.showExtensions),
+        nameof(SettingsRecord.showItemCheckboxes),
     ];
+
+    [Fact]
+    public void Saving_the_settings_window_keeps_settings_it_does_not_show()
+    {
+        FileSurferSettings.RibbonMode = RibbonMode.Grouped;
+        FileSurferSettings.GroupBy = GroupBy.Type;
+        FileSurferSettings.ShowExtensions = true;
+        FileSurferSettings.ShowItemCheckboxes = true;
+        FileSurferSettings.SyncHiddenFiles = true;
+
+        SettingsRecord extracted = new SettingsWindowViewModel(new SettingsRecord()).ExtractSettings();
+
+        Assert.Equal(nameof(RibbonMode.Grouped), extracted.ribbonMode);
+        Assert.Equal(nameof(GroupBy.Type), extracted.groupBy);
+        Assert.True(extracted.showExtensions);
+        Assert.True(extracted.showItemCheckboxes);
+        Assert.True(extracted.syncHiddenFiles);
+    }
 
     static SettingsWindowViewModelTests()
     {
