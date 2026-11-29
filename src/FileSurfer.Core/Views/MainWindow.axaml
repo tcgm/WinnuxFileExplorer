@@ -1464,6 +1464,26 @@
                             <ListBox.Styles>
                                 <Style Selector="ListBoxItem">
                                     <Setter Property="Padding" Value="10 3 10 3" />
+                                    <Setter Property="ContextMenu">
+                                        <Setter.Value>
+                                            <ContextMenu x:DataType="vm:SideBarEntryViewModel">
+                                                <MenuItem Classes="ContextMenuItem"
+                                                          Command="{Binding #DrivesListBox.((vm:MainWindowViewModel)DataContext).OpenSideBarEntryCommand}"
+                                                          CommandParameter="{Binding}"
+                                                          Header="Open" />
+                                                <MenuItem Classes="ContextMenuItem"
+                                                          Command="{Binding #DrivesListBox.((vm:MainWindowViewModel)DataContext).EjectDriveCommand}"
+                                                          CommandParameter="{Binding}"
+                                                          Header="Eject"
+                                                          IsVisible="{Binding CanEject}" />
+                                                <MenuItem Classes="ContextMenuItem"
+                                                          Command="{Binding #DrivesListBox.((vm:MainWindowViewModel)DataContext).UnmountDriveCommand}"
+                                                          CommandParameter="{Binding}"
+                                                          Header="Unmount"
+                                                          IsVisible="{Binding CanUnmount}" />
+                                            </ContextMenu>
+                                        </Setter.Value>
+                                    </Setter>
                                 </Style>
                             </ListBox.Styles>
                         </ListBox>

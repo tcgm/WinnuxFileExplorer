@@ -147,6 +147,16 @@ public sealed partial class MainWindowViewModel
 
     private async Task OpenSideBarEntryAsync(SideBarEntryViewModel entry)
     {
+        // An unmounted volume (e.g. a USB stick): mount it first, like opening a drive in Explorer.
+        if (entry.Volume is { IsMounted: false } volume && _localFs.VolumeManager is { } volumes)
+        {
+            ValueResult<string> mounted = await volumes.MountAsync(volume);
+            ShowIfError(mounted);
+            if (mounted.IsOk)
+                await SetLocationAsync(_localFs.GetLocation(mounted.Value));
+            return;
+        }
+
         if (entry.IsDirectory)
             await SetLocationAsync(_localFs.GetLocation(entry.PathToEntry));
         else if (
@@ -155,6 +165,35 @@ public sealed partial class MainWindowViewModel
             await SetLocationAsync(_localFs.GetLocation(dir));
         else
             await OpenLocalFileAsync(entry.PathToEntry);
+    }
+
+    private async Task ReleaseDriveAsync(SideBarEntryViewModel entry, bool eject)
+    {
+        if (entry.Volume is not { } volume || _localFs.VolumeManager is not { } volumes)
+            return;
+
+        // Leave the volume first: an open folder on it keeps it busy.
+        if (
+            volume.MountPoint is { } mount
+            && CurrentLocation.FileSystem.IsLocal()
+            && IsSameOrInside(CurrentLocation.Path, mount)
+        )
+            await SetLocationAsync(
+                _localFs.GetLocation(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))
+            );
+
+        ShowIfError(eject ? await volumes.EjectAsync(volume) : await volumes.UnmountAsync(volume));
+    }
+
+    private static bool IsSameOrInside(string path, string dir)
+    {
+        string normalizedDir = LocalPathTools.NormalizePath(dir);
+        string normalizedPath = LocalPathTools.NormalizePath(path);
+        return LocalPathTools.PathsAreEqualNormalized(normalizedPath, normalizedDir)
+            || normalizedPath.StartsWith(
+                normalizedDir.TrimEnd(LocalPathTools.DirSeparator) + LocalPathTools.DirSeparator,
+                LocalPathTools.Comparison
+            );
     }
 
     private async Task OpenSftpConnectionAsync(SftpConnectionViewModel connectionVm)

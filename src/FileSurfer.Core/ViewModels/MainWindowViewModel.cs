@@ -16,6 +16,7 @@ using FileSurfer.Core.Services.Dialogs;
 using FileSurfer.Core.Services.FileInformation;
 using FileSurfer.Core.Services.FileOperations;
 using FileSurfer.Core.Services.FileOperations.Undoable;
+using FileSurfer.Core.Services.Shell;
 using ReactiveUI;
 
 namespace FileSurfer.Core.ViewModels;
@@ -556,6 +557,16 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<Unit, Unit> NewWindowCommand { get; }
 
     /// <summary>
+    /// Gets the command that safely removes a drive (unmount, then eject or power off).
+    /// </summary>
+    public ReactiveCommand<SideBarEntryViewModel, Unit> EjectDriveCommand { get; }
+
+    /// <summary>
+    /// Gets the command that unmounts a drive.
+    /// </summary>
+    public ReactiveCommand<SideBarEntryViewModel, Unit> UnmountDriveCommand { get; }
+
+    /// <summary>
     /// Opens a new window at the given directory; provided by the app.
     /// </summary>
     public Action<string?>? OpenNewWindow { private get; init; }
@@ -873,6 +884,12 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         CancelSearchCommand = ReactiveCommand.CreateFromTask(CancelSearchAndGoBackAsync);
         NewFileCommand = ReactiveCommand.CreateFromTask(NewFileAsync, notSearching);
         NewTextDocumentCommand = ReactiveCommand.CreateFromTask(NewTextDocumentAsync, notSearching);
+        EjectDriveCommand = ReactiveCommand.CreateFromTask<SideBarEntryViewModel>(
+            entry => ReleaseDriveAsync(entry, eject: true)
+        );
+        UnmountDriveCommand = ReactiveCommand.CreateFromTask<SideBarEntryViewModel>(
+            entry => ReleaseDriveAsync(entry, eject: false)
+        );
         NewWindowCommand = ReactiveCommand.Create(
             () => OpenNewWindow?.Invoke(CurrentLocation.FileSystem.IsLocal() ? CurrentLocation.Path : null)
         );
@@ -916,6 +933,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         GitPushCommand = ReactiveCommand.CreateFromTask(GitPushAsync);
 
         LoadDrives();
+        if (_localFs.VolumeManager is { } volumeManager)
+            volumeManager.VolumesChanged += OnVolumesChanged;
         LoadSettings(false);
         SetInitialLocation(initialDir);
         FileSurferSettings.SettingsChanged += OnSettingsChanged;
@@ -928,10 +947,39 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
     private void LoadDrives()
     {
+        if (_localFs.VolumeManager is { } volumes)
+        {
+            _ = LoadVolumesAsync(volumes);
+            return;
+        }
+        LoadStaticDrives();
+    }
+
+    private void LoadStaticDrives()
+    {
         Drives.Clear();
         foreach (DriveEntryInfo driveEntry in _localFs.LocalFileInfoProvider.GetDrives())
             Drives.Add(new SideBarEntryViewModel(_localFs, driveEntry));
     }
+
+    private async Task LoadVolumesAsync(IVolumeManager volumes)
+    {
+        IReadOnlyList<VolumeInfo>? list = await volumes.GetVolumesAsync();
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (list is null) // backend unavailable (no system bus, sandbox): static list
+            {
+                LoadStaticDrives();
+                return;
+            }
+
+            Drives.Clear();
+            foreach (VolumeInfo volume in list)
+                Drives.Add(new SideBarEntryViewModel(_localFs, new DriveEntryInfo(volume)));
+        });
+    }
+
+    private void OnVolumesChanged() => Dispatcher.UIThread.Post(LoadDrives);
 
     private void SetInitialLocation(string localPath)
     {
@@ -1077,6 +1125,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     {
         SaveSettings();
         FileSurferSettings.SettingsChanged -= OnSettingsChanged;
+        if (_localFs.VolumeManager is { } volumeManager)
+            volumeManager.VolumesChanged -= OnVolumesChanged;
         _refreshTimer?.Stop();
         _dirWatcher.Dispose();
 

@@ -276,6 +276,23 @@ public sealed class DriveEntryInfo
     /// <param name="name">
     /// Drive display name.
     /// </param>
+    /// <summary>
+    /// Gets the volume this drive entry represents, when it comes from an
+    /// <see cref="Services.Shell.IVolumeManager"/>; an unmounted volume has an empty
+    /// <see cref="PathToEntry"/> until it is mounted.
+    /// </summary>
+    public Services.Shell.VolumeInfo? Volume { get; }
+
+    /// <summary>
+    /// Creates a drive entry for a volume from an <see cref="Services.Shell.IVolumeManager"/>.
+    /// </summary>
+    public DriveEntryInfo(Services.Shell.VolumeInfo volume)
+    {
+        Volume = volume;
+        PathToEntry = volume.MountPoint ?? string.Empty;
+        Name = volume.Name;
+    }
+
     public DriveEntryInfo(string pathToEntry, string name)
     {
         PathToEntry = pathToEntry;

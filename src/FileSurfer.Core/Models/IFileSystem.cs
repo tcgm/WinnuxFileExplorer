@@ -116,6 +116,12 @@ public sealed class LocalFileSystem : IFileSystem
     /// </summary>
     public IPackageInstaller? PackageInstaller { get; init; }
 
+    /// <summary>
+    /// Gets the live volume backend (udisks2 on Linux), if the platform has one; otherwise the
+    /// drive list comes from <see cref="ILocalFileInfoProvider"/>.
+    /// </summary>
+    public IVolumeManager? VolumeManager { get; init; }
+
     public bool IsReady() => true;
 
     public bool IsLocal() => true;
@@ -126,6 +132,7 @@ public sealed class LocalFileSystem : IFileSystem
     {
         IconProvider.Dispose();
         BinInteraction.Dispose();
+        VolumeManager?.Dispose();
         GitIntegration.Dispose();
     }
 }

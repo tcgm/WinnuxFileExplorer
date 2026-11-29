@@ -51,6 +51,21 @@ public class SideBarEntryViewModel : ReactiveObject
     public bool IsDirectory { get; }
 
     /// <summary>
+    /// Gets the volume behind a drive entry, when it comes from a volume manager.
+    /// </summary>
+    public Services.Shell.VolumeInfo? Volume { get; }
+
+    /// <summary>
+    /// Gets whether the context menu offers "Eject".
+    /// </summary>
+    public bool CanEject => Volume?.CanEject ?? false;
+
+    /// <summary>
+    /// Gets whether the context menu offers "Unmount" (mounted, not ejectable, not a system volume).
+    /// </summary>
+    public bool CanUnmount => Volume is { CanUnmount: true, CanEject: false };
+
+    /// <summary>
     /// Creates a sidebar entry from a file system entry and resolves its icon asynchronously.
     /// </summary>
     public SideBarEntryViewModel(IFileSystem fileSystem, IFileSystemEntry fileSystemEntry)
@@ -83,6 +98,9 @@ public class SideBarEntryViewModel : ReactiveObject
         Name = driveEntryInfo.Name;
         PathToEntry = driveEntryInfo.PathToEntry;
         IsDirectory = true;
+        Volume = driveEntryInfo.Volume;
+        if (Volume is { IsMounted: false })
+            Opacity = HiddenOpacity; // not mounted yet, like Explorer's dimmed empty drives
 
         _ = Task.Run(async () =>
             Icon = await fileSystem.IconProvider.GetDriveIconAsync(driveEntryInfo)

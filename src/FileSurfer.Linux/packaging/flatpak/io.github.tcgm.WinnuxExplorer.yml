@@ -12,6 +12,8 @@ finish-args:
   - --socket=x11
   - --device=dri
   - --talk-name=org.freedesktop.FileManager1
+  # Drives: list, mount, unmount and eject volumes through udisks2.
+  - --system-talk-name=org.freedesktop.UDisks2
 modules:
   - name: winnuxexplorer
     buildsystem: simple

@@ -85,6 +85,7 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
             LocalShellHandler = LinuxShellHandler,
             GitIntegration = new LocalGitIntegration(LinuxShellHandler),
             PackageInstaller = new LinuxPackageInstaller(),
+            VolumeManager = new UDisks2VolumeManager(),
         };
         return localFileSystem;
     }
