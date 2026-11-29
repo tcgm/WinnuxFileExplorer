@@ -16,6 +16,14 @@ namespace FileSurfer.Core.ViewModels;
 /// </remarks>
 public sealed class EntrySelection : ObservableCollection<FileSystemEntryViewModel>, IList
 {
+    // An entry is either selected or not: adding it twice would make one selected item count
+    // as two (e.g. turning a rename into a batch rename).
+    protected override void InsertItem(int index, FileSystemEntryViewModel item)
+    {
+        if (!Contains(item))
+            base.InsertItem(index, item);
+    }
+
     int IList.Add(object? value)
     {
         if (value is not FileSystemEntryViewModel entry)

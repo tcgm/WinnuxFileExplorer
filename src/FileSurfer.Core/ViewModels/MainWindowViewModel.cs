@@ -1243,6 +1243,17 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         SelectedFiles.CollectionChanged += UpdateSelectionInfo;
         FileEntries.CollectionChanged += UpdateSelectionInfo;
         FileEntries.CollectionChanged += (_, _) => ScheduleRegroup();
+        // Entries that leave the list are no longer selected. (The list box used to do this through
+        // a two-way SelectedItems binding; without it, stale entries would stay "selected" after
+        // navigating, and commands such as Delete act on SelectedFiles.)
+        FileEntries.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == NotifyCollectionChangedAction.Reset)
+                SelectedFiles.Clear();
+            else if (e.OldItems is not null)
+                foreach (FileSystemEntryViewModel removed in e.OldItems.OfType<FileSystemEntryViewModel>())
+                    SelectedFiles.Remove(removed);
+        };
         this.WhenAnyValue(x => x.PathBoxText).Subscribe(BuildBreadcrumbs);
     }
 
