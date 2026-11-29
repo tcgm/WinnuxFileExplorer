@@ -354,6 +354,8 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             showExtensions = FileSurferSettings.ShowExtensions,
             showItemCheckboxes = FileSurferSettings.ShowItemCheckboxes,
             syncHiddenFiles = FileSurferSettings.SyncHiddenFiles,
+            quickAccessToolbar = FileSurferSettings.QuickAccessToolbar,
+            quickAccessToolbarBelowRibbon = FileSurferSettings.QuickAccessToolbarBelowRibbon,
         };
 
     /// <summary>

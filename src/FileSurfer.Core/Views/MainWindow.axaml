@@ -413,6 +413,8 @@
                         <Button Classes="GitButton" Command="{Binding GitPushCommand}" Content="PUSH" ToolTip.Tip="Push commits to remote" />
                     </StackPanel>
                     <StackPanel Margin="4 2 0 0" Orientation="Horizontal" Spacing="2">
+                        <!--  Quick Access Toolbar (Explorer has it in the title bar; ours is native)  -->
+                        <StackPanel x:Name="QatAbovePanel" Margin="0 0 6 0" Orientation="Horizontal" />
                         <Button x:Name="FileTabButton" Classes="RibbonFileTabButton">
                             <Button.Content>File</Button.Content>
                             <Button.Flyout>
@@ -1452,6 +1454,16 @@
                     <Button Classes="GitButton" Command="{Binding GitPushCommand}" Content="PUSH" ToolTip.Tip="Push commits to remote" />
                 </StackPanel>
             </DockPanel>
+        </Border>
+
+        <!--  Quick Access Toolbar shown below the ribbon  -->
+        <Border x:Name="QatBelowBar"
+                Padding="6 2"
+                BorderBrush="{DynamicResource SecondaryColor}"
+                BorderThickness="0 0 0 1"
+                DockPanel.Dock="Top"
+                IsVisible="False">
+            <StackPanel x:Name="QatBelowPanel" Orientation="Horizontal" />
         </Border>
 
         <DockPanel Height="50" Margin="10 0" DockPanel.Dock="Top">

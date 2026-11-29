@@ -79,6 +79,8 @@ public record SettingsRecord
     public bool syncHiddenFiles { get; set; } = false;
     public bool showExtensions { get; set; } = true;
     public bool showItemCheckboxes { get; set; } = false;
+    public string quickAccessToolbar { get; set; } = Models.QuickAccessToolbar.Default;
+    public bool quickAccessToolbarBelowRibbon { get; set; } = false;
 
     static SettingsRecord()
     {

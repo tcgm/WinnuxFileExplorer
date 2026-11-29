@@ -211,6 +211,8 @@ public static class FileSurferSettings
             syncHiddenFiles = SyncHiddenFiles,
             showExtensions = ShowExtensions,
             showItemCheckboxes = ShowItemCheckboxes,
+            quickAccessToolbar = QuickAccessToolbar,
+            quickAccessToolbarBelowRibbon = QuickAccessToolbarBelowRibbon,
         };
 
     private static string _previousSettingsJson = string.Empty;
@@ -391,6 +393,16 @@ public static class FileSurferSettings
     public static bool ShowItemCheckboxes { get; set; }
 
     /// <summary>
+    /// Gets or sets the Quick Access Toolbar's commands (see <see cref="Models.QuickAccessToolbar"/>).
+    /// </summary>
+    public static string QuickAccessToolbar { get; set; } = Models.QuickAccessToolbar.Default;
+
+    /// <summary>
+    /// Gets or sets whether the Quick Access Toolbar is shown below the ribbon.
+    /// </summary>
+    public static bool QuickAccessToolbarBelowRibbon { get; set; }
+
+    /// <summary>
     /// List of SFTP connections defined by the user.
     /// </summary>
     public static List<SftpConnection> SftpConnections { get; set; }
@@ -514,6 +526,8 @@ public static class FileSurferSettings
         SyncHiddenFiles = settings.syncHiddenFiles;
         ShowExtensions = settings.showExtensions;
         ShowItemCheckboxes = settings.showItemCheckboxes;
+        QuickAccessToolbar = settings.quickAccessToolbar ?? Models.QuickAccessToolbar.Default;
+        QuickAccessToolbarBelowRibbon = settings.quickAccessToolbarBelowRibbon;
 
         SettingsChanged?.Invoke();
     }

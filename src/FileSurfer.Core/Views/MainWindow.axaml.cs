@@ -12,6 +12,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Markup.Xaml.Templates;
 using Avalonia.Threading;
@@ -61,6 +62,7 @@ public partial class MainWindow : Window
         SetupMarqueeSelection();
         SetupGroupHeaders();
         SetupDragAndDrop();
+        BuildQuickAccessToolbar();
 
         if (
             Resources["ListViewTemplate"] is not DataTemplate listViewTemplate
@@ -1352,6 +1354,127 @@ public partial class MainWindow : Window
     /// <summary>
     /// Opens the application settings window.
     /// </summary>
+    // ---- Quick Access Toolbar: Explorer's customizable row of small buttons (Undo, Redo,
+    // Delete, Properties, New folder, Rename) with a ▾ menu to choose them, move the toolbar
+    // below the ribbon and minimize the ribbon.
+    private void BuildQuickAccessToolbar()
+    {
+        bool below = FileSurferSettings.QuickAccessToolbarBelowRibbon;
+        QatAbovePanel.Children.Clear();
+        QatBelowPanel.Children.Clear();
+        QatBelowBar.IsVisible = below;
+        StackPanel target = below ? QatBelowPanel : QatAbovePanel;
+
+        foreach (QuickAccessCommand command in QuickAccessToolbar.Parse(FileSurferSettings.QuickAccessToolbar))
+        {
+            Button button = new()
+            {
+                Content = new TextBlock { Text = QatGlyph(command), Classes = { "RibbonSmallButtonIcon" } },
+                Padding = new Thickness(4, 0),
+                Height = 22,
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+            };
+            ToolTip.SetTip(button, QuickAccessToolbar.Label(command));
+            button.Click += (_, e) => RunQatCommand(command, e);
+            target.Children.Add(button);
+        }
+
+        Button customize = new()
+        {
+            Content = new TextBlock { Text = "\uF0D7", Classes = { "RibbonSmallButtonIcon" } },
+            Padding = new Thickness(3, 0),
+            Height = 22,
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+        };
+        ToolTip.SetTip(customize, "Customize Quick Access Toolbar");
+        customize.Click += (_, _) => QatMenu().ShowAt(customize);
+        target.Children.Add(customize);
+    }
+
+    private static string QatGlyph(QuickAccessCommand command) =>
+        command switch
+        {
+            QuickAccessCommand.Undo => "\uF0E2",
+            QuickAccessCommand.Redo => "\uF01E",
+            QuickAccessCommand.Delete => "\uF00D",
+            QuickAccessCommand.Properties => "\uF05A",
+            QuickAccessCommand.NewFolder => "\uF07B",
+            _ => "\uF044", // Rename
+        };
+
+    private void RunQatCommand(QuickAccessCommand command, RoutedEventArgs e)
+    {
+        if (_viewModel is null)
+            return;
+
+        switch (command)
+        {
+            case QuickAccessCommand.Undo:
+                _viewModel.UndoCommand.Execute().Subscribe();
+                break;
+            case QuickAccessCommand.Redo:
+                _viewModel.RedoCommand.Execute().Subscribe();
+                break;
+            case QuickAccessCommand.Delete:
+                _viewModel.MoveToTrashCommand.Execute().Subscribe();
+                break;
+            case QuickAccessCommand.Properties:
+                OnPropertiesClicked(this, e);
+                break;
+            case QuickAccessCommand.NewFolder:
+                _viewModel.NewDirCommand.Execute().Subscribe();
+                break;
+            case QuickAccessCommand.Rename:
+                OnRenameClicked(this, e);
+                break;
+        }
+    }
+
+    private MenuFlyout QatMenu()
+    {
+        MenuFlyout menu = new();
+        menu.Items.Add(new MenuItem { Header = "Customize Quick Access Toolbar", IsEnabled = false });
+        HashSet<QuickAccessCommand> shown = QuickAccessToolbar.Parse(FileSurferSettings.QuickAccessToolbar).ToHashSet();
+        foreach (QuickAccessCommand command in Enum.GetValues<QuickAccessCommand>())
+        {
+            MenuItem item = new()
+            {
+                Header = QuickAccessToolbar.Label(command),
+                ToggleType = MenuItemToggleType.CheckBox,
+                IsChecked = shown.Contains(command),
+            };
+            item.Click += (_, _) =>
+            {
+                FileSurferSettings.QuickAccessToolbar = QuickAccessToolbar.Toggle(
+                    FileSurferSettings.QuickAccessToolbar,
+                    command,
+                    !shown.Contains(command)
+                );
+                BuildQuickAccessToolbar();
+            };
+            menu.Items.Add(item);
+        }
+
+        menu.Items.Add(new Separator());
+        MenuItem position = new()
+        {
+            Header = FileSurferSettings.QuickAccessToolbarBelowRibbon ? "Show above the Ribbon" : "Show below the Ribbon",
+        };
+        position.Click += (_, _) =>
+        {
+            FileSurferSettings.QuickAccessToolbarBelowRibbon = !FileSurferSettings.QuickAccessToolbarBelowRibbon;
+            BuildQuickAccessToolbar();
+        };
+        menu.Items.Add(position);
+
+        MenuItem minimize = new() { Header = "Minimize the Ribbon", InputGesture = new KeyGesture(Key.F1, KeyModifiers.Control) };
+        minimize.Click += (_, _) => _viewModel?.ToggleRibbonModeCommand.Execute().Subscribe();
+        menu.Items.Add(minimize);
+        return menu;
+    }
+
     // ---- Ribbon tabs. Each tab button shows its panel and hides the others.
     private (RadioButton Button, Control Panel)[] RibbonTabs =>
     [
