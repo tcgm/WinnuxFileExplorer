@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using FileSurfer.Core.Models;
 using FileSurfer.Core.Models.FileInformation;
@@ -64,7 +65,11 @@ public class LinuxFileInfoProvider : LocalFileInfoProvider
         if (!result.IsOk || string.IsNullOrEmpty(result.Value))
             return defaultList;
 
-        DriveEntryInfo[] drives = ParseLsblkDrives(result.Value);
+        // A mount point can be a single file (e.g. a container's bind-mounted /etc/hosts); only
+        // directories are browsable drives.
+        DriveEntryInfo[] drives = ParseLsblkDrives(result.Value)
+            .Where(d => Directory.Exists(d.PathToEntry))
+            .ToArray();
         return drives.Length > 0 ? drives : defaultList;
     }
 
