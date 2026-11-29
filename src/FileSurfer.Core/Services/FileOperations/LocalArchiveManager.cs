@@ -191,12 +191,15 @@ public class LocalArchiveManager : IArchiveManager
         return SimpleResult.Ok();
     }
 
-    private static async Task<IResult> ExtractInternal(
+    // Returns the number of entries skipped because a file or folder of that name existed
+    // (only when keepExisting).
+    private static async Task<int> ExtractInternal(
         string archivePath,
         string extractTo,
         ArchiveType archiveType,
         ProgressReporter reporter,
-        CancellationToken ct
+        CancellationToken ct,
+        bool keepExisting = false
     )
     {
         IndeterminateReporter rep = new(reporter);
@@ -205,17 +208,74 @@ public class LocalArchiveManager : IArchiveManager
         await using Stream stream = File.OpenRead(archivePath);
         await using IAsyncReader reader = await GetReader(stream, archiveType);
 
+        int skipped = 0;
         while (await reader.MoveToNextEntryAsync(ct))
         {
             ct.ThrowIfCancellationRequested();
             if (reader.Entry.Key is string key)
+            {
                 rep.ReportItem($"Extracting: \"{LocalPathTools.GetFileName(key)}\"");
+                if (keepExisting && !reader.Entry.IsDirectory && WouldReplace(extractTo, key))
+                {
+                    skipped++;
+                    continue;
+                }
+            }
 
             await reader
                 .WriteEntryToDirectoryAsync(extractTo, ExtractionOptions, ct)
                 .ConfigureAwait(false);
         }
-        return SimpleResult.Ok();
+        return skipped;
+    }
+
+    // Whether extracting the entry `key` into `extractTo` would land on an existing entry.
+    internal static bool WouldReplace(string extractTo, string key)
+    {
+        string target = Path.GetFullPath(Path.Combine(extractTo, key.Replace('\\', '/').TrimStart('/')));
+        return File.Exists(target) || Directory.Exists(target) || new FileInfo(target).LinkTarget is not null;
+    }
+
+    public string ExtractFolderName(string archivePath)
+    {
+        string name = LocalPathTools.GetFileName(archivePath);
+        return GetArchiveExtension(archivePath) is { } type && name.Length > type.Extension.Length
+            ? name[..^type.Extension.Length]
+            : Path.GetFileNameWithoutExtension(name);
+    }
+
+    public async Task<IResult> ExtractArchiveToAsync(
+        string archivePath,
+        string extractTo,
+        ProgressReporter reporter,
+        CancellationToken ct
+    )
+    {
+        if (GetArchiveExtension(archivePath) is not ArchiveType archiveType)
+            return SimpleResult.Error($"\"{archivePath}\" is not an archive.");
+        if (File.Exists(extractTo))
+            return SimpleResult.Error($"\"{extractTo}\" is a file, not a folder.");
+
+        bool created = !Directory.Exists(extractTo);
+        try
+        {
+            int skipped = await ExtractInternal(archivePath, extractTo, archiveType, reporter, ct, keepExisting: true);
+            return skipped == 0
+                ? SimpleResult.Ok()
+                : SimpleResult.Error(
+                    $"{skipped} item{(skipped == 1 ? " was" : "s were")} not extracted because "
+                        + $"{(skipped == 1 ? "it" : "they")} already exist in \"{extractTo}\"."
+                );
+        }
+        catch (Exception ex)
+        {
+            // Never remove a folder that was there before: it may hold the user's files.
+            if (created)
+                _ = _fileIoHandler.DeleteDir(extractTo);
+            return ex is OperationCanceledException
+                ? SimpleResult.Error("Extraction has been canceled.")
+                : SimpleResult.Error(ex.Message);
+        }
     }
 
     public async Task<IResult> ExtractArchiveAsync(
@@ -238,7 +298,8 @@ public class LocalArchiveManager : IArchiveManager
 
         try
         {
-            return await ExtractInternal(archivePath, extractTo, archiveType, reporter, ct);
+            await ExtractInternal(archivePath, extractTo, archiveType, reporter, ct);
+            return SimpleResult.Ok();
         }
         catch (Exception ex)
         {

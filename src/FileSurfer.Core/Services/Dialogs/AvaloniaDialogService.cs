@@ -164,6 +164,13 @@ public sealed class AvaloniaDialogService : IDialogService
             }.ShowDialog<bool?>(_parentWindow)
         );
 
+    public Task<ExtractAllChoice?> ExtractAllDialogAsync(string suggestedDestination) =>
+        Dispatcher.UIThread.InvokeAsync(async () =>
+            await new ExtractAllWindow { SuggestedDestination = suggestedDestination }.ShowDialog<ExtractAllChoice?>(
+                _parentWindow
+            )
+        );
+
     public Task<string?> InputDialogAsync(string title, string context, bool secret) =>
         Dispatcher.UIThread.InvokeAsync(async () =>
         {

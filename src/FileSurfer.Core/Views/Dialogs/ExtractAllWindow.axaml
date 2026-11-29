@@ -1,0 +1,42 @@
+<Window x:Class="FileSurfer.Core.Views.Dialogs.ExtractAllWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        Width="560"
+        d:DesignHeight="230"
+        d:DesignWidth="560"
+        CanResize="False"
+        Classes="DialogWindow"
+        SizeToContent="Height"
+        Title="Extract Compressed Folder"
+        mc:Ignorable="d">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://FileSurfer.Core/Views/Dialogs/DialogWindowStyle.axaml" />
+    </Window.Styles>
+
+    <Grid Classes="MainGrid" RowDefinitions="Auto 45">
+        <StackPanel Margin="20 16 20 18" Spacing="8">
+            <TextBlock FontSize="16" Foreground="{DynamicResource TextColor}" Text="Select a Destination and Extract Files" />
+            <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Text="Files will be extracted to this folder:" />
+            <Grid ColumnDefinitions="* Auto">
+                <TextBox x:Name="DestinationBox" Margin="0" Classes="InputBox" />
+                <Button Grid.Column="1" Margin="8 0 0 0" Classes="BottomButton" Click="BrowseClicked" Content="Browse..." />
+            </Grid>
+            <CheckBox x:Name="ShowWhenDoneBox" Content="Show extracted files when complete" FontSize="12" Foreground="{DynamicResource TextColor}" IsChecked="True" />
+        </StackPanel>
+
+        <Rectangle Grid.Row="1" Classes="BottomRectangle" />
+        <Grid Grid.Row="1" HorizontalAlignment="Right" ColumnDefinitions="Auto Auto">
+            <Button x:Name="ExtractButton"
+                    Margin="0 0 -2 0"
+                    Classes="BottomButton"
+                    Click="ExtractClicked"
+                    Content="Extract"
+                    IsEnabled="{Binding Text, ElementName=DestinationBox, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Button Grid.Column="1" Classes="BottomButton" Click="CancelClicked" Content="Cancel" />
+        </Grid>
+    </Grid>
+
+</Window>

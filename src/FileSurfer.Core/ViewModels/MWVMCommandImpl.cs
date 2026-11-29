@@ -1161,17 +1161,24 @@ public sealed partial class MainWindowViewModel
                 return;
             }
 
-        List<Task<IResult>> tasks = selected
-            .Select(e =>
-                _dialogService.BackgroundDialogAsync<IResult>(
-                    "Extracting archive",
-                    (r, ct) => fs.ArchiveManager.ExtractArchiveAsync(e.PathToEntry, cd, r, ct)
-                )
-            )
-            .ToList();
+        // Explorer's "Extract all": one destination dialog per archive.
+        foreach (IFileSystemEntry archive in selected)
+        {
+            string suggested = LocalPathTools.Combine(cd, fs.ArchiveManager.ExtractFolderName(archive.PathToEntry));
+            if (await _dialogService.ExtractAllDialogAsync(suggested) is not { } choice)
+                continue;
 
-        foreach (Task<IResult> task in tasks)
-            ShowIfError(await task);
+            string destination = Path.IsPathRooted(choice.Destination)
+                ? choice.Destination
+                : LocalPathTools.Combine(cd, choice.Destination);
+            IResult result = await _dialogService.BackgroundDialogAsync<IResult>(
+                $"Extracting \"{archive.Name}\"",
+                (r, ct) => fs.ArchiveManager.ExtractArchiveToAsync(archive.PathToEntry, destination, r, ct)
+            );
+            ShowIfError(result);
+            if (choice.ShowWhenDone && Directory.Exists(destination))
+                OpenNewWindow?.Invoke(destination);
+        }
 
         HardReload();
     }

@@ -72,4 +72,23 @@ public interface IArchiveManager
         ProgressReporter reporter,
         CancellationToken ct
     );
+
+    /// <summary>
+    /// Gets the folder name Extract all suggests: the archive's name without its archive
+    /// extension ("photos" for "photos.tar.gz").
+    /// </summary>
+    string ExtractFolderName(string archivePath) => System.IO.Path.GetFileNameWithoutExtension(archivePath);
+
+    /// <summary>
+    /// Extracts the archive into <paramref name="extractTo"/>, which is created if missing. It
+    /// may already exist (Explorer merges into it): files already there are never replaced, the
+    /// conflicting entries are skipped and reported. On failure only a folder this call created
+    /// is removed.
+    /// </summary>
+    Task<IResult> ExtractArchiveToAsync(
+        string archivePath,
+        string extractTo,
+        ProgressReporter reporter,
+        CancellationToken ct
+    ) => Task.FromResult<IResult>(SimpleResult.Error("Extracting isn't supported here."));
 }

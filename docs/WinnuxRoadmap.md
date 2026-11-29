@@ -152,7 +152,7 @@ These come before any new features.
 | Long paths | Partial | *Windows*: no `longPathAware` in the manifest, and SHFileOperation is limited to MAX_PATH. |
 | Create shortcut | Partial | *Linux*: symlink named "- link", no numbering if the name exists. *Windows*: a .lnk, matching Win10. |
 | Compressed folders: create | Partial | Zip only. Empty directories are dropped. |
-| Compressed folders: Extract all… with a destination dialog | Partial | Extracts to `./<name>/` with overwrite and no dialog. Reading supports many formats. |
+| Compressed folders: Extract all… with a destination dialog | Done | "Extract all..." asks for a destination (default `./<name>/`; Browse...; "Show extracted files when complete" opens a new window). Extracting into an existing folder merges into it but never replaces a file: conflicting entries are skipped and reported. A failure only removes a folder the extraction created. Reading supports zip, 7z, rar, tar and gz/bz2/xz/zst. |
 | Browse into a zip as a folder | Missing | |
 | Properties: General tab | Partial | *Linux*: a custom read-only window, folder size computed synchronously and non-recursively, no size on disk, no "Opens with › Change". *Windows*: native sheet (Done), but single item only. |
 | Properties: multi-selection, drive properties (pie chart) | Missing | *Linux/Windows*. |

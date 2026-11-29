@@ -48,6 +48,13 @@ public delegate Task<T> CancellableOperation<T>(CancellationToken ct);
 public delegate Task<T> ReportingOperation<T>(ProgressReporter reporter, CancellationToken ct);
 
 /// <summary>
+/// The answer to the Extract all dialog.
+/// </summary>
+/// <param name="Destination">Folder to extract into (created if missing).</param>
+/// <param name="ShowWhenDone">Open the folder in a new window afterwards.</param>
+public sealed record ExtractAllChoice(string Destination, bool ShowWhenDone);
+
+/// <summary>
 /// Defines dialog workflows for informational prompts, confirmations, input collection, and
 /// execution wrappers for long-running asynchronous operations.
 /// </summary>
@@ -205,6 +212,12 @@ public interface IDialogService
     /// <paramref name="noText"/>, or <see langword="null"/> when the dialog was cancelled
     /// (Escape or closing the window).
     /// </returns>
+    /// <summary>
+    /// Shows Explorer's Extract all dialog with <paramref name="suggestedDestination"/> filled
+    /// in. Returns <see langword="null"/> when cancelled.
+    /// </summary>
+    public Task<ExtractAllChoice?> ExtractAllDialogAsync(string suggestedDestination);
+
     public Task<bool?> ChoiceDialogAsync(string title, string question, string yesText, string noText);
 
     /// <summary>
