@@ -244,7 +244,9 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
         if (fileSystem is ThisPcFileSystem thisPc && thisPc.DriveAt(entry.PathToEntry) is { } drive)
         {
             IsDrive = true;
-            Type = drive.Volume is { IsRemovable: true } ? "Removable Disk" : "Local Disk";
+            Type = drive.IsNetwork ? "Network location"
+                : drive.IsRemovable || drive.Volume is { IsRemovable: true } ? "Removable Disk"
+                : "Local Disk";
             _ = LoadDriveSpaceAsync(entry.PathToEntry);
             _ = LoadDriveIconAsync(drive, fileSystem.IconProvider);
             Opacity = 1;

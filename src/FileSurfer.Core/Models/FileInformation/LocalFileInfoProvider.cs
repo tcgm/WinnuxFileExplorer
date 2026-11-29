@@ -21,6 +21,12 @@ public abstract class LocalFileInfoProvider : ILocalFileInfoProvider
 
     public virtual string? GetTypeName(string extension) => null;
 
+    public virtual IEnumerable<DriveEntryInfo> GetNetworkLocations() => [];
+
+    public virtual void WatchNetworkLocations(Action onChange) { }
+
+    public virtual void UnwatchNetworkLocations(Action onChange) { }
+
     public abstract bool IsLinkedToDirectory(
         string linkPath,
         [NotNullWhen(true)] out string? directory

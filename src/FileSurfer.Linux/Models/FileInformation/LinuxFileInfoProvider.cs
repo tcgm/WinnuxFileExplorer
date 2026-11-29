@@ -89,6 +89,33 @@ public class LinuxFileInfoProvider : LocalFileInfoProvider
     // Mounts that are part of the OS plumbing rather than places users browse.
     private static readonly string[] HiddenMountPrefixes = ["/boot", "/efi"];
 
+    public override IEnumerable<DriveEntryInfo> GetNetworkLocations() => GvfsMounts.List(GvfsMounts.Directory());
+
+    private FileSystemWatcher? _gvfsWatcher;
+    private event Action? NetworkLocationsChanged;
+
+    // GVfs adds and removes a directory per mount. The provider is shared by every window, so
+    // each window's callback is kept.
+    public override void WatchNetworkLocations(Action onChange)
+    {
+        NetworkLocationsChanged += onChange;
+        if (_gvfsWatcher is not null || GvfsMounts.Directory() is not { } dir)
+            return;
+        try
+        {
+            _gvfsWatcher = new FileSystemWatcher(dir) { IncludeSubdirectories = false, NotifyFilter = NotifyFilters.DirectoryName };
+            _gvfsWatcher.Created += (_, _) => NetworkLocationsChanged?.Invoke();
+            _gvfsWatcher.Deleted += (_, _) => NetworkLocationsChanged?.Invoke();
+            _gvfsWatcher.EnableRaisingEvents = true;
+        }
+        catch (Exception)
+        {
+            _gvfsWatcher = null; // no live updates; the list still refreshes with the drives
+        }
+    }
+
+    public override void UnwatchNetworkLocations(Action onChange) => NetworkLocationsChanged -= onChange;
+
     public override DriveEntryInfo[] GetDrives()
     {
         DriveEntryInfo[] defaultList = [new(RootDir, "File System")];

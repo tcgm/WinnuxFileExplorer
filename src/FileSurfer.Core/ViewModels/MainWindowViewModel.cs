@@ -1240,6 +1240,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         LoadDrives();
         if (_localFs.VolumeManager is { } volumeManager)
             volumeManager.VolumesChanged += OnVolumesChanged;
+        _localFs.LocalFileInfoProvider.WatchNetworkLocations(OnVolumesChanged);
         LoadSettings(false);
         SetInitialLocation(initialDir);
         FileSurferSettings.SettingsChanged += OnSettingsChanged;
@@ -1305,6 +1306,15 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         Drives.Clear();
         foreach (DriveEntryInfo driveEntry in _localFs.LocalFileInfoProvider.GetDrives())
             Drives.Add(new SideBarEntryViewModel(_localFs, driveEntry));
+        AddNetworkLocations();
+    }
+
+    // Network locations (SMB shares, SFTP mounts, phones...) follow the local drives.
+    private void AddNetworkLocations()
+    {
+        foreach (DriveEntryInfo location in _localFs.LocalFileInfoProvider.GetNetworkLocations())
+            if (!Drives.Any(d => d.PathToEntry == location.PathToEntry))
+                Drives.Add(new SideBarEntryViewModel(_localFs, location));
     }
 
     private async Task LoadVolumesAsync(IVolumeManager volumes)
@@ -1321,6 +1331,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             Drives.Clear();
             foreach (VolumeInfo volume in list)
                 Drives.Add(new SideBarEntryViewModel(_localFs, new DriveEntryInfo(volume)));
+            AddNetworkLocations();
         });
     }
 
@@ -1474,6 +1485,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         FileSurferSettings.SettingsChanged -= OnSettingsChanged;
         if (_localFs.VolumeManager is { } volumeManager)
             volumeManager.VolumesChanged -= OnVolumesChanged;
+        _localFs.LocalFileInfoProvider.UnwatchNetworkLocations(OnVolumesChanged);
         _refreshTimer?.Stop();
         _dirWatcher.Dispose();
 

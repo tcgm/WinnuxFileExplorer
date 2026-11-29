@@ -196,6 +196,21 @@ public interface ILocalFileInfoProvider : IFileInfoProvider
     public DriveEntryInfo[] GetDrives();
 
     /// <summary>
+    /// Gets the network locations the desktop has mounted (Explorer's "Network locations").
+    /// </summary>
+    public IEnumerable<DriveEntryInfo> GetNetworkLocations() => [];
+
+    /// <summary>
+    /// Calls <paramref name="onChange"/> when network locations are added or removed.
+    /// </summary>
+    public void WatchNetworkLocations(Action onChange) { }
+
+    /// <summary>
+    /// Stops calling <paramref name="onChange"/> (a window closed).
+    /// </summary>
+    public void UnwatchNetworkLocations(Action onChange) { }
+
+    /// <summary>
     /// Retrieves special folder paths.
     /// </summary>
     /// <returns>A sequence of special folder paths.</returns>

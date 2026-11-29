@@ -123,7 +123,7 @@ public sealed class ThisPcFileSystem : IFileSystem
                     dirs.Add(Entry(folder, LocalPathTools.GetFileName(folder)));
 
             Drives.Clear();
-            foreach (DriveEntryInfo drive in drives)
+            foreach (DriveEntryInfo drive in drives.Concat(_inner.GetNetworkLocations()))
                 if (!string.IsNullOrEmpty(drive.PathToEntry) && seen.Add(drive.PathToEntry))
                 {
                     Drives[drive.PathToEntry] = drive;

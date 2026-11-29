@@ -284,6 +284,17 @@ public sealed class DriveEntryInfo
     public Services.Shell.VolumeInfo? Volume { get; }
 
     /// <summary>
+    /// Gets whether this is a network location (an SMB share, SFTP or WebDAV mount, a phone...)
+    /// rather than a local disk.
+    /// </summary>
+    public bool IsNetwork { get; init; }
+
+    /// <summary>
+    /// Gets whether this is removable media (a USB stick, a card).
+    /// </summary>
+    public bool IsRemovable { get; init; }
+
+    /// <summary>
     /// Creates a drive entry for a volume from an <see cref="Services.Shell.IVolumeManager"/>.
     /// </summary>
     public DriveEntryInfo(Services.Shell.VolumeInfo volume)
@@ -308,6 +319,8 @@ public sealed class DriveEntryInfo
     public DriveEntryInfo(DriveInfo driveInfo)
     {
         PathToEntry = driveInfo.Name;
+        IsNetwork = driveInfo.DriveType == DriveType.Network;
+        IsRemovable = driveInfo.DriveType == DriveType.Removable;
         Name = !string.IsNullOrEmpty(driveInfo.VolumeLabel)
             ? $"{driveInfo.VolumeLabel} ({driveInfo.Name.TrimEnd(Path.DirectorySeparatorChar)})"
             : driveInfo.Name;
