@@ -85,39 +85,63 @@ public sealed class SingleInstance : IDisposable
     public void StartServer(Action<string[]> onLaunch) =>
         _ = Task.Run(() => ServeAsync(onLaunch, _cts.Token));
 
+    // The next server instance is created before the current one is disposed. On Unix all
+    // instances of a pipe name share one listening socket, which closes when the last instance
+    // goes away; a launch that connected in that gap would have its message silently dropped.
     private async Task ServeAsync(Action<string[]> onLaunch, CancellationToken ct)
     {
-        while (!ct.IsCancellationRequested)
+        NamedPipeServerStream? next = null;
+        try
         {
-            try
+            next = CreateServer();
+            while (!ct.IsCancellationRequested)
             {
-                await using NamedPipeServerStream server = new(
-                    _pipeName,
-                    PipeDirection.In,
-                    NamedPipeServerStream.MaxAllowedServerInstances,
-                    PipeTransmissionMode.Byte,
-                    PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly
-                );
-                await server.WaitForConnectionAsync(ct).ConfigureAwait(false);
+                NamedPipeServerStream current = next;
+                next = null;
+                try
+                {
+                    await current.WaitForConnectionAsync(ct).ConfigureAwait(false);
+                    next = CreateServer();
 
-                using StreamReader reader = new(server, Encoding.UTF8);
-                string? line = await reader.ReadLineAsync(ct).ConfigureAwait(false);
-                if (line is null)
-                    continue;
-
-                string[] args = JsonSerializer.Deserialize<string[]>(line) ?? [];
-                onLaunch(args);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-            catch (Exception ex) when (ex is IOException or JsonException)
-            {
-                // A client that disconnected early or sent garbage; keep serving.
+                    using StreamReader reader = new(current, Encoding.UTF8);
+                    string? line = await reader.ReadLineAsync(ct).ConfigureAwait(false);
+                    if (line is not null)
+                        onLaunch(JsonSerializer.Deserialize<string[]>(line) ?? []);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+                catch (Exception ex) when (ex is IOException or JsonException)
+                {
+                    // A client that disconnected early or sent garbage; keep serving.
+                }
+                finally
+                {
+                    await current.DisposeAsync().ConfigureAwait(false);
+                }
+                next ??= CreateServer();
             }
         }
+        catch (IOException)
+        {
+            // The pipe couldn't be created (e.g. another server owns the name).
+        }
+        finally
+        {
+            if (next is not null)
+                await next.DisposeAsync().ConfigureAwait(false);
+        }
     }
+
+    private NamedPipeServerStream CreateServer() =>
+        new(
+            _pipeName,
+            PipeDirection.In,
+            NamedPipeServerStream.MaxAllowedServerInstances,
+            PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly
+        );
 
     public void Dispose()
     {

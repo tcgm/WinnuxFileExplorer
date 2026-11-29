@@ -6,6 +6,9 @@ using Mocks;
 
 namespace Tests.Core.SettingsTests;
 
+// Both settings test classes change the global FileSurferSettings, so they must not run
+// in parallel with each other.
+[Collection("Global settings")]
 public class SettingsWindowViewModelTests
 {
     private static readonly HashSet<string> UnmappedSettingsRecordProperties =
