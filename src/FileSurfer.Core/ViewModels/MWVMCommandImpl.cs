@@ -567,20 +567,20 @@ public sealed partial class MainWindowViewModel
         if (SelectedFiles.Count > 0)
             selectedPaths = SelectedFiles.Select(entry => entry.Name).ToHashSet();
 
-        FileEntries.Clear();
+        // Folders first, then files; one Reset for the whole list.
+        List<FileSystemEntryViewModel> ordered = new(dirs.Length + files.Length);
         if (!sortReversed || sortBy is SortBy.Type or SortBy.Size)
-            for (int i = 0; i < dirs.Length; i++)
-                FileEntries.Add(dirs[i]);
+            ordered.AddRange(dirs);
         else
             for (int i = dirs.Length - 1; i >= 0; i--)
-                FileEntries.Add(dirs[i]);
+                ordered.Add(dirs[i]);
 
         if (!sortReversed)
-            for (int i = 0; i < files.Length; i++)
-                FileEntries.Add(files[i]);
+            ordered.AddRange(files);
         else
             for (int i = files.Length - 1; i >= 0; i--)
-                FileEntries.Add(files[i]);
+                ordered.Add(files[i]);
+        FileEntries.ReplaceAll(ordered);
 
         if (selectedPaths is null)
             return;

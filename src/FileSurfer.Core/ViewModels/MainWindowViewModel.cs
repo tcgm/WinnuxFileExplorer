@@ -258,7 +258,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// <summary>
     /// Holds <see cref="FileSystemEntryViewModel"/>s displayed in the main window.
     /// </summary>
-    public ObservableCollection<FileSystemEntryViewModel> FileEntries { get; } = new();
+    public BulkObservableCollection<FileSystemEntryViewModel> FileEntries { get; } = new();
 
     /// <summary>
     /// Holds the currently selected <see cref="FileSystemEntryViewModel"/>s.
