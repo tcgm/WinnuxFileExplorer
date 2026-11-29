@@ -204,22 +204,27 @@ public class ClipboardManager : IClipboardManager
         CancellationToken ct
     )
     {
-        if (await _osClipboard.TryGetBitmapAsync() is Bitmap bitmap)
-            return await SaveImageToPath(destination, bitmap);
-
-        if (await _osClipboard.TryGetTextAsync() is string text)
-            return await SaveTextToPath(destination, text);
-
-        if (
-            await _osClipboard.TryGetFilesAsync() is IFileSystemEntry[] items
-            && !CompareClipboards(items, _programClipboard)
-        )
+        // Files first: other file managers (Nautilus, Dolphin, Explorer) put the copied paths on
+        // the clipboard as text as well, and pasting those must paste the files, not a text file.
+        IFileSystemEntry[]? osFiles = await _osClipboard.TryGetFilesAsync();
+        if (osFiles is { Length: > 0 })
         {
-            _pasteType = PasteType.Copy;
-            _programClipboard.Clear();
-            _programClipboard.AddRange(items);
-            _originFs = _localFs;
-            _originPath = DetermineBaseLocation();
+            if (!CompareClipboards(osFiles, _programClipboard))
+            {
+                _pasteType = PasteType.Copy;
+                _programClipboard.Clear();
+                _programClipboard.AddRange(osFiles);
+                _originFs = _localFs;
+                _originPath = DetermineBaseLocation();
+            }
+        }
+        else
+        {
+            if (await _osClipboard.TryGetBitmapAsync() is Bitmap bitmap)
+                return await SaveImageToPath(destination, bitmap);
+
+            if (await _osClipboard.TryGetTextAsync() is string text)
+                return await SaveTextToPath(destination, text);
         }
 
         if (_originFs is null || _programClipboard.Count == 0)

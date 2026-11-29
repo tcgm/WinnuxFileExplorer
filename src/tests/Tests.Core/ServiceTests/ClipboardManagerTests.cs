@@ -42,6 +42,43 @@ public class ClipboardManagerTests
         );
     }
 
+    private sealed class FilesAndTextClipboard(IFileSystemEntry[] files) : MockClipboardProxy
+    {
+        public override Task<IFileSystemEntry[]?> TryGetFilesAsync() =>
+            Task.FromResult<IFileSystemEntry[]?>(files);
+
+        // File managers also offer the copied paths as text/plain.
+        public override Task<string?> TryGetTextAsync() =>
+            Task.FromResult<string?>(string.Join(Environment.NewLine, files.Select(f => f.PathToEntry)));
+    }
+
+    [Fact]
+    public async Task PasteAsync_ExternalFilesWithTextAlternative_PastesFilesNotText()
+    {
+        MockFileIoHandler ioHandler = new();
+        MockFileSystem fs = new()
+        {
+            Local = true,
+            FileIoHandler = ioHandler,
+            FileInfoProvider = new MockFileInfoProvider(),
+        };
+        FileEntry external = new("/other/app/a.txt", fs.FileInfoProvider.PathTools);
+        ClipboardManager manager = new(new FilesAndTextClipboard([external]), fs);
+
+        ValueResult<IUndoableFileOperation?> result = await manager.PasteAsync(
+            new Location(fs, "/dest"),
+            ProgressReporter.None,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsOk);
+        Assert.IsType<CopyFilesTo>(result.Value);
+        Assert.DoesNotContain(
+            ioHandler.Calls,
+            c => c.Method == nameof(MockFileIoHandler.WriteFileStreamAsync)
+        );
+    }
+
     [Fact]
     public async Task PasteAsync_EmptyClipboard_ReturnsError()
     {
