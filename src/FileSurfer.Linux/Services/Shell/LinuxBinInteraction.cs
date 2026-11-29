@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using FileSurfer.Core.Models;
 using FileSurfer.Core.Services.Shell;
 
@@ -45,6 +48,28 @@ public class LinuxBinInteraction : IBinInteraction
             ? SimpleResult.Error($"Could not find \"{originalPath}\" in trash.")
             : FreedesktopTrash.Restore(item);
     }
+
+    public bool SupportsTrashView => true;
+
+    public IReadOnlyList<TrashedItem> ListTrash() =>
+        FreedesktopTrash
+            .ListAll(FreedesktopTrash.AllDirs(_homeTrashDir, _uid))
+            .Select(item => new TrashedItem(
+                item.FilesPath,
+                Path.GetFileName(item.OriginalPath.TrimEnd('/')),
+                item.OriginalPath,
+                item.DeletionDate,
+                Directory.Exists(item.FilesPath)
+            ))
+            .ToList();
+
+    public IResult RestoreItem(TrashedItem item) =>
+        FreedesktopTrash.Restore(ToSpecItem(item));
+
+    public IResult PurgeItem(TrashedItem item) => FreedesktopTrash.Purge(ToSpecItem(item));
+
+    private static FreedesktopTrash.TrashItem ToSpecItem(TrashedItem item) =>
+        FreedesktopTrash.ForFilesPath(item.ItemPath, item.OriginalPath, item.DeletedAt);
 
     public IResult MoveFileToTrash(string filePath) => MoveEntryToTrash(filePath);
 

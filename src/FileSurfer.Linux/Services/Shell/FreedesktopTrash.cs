@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using FileSurfer.Core.Models;
 
 namespace FileSurfer.Linux.Services.Shell;
@@ -222,6 +223,142 @@ public static class FreedesktopTrash
             Directory.Delete(source, true);
         }
     }
+
+    /// <summary>
+    /// Enumerates every trash directory of the user: the home trash, plus per-volume trashes at
+    /// the top of each mounted filesystem (from <c>/proc/self/mounts</c>).
+    /// </summary>
+    public static IEnumerable<TrashDir> AllDirs(string homeTrashDir, int? uid)
+    {
+        yield return new TrashDir(homeTrashDir, null);
+        if (uid is null)
+            yield break;
+
+        string uidText = uid.Value.ToString(CultureInfo.InvariantCulture);
+        foreach (string mount in MountPoints())
+        {
+            string shared = Path.Combine(mount, ".Trash", uidText);
+            if (Directory.Exists(shared))
+                yield return new TrashDir(shared, mount);
+
+            string personal = Path.Combine(mount, $".Trash-{uidText}");
+            if (Directory.Exists(personal))
+                yield return new TrashDir(personal, mount);
+        }
+    }
+
+    private static IEnumerable<string> MountPoints()
+    {
+        string[] lines;
+        try
+        {
+            lines = File.ReadAllLines("/proc/self/mounts");
+        }
+        catch (Exception)
+        {
+            yield break;
+        }
+
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        foreach (string line in lines)
+        {
+            string[] fields = line.Split(' ');
+            if (fields.Length < 2)
+                continue;
+
+            // Spaces etc. in mount points are octal-escaped, e.g. "\040".
+            string mount = UnescapeMountField(fields[1]);
+            if (mount.StartsWith('/') && seen.Add(mount))
+                yield return mount;
+        }
+    }
+
+    /// <summary>
+    /// Decodes the octal escapes (<c>\040</c> for a space...) used in <c>/proc/self/mounts</c>.
+    /// </summary>
+    public static string UnescapeMountField(string field)
+    {
+        if (!field.Contains('\\'))
+            return field;
+
+        System.Text.StringBuilder sb = new(field.Length);
+        for (int i = 0; i < field.Length; i++)
+        {
+            if (field[i] == '\\' && IsOctal(field, i + 1))
+            {
+                sb.Append((char)Convert.ToInt32(field.Substring(i + 1, 3), 8));
+                i += 3;
+            }
+            else
+                sb.Append(field[i]);
+        }
+        return sb.ToString();
+    }
+
+    private static bool IsOctal(string s, int start) =>
+        start + 3 <= s.Length && s.Substring(start, 3).All(c => c is >= '0' and <= '7');
+
+    /// <summary>
+    /// Lists every entry in <paramref name="trashDirs"/>, newest first.
+    /// </summary>
+    public static List<TrashItem> ListAll(IEnumerable<TrashDir> trashDirs)
+    {
+        List<TrashItem> items = new();
+        foreach (TrashDir trash in trashDirs)
+        {
+            string infoDir = Path.Combine(trash.Path, "info");
+            if (!Directory.Exists(infoDir))
+                continue;
+
+            try
+            {
+                foreach (string infoPath in Directory.EnumerateFiles(infoDir, "*" + InfoExtension))
+                    if (ReadInfo(infoPath, trash) is { } item)
+                        items.Add(item);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Unreadable trash directory: skip it.
+            }
+        }
+        items.Sort((a, b) => b.DeletionDate.CompareTo(a.DeletionDate));
+        return items;
+    }
+
+    /// <summary>
+    /// Rebuilds the <see cref="TrashItem"/> for a trashed entry from its location in
+    /// <c>$trash/files/</c>.
+    /// </summary>
+    public static TrashItem ForFilesPath(string filesPath, string originalPath, DateTime deletedAt)
+    {
+        string trashDir = Path.GetDirectoryName(Path.GetDirectoryName(filesPath)!)!;
+        string infoPath = Path.Combine(trashDir, "info", Path.GetFileName(filesPath) + InfoExtension);
+        return new TrashItem(filesPath, infoPath, originalPath, deletedAt);
+    }
+
+    /// <summary>
+    /// Deletes <paramref name="item"/> and its info file permanently.
+    /// </summary>
+    public static IResult Purge(TrashItem item)
+    {
+        try
+        {
+            if (Directory.Exists(item.FilesPath) && !IsSymlink(item.FilesPath))
+                Directory.Delete(item.FilesPath, true);
+            else if (File.Exists(item.FilesPath) || IsSymlink(item.FilesPath))
+                File.Delete(item.FilesPath);
+
+            if (File.Exists(item.InfoPath))
+                File.Delete(item.InfoPath);
+            return SimpleResult.Ok();
+        }
+        catch (Exception ex)
+        {
+            return SimpleResult.Error(ex.Message);
+        }
+    }
+
+    private static bool IsSymlink(string path) => new FileInfo(path).LinkTarget is not null;
 
     /// <summary>
     /// Reads the real user id from <c>/proc/self/status</c>; <see langword="null"/> when

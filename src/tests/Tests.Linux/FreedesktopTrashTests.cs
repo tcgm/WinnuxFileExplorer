@@ -125,4 +125,40 @@ public sealed class FreedesktopTrashTests : IDisposable
         Assert.NotNull(item);
         Assert.Equal(Path.Combine(topDir, "photos/pic.png"), item.OriginalPath);
     }
+
+    [Fact]
+    public void ListTrash_ReturnsEntriesNewestFirst_AndPurgeRemovesBothFiles()
+    {
+        Trash("a.txt", Original("a.txt"), "a", "2026-11-28T09:00:00");
+        Trash("b.txt", Original("b.txt"), "b", "2026-11-28T11:00:00");
+        LinuxBinInteraction bin = Bin();
+
+        IReadOnlyList<FileSurfer.Core.Services.Shell.TrashedItem> items = bin.ListTrash();
+
+        Assert.Equal(["b.txt", "a.txt"], items.Select(i => i.Name));
+        Assert.Equal(Original("b.txt"), items[0].OriginalPath);
+
+        Assert.True(bin.PurgeItem(items[0]).IsOk);
+        Assert.False(File.Exists(Path.Combine(HomeTrash, "files", "b.txt")));
+        Assert.False(File.Exists(Path.Combine(HomeTrash, "info", "b.txt.trashinfo")));
+        Assert.Single(bin.ListTrash());
+    }
+
+    [Fact]
+    public void RestoreItem_PutsListedEntryBack()
+    {
+        Trash("a.txt", Original("a.txt"), "hello", "2026-11-28T09:00:00");
+        LinuxBinInteraction bin = Bin();
+
+        Assert.True(bin.RestoreItem(bin.ListTrash()[0]).IsOk);
+        Assert.Equal("hello", File.ReadAllText(Original("a.txt")));
+        Assert.Empty(bin.ListTrash());
+    }
+
+    [Theory]
+    [InlineData(@"/media/user/My\040Disk", "/media/user/My Disk")]
+    [InlineData("/plain", "/plain")]
+    [InlineData(@"/odd\x", @"/odd\x")]
+    public void UnescapeMountField_DecodesOctal(string field, string expected) =>
+        Assert.Equal(expected, FreedesktopTrash.UnescapeMountField(field));
 }

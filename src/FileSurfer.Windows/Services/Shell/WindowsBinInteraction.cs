@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.IO;
 using System;
 using System.Runtime.InteropServices;
 using FileSurfer.Core.Models;
@@ -103,6 +105,41 @@ public class WindowsBinInteraction : IBinInteraction
         catch
         {
             return DateTime.MinValue;
+        }
+    }
+
+    public bool SupportsTrashView => true;
+
+    public IReadOnlyList<TrashedItem> ListTrash() => RecycleBinFiles.List(UserBinDirs());
+
+    public IResult RestoreItem(TrashedItem item) => RecycleBinFiles.Restore(item);
+
+    public IResult PurgeItem(TrashedItem item) => RecycleBinFiles.Purge(item);
+
+    // <drive>\$Recycle.Bin\<current user's SID> on every ready fixed or removable drive.
+    private static IEnumerable<string> UserBinDirs()
+    {
+        string? sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
+        if (sid is null)
+            yield break;
+
+        foreach (DriveInfo drive in DriveInfo.GetDrives())
+        {
+            bool usable;
+            try
+            {
+                usable = drive.IsReady && drive.DriveType is DriveType.Fixed or DriveType.Removable;
+            }
+            catch (IOException)
+            {
+                usable = false;
+            }
+            if (!usable)
+                continue;
+
+            string binDir = Path.Combine(drive.RootDirectory.FullName, "$Recycle.Bin", sid);
+            if (Directory.Exists(binDir))
+                yield return binDir;
         }
     }
 

@@ -1,54 +1,54 @@
 ﻿using System;
+using System.Collections.Generic;
 using FileSurfer.Core.Models;
 
 namespace FileSurfer.Core.Services.Shell;
 
 /// <summary>
-/// Provides operations for moving entries to trash and restoring them by original path.
+/// An entry in the Recycle Bin / Trash.
 /// </summary>
+/// <param name="ItemPath">Where the trashed content currently lives (inside the trash).</param>
+/// <param name="Name">The entry's original name.</param>
+/// <param name="OriginalPath">Where it was deleted from; restoring puts it back here.</param>
+/// <param name="DeletedAt">When it was deleted (local time).</param>
+/// <param name="IsDirectory">Whether it is a directory.</param>
+public sealed record TrashedItem(
+    string ItemPath,
+    string Name,
+    string OriginalPath,
+    DateTime DeletedAt,
+    bool IsDirectory
+);
+
 public interface IBinInteraction : IDisposable
 {
-    /// <summary>
-    /// Moves a file to the trash.
-    /// </summary>
-    /// <param name="filePath">
-    /// The full path of the file to move to trash.
-    /// </param>
-    /// <returns>
-    /// The operation result, including any error details if moving the file fails.
-    /// </returns>
     public IResult MoveFileToTrash(string filePath);
 
-    /// <summary>
-    /// Moves a directory to the trash.
-    /// </summary>
-    /// <param name="dirPath">
-    /// The full path of the directory to move to trash.
-    /// </param>
-    /// <returns>
-    /// The operation result, including any error details if moving the directory fails.
-    /// </returns>
     public IResult MoveDirToTrash(string dirPath);
 
-    /// <summary>
-    /// Restores a file based on <paramref name="originalFilePath"/>.
-    /// </summary>
-    /// <param name="originalFilePath">
-    /// The original full path of the file before it was moved to trash.
-    /// </param>
-    /// <returns>
-    /// The operation result, including any error details if file restoration fails.
-    /// </returns>
     public IResult RestoreFile(string originalFilePath);
 
-    /// <summary>
-    /// Restores a directory based on <paramref name="originalDirPath"/>.
-    /// </summary>
-    /// <param name="originalDirPath">
-    /// The original full path of the directory before it was moved to trash.
-    /// </param>
-    /// <returns>
-    /// The operation result, including any error details if directory restoration fails.
-    /// </returns>
     public IResult RestoreDir(string originalDirPath);
+
+    /// <summary>
+    /// Gets whether the trash can be listed and managed (<see cref="ListTrash"/> and friends).
+    /// </summary>
+    public bool SupportsTrashView => false;
+
+    /// <summary>
+    /// Lists everything in the trash, across all drives.
+    /// </summary>
+    public IReadOnlyList<TrashedItem> ListTrash() => [];
+
+    /// <summary>
+    /// Moves <paramref name="item"/> back to its original location. Refuses to overwrite.
+    /// </summary>
+    public IResult RestoreItem(TrashedItem item) =>
+        SimpleResult.Error("Restoring from the trash is not supported here.");
+
+    /// <summary>
+    /// Deletes <paramref name="item"/> permanently.
+    /// </summary>
+    public IResult PurgeItem(TrashedItem item) =>
+        SimpleResult.Error("Deleting from the trash is not supported here.");
 }
