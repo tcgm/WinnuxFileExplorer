@@ -88,6 +88,11 @@ public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
     public Func<CancellationToken, SizeMeasurement>? Measure { get; init; }
 
     /// <summary>
+    /// Gets the header of the tab to open on ("Permissions"), or <see langword="null"/> for General.
+    /// </summary>
+    public string? InitialTab { get; init; }
+
+    /// <summary>
     /// Gets the name of the app that opens the file, if known.
     /// </summary>
     public string? OpensWith { get; init; }

@@ -20,6 +20,19 @@ public interface IFileProperties
     public IResult ShowFileProperties(FileSystemEntryViewModel entry);
 
     /// <summary>
+    /// Shows the properties dialog opened on a specific page: <c>"Security"</c> (Explorer's
+    /// Advanced security; the Permissions tab on Linux) or <c>"Sharing"</c>. Falls back to the
+    /// general page where the platform has no such page.
+    /// </summary>
+    public IResult ShowFileProperties(FileSystemEntryViewModel entry, string page) => ShowFileProperties(entry);
+
+    /// <summary>
+    /// Gets whether <see cref="ShowFileProperties(FileSystemEntryViewModel, string)"/> has the
+    /// given page.
+    /// </summary>
+    public bool HasPropertiesPage(string page) => false;
+
+    /// <summary>
     /// Determines whether the specified entry supports an "Open With" action.
     /// </summary>
     /// <param name="entry">

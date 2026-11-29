@@ -1363,6 +1363,7 @@ public partial class MainWindow : Window
         RibbonHomeTab.IsVisible = false;
         RibbonShareTab.IsVisible = true;
         RibbonViewTab.IsVisible = false;
+        UpdateShareTab();
     }
 
     private void RibbonViewTabSelected(object? sender, RoutedEventArgs e)
@@ -1394,13 +1395,11 @@ public partial class MainWindow : Window
         // Fallback: mailto: can't carry attachments, so list the paths in the body. The body is
         // escaped once, as a whole (it used to embed pre-escaped "%0D%0A" and escape it again).
         string body = string.Join("\r\n", paths);
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                $"mailto:?subject={Uri.EscapeDataString("Shared files")}&body={Uri.EscapeDataString(body)}")
-                { UseShellExecute = true });
-        }
-        catch { }
+        StartOrReport(
+            $"mailto:?subject={Uri.EscapeDataString("Shared files")}&body={Uri.EscapeDataString(body)}",
+            null,
+            "No email app could be opened"
+        );
     }
 
     // xdg-email (xdg-utils) opens the user's mail client with the files attached, like Explorer's
@@ -1426,87 +1425,52 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnPrintClicked(object sender, RoutedEventArgs e)
+    // ---- Share tab. Each platform gets what it really has: Windows' print verb, burn staging
+    // area, Windows Fax and Scan and the Sharing/Security pages; Linux prints through CUPS and
+    // maps Advanced security to the Permissions tab. Everything else is hidden there.
+    private void UpdateShareTab()
     {
-        if (_viewModel is null)
-            return;
-
-        foreach (FileSystemEntryViewModel entry in _viewModel.SelectedFiles.Where(e => !e.IsDirectory))
-        {
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                    entry.PathToEntry)
-                    { Verb = "print", UseShellExecute = true });
-            }
-            catch { }
-        }
+        BurnButton.IsVisible = OperatingSystem.IsWindows();
+        FaxButton.IsVisible = OperatingSystem.IsWindows();
+        ShareWithGroup.IsVisible = _viewModel?.HasPropertiesPage("Sharing") == true;
+        AdvancedSecurityGroup.IsVisible = _viewModel?.HasPropertiesPage("Security") == true;
     }
 
-    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-    private static extern bool SHObjectProperties(nint hwnd, uint shopObjectType, string pszObjectName, string? pszPropertyPage);
+    private async void OnPrintClicked(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not null)
+            await _viewModel.PrintSelectionAsync();
+    }
 
-    private void OnBurnToDiscClicked(object? sender, RoutedEventArgs e)
+    private void OnBurnToDiscClicked(object? sender, RoutedEventArgs e) =>
+        StartOrReport("explorer.exe", "shell:PublicBurning", "The disc burning folder couldn't be opened");
+
+    private void OnFaxClicked(object? sender, RoutedEventArgs e) =>
+        StartOrReport("wfs.exe", null, "Windows Fax and Scan couldn't be started");
+
+    private void StartOrReport(string program, string? arguments, string failure)
     {
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                "explorer.exe", "shell:PublicBurning")
-                { UseShellExecute = true });
+            System.Diagnostics.ProcessStartInfo psi = new(program) { UseShellExecute = true };
+            if (arguments is not null)
+                psi.Arguments = arguments;
+            using System.Diagnostics.Process? _ = System.Diagnostics.Process.Start(psi);
         }
-        catch { }
-    }
-
-    private void OnFaxClicked(object? sender, RoutedEventArgs e)
-    {
-        if (_viewModel is null)
-            return;
-
-        foreach (FileSystemEntryViewModel entry in _viewModel.SelectedFiles.Where(e => !e.IsDirectory))
+        catch (Exception ex)
         {
-            try
-            {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                    entry.PathToEntry) { Verb = "printto", UseShellExecute = true });
-            }
-            catch { }
+            _viewModel?.ReportError($"{failure}: {ex.Message}");
         }
     }
 
-    private void OnShareWithClicked(object? sender, RoutedEventArgs e)
-    {
-        if (_viewModel?.SelectedFiles.FirstOrDefault() is not FileSystemEntryViewModel entry)
-            return;
+    private void OnShareWithClicked(object? sender, RoutedEventArgs e) =>
+        _viewModel?.ShowSelectionPropertiesPage("Sharing");
 
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                entry.PathToEntry) { Verb = "share", UseShellExecute = true });
-        }
-        catch { }
-    }
+    private void OnRemoveAccessClicked(object? sender, RoutedEventArgs e) =>
+        _viewModel?.ShowSelectionPropertiesPage("Sharing");
 
-    private void OnRemoveAccessClicked(object? sender, RoutedEventArgs e)
-    {
-        if (_viewModel?.SelectedFiles.FirstOrDefault() is not FileSystemEntryViewModel entry)
-            return;
-
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
-                entry.PathToEntry) { Verb = "share", UseShellExecute = true });
-        }
-        catch { }
-    }
-
-    private void OnAdvancedSecurityClicked(object? sender, RoutedEventArgs e)
-    {
-        if (_viewModel?.SelectedFiles.FirstOrDefault() is not FileSystemEntryViewModel entry)
-            return;
-
-        try { SHObjectProperties(0, 0x2, entry.PathToEntry, "Security"); }
-        catch { }
-    }
+    private void OnAdvancedSecurityClicked(object? sender, RoutedEventArgs e) =>
+        _viewModel?.ShowSelectionPropertiesPage("Security");
 
     private void SelectAllCheckboxClicked(object? sender, RoutedEventArgs e)
     {

@@ -108,6 +108,11 @@ public sealed partial class MainWindowViewModel
         _lastRefreshedUtc = DateTime.UtcNow;
     }
 
+    /// <summary>
+    /// Shows an error message to the user (for failures in window-level actions).
+    /// </summary>
+    public void ReportError(string message) => ShowError(message);
+
     private void ShowError(string? errorMessage)
     {
         if (!string.IsNullOrWhiteSpace(errorMessage))
@@ -1339,6 +1344,80 @@ public sealed partial class MainWindowViewModel
 
     private void ShowProperties(FileSystemEntryViewModel entry) =>
         ShowIfError(CurrentLocation.FileSystem.FileProperties.ShowFileProperties(entry));
+
+    /// <summary>
+    /// Gets whether the current location has a properties page named <paramref name="page"/>
+    /// ("Security", "Sharing").
+    /// </summary>
+    public bool HasPropertiesPage(string page) => CurrentLocation.FileSystem.FileProperties.HasPropertiesPage(page);
+
+    /// <summary>
+    /// Opens the first selected item's properties on <paramref name="page"/> (Share tab's
+    /// Advanced security, Specific people, Remove access).
+    /// </summary>
+    public void ShowSelectionPropertiesPage(string page)
+    {
+        if (SelectedFiles.FirstOrDefault() is { } entry)
+            ShowIfError(CurrentLocation.FileSystem.FileProperties.ShowFileProperties(entry, page));
+    }
+
+    /// <summary>
+    /// Prints the selected files (Share > Print): the shell's print verb on Windows, CUPS
+    /// (<c>lp</c>) on Linux. Folders are skipped, as in Explorer.
+    /// </summary>
+    public async Task PrintSelectionAsync()
+    {
+        string[] files = SelectedFiles.Where(e => !e.IsDirectory).Select(e => e.PathToEntry).ToArray();
+        if (files.Length == 0)
+        {
+            ShowError("Select one or more files to print.");
+            return;
+        }
+
+        IResult result = await Task.Run(() => PrintFiles(files));
+        ShowIfError(result);
+    }
+
+    private static IResult PrintFiles(string[] files)
+    {
+        Result result = Result.Ok();
+        foreach (string file in files)
+        {
+            try
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    using System.Diagnostics.Process? _ = System.Diagnostics.Process.Start(
+                        new System.Diagnostics.ProcessStartInfo(file) { Verb = "print", UseShellExecute = true }
+                    );
+                    continue;
+                }
+
+                System.Diagnostics.ProcessStartInfo psi = new("lp")
+                {
+                    UseShellExecute = false,
+                    RedirectStandardError = true,
+                    RedirectStandardOutput = true,
+                };
+                psi.ArgumentList.Add("--");
+                psi.ArgumentList.Add(file);
+                using System.Diagnostics.Process process = System.Diagnostics.Process.Start(psi)!;
+                string error = process.StandardError.ReadToEnd();
+                process.WaitForExit(15000);
+                if (process.ExitCode != 0)
+                    result.AddError($"\"{Path.GetFileName(file)}\" couldn't be printed: {error.Trim()}");
+            }
+            catch (System.ComponentModel.Win32Exception) when (!OperatingSystem.IsWindows())
+            {
+                return SimpleResult.Error("Printing needs CUPS (the \"lp\" command), which isn't installed.");
+            }
+            catch (Exception ex)
+            {
+                result.AddError($"\"{Path.GetFileName(file)}\" couldn't be printed: {ex.Message}");
+            }
+        }
+        return result;
+    }
 
     private async Task SynchronizeDirAsync(FileSystemEntryViewModel? entry)
     {

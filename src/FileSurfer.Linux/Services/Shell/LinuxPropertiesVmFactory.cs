@@ -21,7 +21,8 @@ public sealed record LinuxEntryDetails(
     string Permissions,
     string Owner,
     bool CanChangePermissions,
-    string? OpensWith
+    string? OpensWith,
+    string? Tab = null
 );
 
 /// <summary>
@@ -52,6 +53,7 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
             DateModified = details.Info.LastWriteTime,
             Owner = details.Owner,
             OpensWith = details.OpensWith,
+            InitialTab = details.Tab,
             ApplyPermissions = details.CanChangePermissions ? perms => SetPermissions(path, perms) : null,
             ReadOnlyReason = details.CanChangePermissions
                 ? null

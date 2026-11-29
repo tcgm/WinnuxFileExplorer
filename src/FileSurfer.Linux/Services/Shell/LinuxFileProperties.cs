@@ -26,7 +26,14 @@ public class LinuxFileProperties : IFileProperties
     /// </summary>
     public LinuxFileProperties(IPropertiesVmFactory vmFactory) => _vmFactory = vmFactory;
 
-    public IResult ShowFileProperties(FileSystemEntryViewModel entry)
+    public bool HasPropertiesPage(string page) => page == "Security";
+
+    public IResult ShowFileProperties(FileSystemEntryViewModel entry, string page) =>
+        ShowWithTab(entry, page == "Security" ? "Permissions" : null);
+
+    public IResult ShowFileProperties(FileSystemEntryViewModel entry) => ShowWithTab(entry, null);
+
+    private IResult ShowWithTab(FileSystemEntryViewModel entry, string? tab)
     {
         ValueResult<FileSystemInfo> infoResult = GetFileSystemInfo(entry);
         UnixFileInfo unixInfo = new(entry.PathToEntry);
@@ -43,7 +50,8 @@ public class LinuxFileProperties : IFileProperties
                 permsResult.Value,
                 ownerResult.Value,
                 CanChangePermissions(unixInfo),
-                entry.IsDirectory ? null : DefaultAppName(entry.PathToEntry)
+                entry.IsDirectory ? null : DefaultAppName(entry.PathToEntry),
+                tab
             )
         );
         propertiesVm.Show();

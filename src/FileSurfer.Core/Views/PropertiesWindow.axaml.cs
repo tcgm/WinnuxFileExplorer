@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -28,8 +29,12 @@ public partial class PropertiesWindow : Window
     protected override async void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        if (Vm is { } vm)
-            await vm.MeasureAsync(_cts.Token);
+        if (Vm is not { } vm)
+            return;
+
+        if (vm.InitialTab is { } tab && Tabs.Items.OfType<TabItem>().FirstOrDefault(t => Equals(t.Header, tab)) is { } item)
+            Tabs.SelectedItem = item;
+        await vm.MeasureAsync(_cts.Token);
     }
 
     protected override void OnClosed(EventArgs e)

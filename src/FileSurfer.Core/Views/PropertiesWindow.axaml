@@ -26,7 +26,7 @@
             <Button Classes="close-button" Click="ApplyClicked" Content="Apply" IsEnabled="{Binding IsDirty}" />
         </StackPanel>
 
-        <TabControl Padding="0" Classes="property-tabs">
+        <TabControl x:Name="Tabs" Padding="0" Classes="property-tabs">
             <TabItem Header="General">
                 <StackPanel Margin="12 12 12 0" Spacing="8">
                     <Grid ColumnDefinitions="Auto *">

@@ -56,6 +56,28 @@ public class WindowsFileProperties : IFileProperties
     )]
     private static extern bool ShellExecuteEx(ref ShellExecuteInfo lpExecInfo);
 
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    [SuppressMessage(
+        "Interoperability",
+        "SYSLIB1054:Use 'LibraryImportAttribute' instead of 'DllImportAttribute' to generate P/Invoke marshalling code at compile time",
+        Justification = "Wrong suggestion."
+    )]
+    [SuppressMessage(
+        "CodeQuality",
+        "IDE0079:Remove unnecessary suppression",
+        Justification = "It is necessary."
+    )]
+    private static extern bool SHObjectProperties(nint hwnd, uint objectType, string objectName, string? propertyPage);
+
+    private const uint ShopFilePath = 0x2;
+
+    public bool HasPropertiesPage(string page) => page is "Security" or "Sharing";
+
+    public IResult ShowFileProperties(FileSystemEntryViewModel entry, string page) =>
+        SHObjectProperties(0, ShopFilePath, entry.PathToEntry, page)
+            ? SimpleResult.Ok()
+            : SimpleResult.Error($"The {page} page couldn't be opened for \"{entry.Name}\".");
+
     public IResult ShowFileProperties(FileSystemEntryViewModel entry)
     {
         ShellExecuteInfo info = new();

@@ -57,7 +57,7 @@ These come before any new features.
 | Home › New | Partial | Folder plus a broken "Text file". No templates. "Easy access" only pins. |
 | Home › Open | Partial | Open, Edit (notepad) and Properties work. "History" is just Undo. |
 | Home › Select | Done | Select all, select none, invert. |
-| Share tab | Stub | Only Zip works. On Linux, Print, Fax and Share just open the file. Burn and Advanced security fail silently. Email puts paths in the body with no attachment. Every handler ignores errors (`catch { }`). |
+| Share tab | Done | Every button now does what it says, and failures are reported. Email attaches files (xdg-email on Linux; mailto lists the paths elsewhere). Zip. Print uses the shell print verb on Windows and CUPS `lp` on Linux, with a clear message when CUPS is missing. Advanced security opens the Security page on Windows and the Permissions tab of Properties on Linux. *Windows only*: Burn to disc (opens the burn staging folder), Fax (Windows Fax and Scan) and Share with / Remove access (the Sharing page). These are hidden on Linux, which has no counterpart. Still to do: Samba usershares for "Share with" on Linux. |
 | View › Panes | Partial | The toggles work, but their state isn't saved. The details pane is a bottom strip, not a right-hand pane. |
 | View › Current view | Stub | Sort works. Group by only re-sorts. Add columns and Size all columns to fit run an empty method. |
 | View › Show/hide | Partial | Check boxes, extensions and hidden items work. Hide selected is a stub. |
