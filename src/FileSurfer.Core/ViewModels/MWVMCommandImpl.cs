@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -173,6 +174,59 @@ public sealed partial class MainWindowViewModel
             await SetLocationAsync(_localFs.GetLocation(dir));
         else
             await OpenLocalFileAsync(entry.PathToEntry);
+    }
+
+    /// <summary>
+    /// Gets the local folder that dropped items would go into when dropped on the file list's
+    /// background (the current folder), or <see langword="null"/> when it isn't a local folder.
+    /// </summary>
+    public string? CurrentDropFolder => CurrentLocation.FileSystem.IsLocal() ? CurrentLocation.Path : null;
+
+    /// <summary>
+    /// Copies or moves dropped local items into <paramref name="destinationDir"/> (drag and drop).
+    /// Items dropped onto themselves, into their own subfolders, or moved into the folder they
+    /// are already in are skipped. Undoable, and never overwrites (like copy/paste).
+    /// </summary>
+    public async Task DropPathsAsync(IReadOnlyList<string> sourcePaths, string destinationDir, bool move)
+    {
+        string dest = LocalPathTools.NormalizePath(destinationDir);
+        List<IFileSystemEntry> entries = new();
+        foreach (string raw in sourcePaths)
+        {
+            string path = LocalPathTools.NormalizePath(raw);
+            bool isDir = Directory.Exists(path);
+            if (!isDir && !File.Exists(path))
+                continue;
+            if (LocalPathTools.PathsAreEqualNormalized(path, dest))
+                continue; // onto itself
+            if (isDir && IsSameOrInside(dest, path))
+                continue; // into its own subfolder
+            if (move && LocalPathTools.PathsAreEqualNormalized(LocalPathTools.GetParentDir(path), dest))
+                continue; // already there
+
+            entries.Add(
+                isDir
+                    ? new DirectoryEntry(path, LocalPathTools.Instance)
+                    : new FileEntry(path, LocalPathTools.Instance)
+            );
+        }
+        if (entries.Count == 0)
+            return;
+
+        IFileSystemEntry[] items = entries.ToArray();
+        IUndoableFileOperation op = move
+            ? new MoveFilesTo(_localFs.LocalFileInfoProvider, _localFs.FileIoHandler, items, dest)
+            : new CopyFilesTo(_localFs.LocalFileInfoProvider, _localFs.FileIoHandler, items, dest);
+
+        IResult result = await _dialogService.BackgroundDialogAsync(
+            move ? "Moving files" : "Copying files",
+            op.InvokeAsync
+        );
+        ShowIfError(result);
+        if (result.IsOk)
+            _undoRedoHistory.AddNewNode(op);
+
+        HardReload();
     }
 
     private async Task ReleaseDriveAsync(SideBarEntryViewModel entry, bool eject)

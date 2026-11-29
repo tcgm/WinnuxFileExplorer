@@ -12,9 +12,11 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Markup.Xaml.Templates;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileSurfer.Core.Models;
 using FileSurfer.Core.ViewModels;
 using FileSurfer.Core.Views.Helpers;
 using LibVLCSharp.Shared;
@@ -58,6 +60,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         SetupMarqueeSelection();
         SetupGroupHeaders();
+        SetupDragAndDrop();
 
         if (
             Resources["ListViewTemplate"] is not DataTemplate listViewTemplate
@@ -441,6 +444,160 @@ public partial class MainWindow : Window
     // The entries in display order (without group headers).
     private List<FileSystemEntryViewModel> DisplayedEntries() =>
         FileDisplay.Items.OfType<FileSystemEntryViewModel>().ToList();
+
+    // ---- Drag and drop (Explorer rules: same volume moves, other volume copies; Ctrl copies,
+    // Shift moves). Our own drags also carry the paths in an app-specific format.
+    private static readonly DataFormat<string> InternalPathsFormat =
+        DataFormat.CreateStringApplicationFormat("winnux-dragged-paths");
+    private const double DragThreshold = 6;
+    private Point? _dragStart;
+    private FileSystemEntryViewModel? _deferredSelect;
+
+    private void SetupDragAndDrop()
+    {
+        FileDisplay.AddHandler(PointerPressedEvent, DragSourcePressed, RoutingStrategies.Tunnel);
+        FileDisplay.AddHandler(PointerMovedEvent, DragSourceMoved, RoutingStrategies.Tunnel);
+        FileDisplay.AddHandler(PointerReleasedEvent, DragSourceReleased, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+
+        foreach (Control target in new Control[] { FileDisplay, QuickAccessListBox, FrequentListBox, SpecialsListBox, DrivesListBox })
+        {
+            DragDrop.SetAllowDrop(target, true);
+            target.AddHandler(DragDrop.DragOverEvent, OnDragOver);
+            target.AddHandler(DragDrop.DropEvent, OnDrop);
+        }
+    }
+
+    private void DragSourcePressed(object? sender, PointerPressedEventArgs e)
+    {
+        _dragStart = null;
+        _deferredSelect = null;
+        if (!e.GetCurrentPoint(FileDisplay).Properties.IsLeftButtonPressed)
+            return;
+        if (e.Source is not Visual source || source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not { } container)
+            return;
+        if (FileDisplay.ItemFromContainer(container) is not FileSystemEntryViewModel entry)
+            return;
+
+        _dragStart = e.GetPosition(FileDisplay);
+
+        // Pressing an already-selected item of a multi-selection keeps the selection until the
+        // button is released, so the whole selection can be dragged (as in Explorer).
+        if (
+            e.KeyModifiers == KeyModifiers.None
+            && _viewModel is { SelectedFiles.Count: > 1 }
+            && _viewModel.SelectedFiles.Contains(entry)
+        )
+        {
+            _deferredSelect = entry;
+            e.Handled = true;
+        }
+    }
+
+    private void DragSourceReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_deferredSelect is { } entry && _dragStart is not null)
+            FileDisplay.SelectedItem = entry; // it was a click after all
+        _deferredSelect = null;
+        _dragStart = null;
+    }
+
+    private async void DragSourceMoved(object? sender, PointerEventArgs e)
+    {
+        if (_dragStart is not { } start || _viewModel is null || MarqueeRect.IsVisible)
+            return;
+        if (!e.GetCurrentPoint(FileDisplay).Properties.IsLeftButtonPressed)
+        {
+            _dragStart = null;
+            return;
+        }
+
+        Point now = e.GetPosition(FileDisplay);
+        if (Math.Abs(now.X - start.X) < DragThreshold && Math.Abs(now.Y - start.Y) < DragThreshold)
+            return;
+
+        _dragStart = null;
+        _deferredSelect = null;
+        if (_viewModel.CurrentDropFolder is null || _viewModel.SelectedFiles.Count == 0)
+            return; // only local files can be dragged
+
+        string[] paths = _viewModel.SelectedFiles.Select(f => f.PathToEntry).ToArray();
+        DataTransfer data = new();
+        data.Add(DataTransferItem.Create(InternalPathsFormat, string.Join('\n', paths)));
+        foreach (FileSystemEntryViewModel item in _viewModel.SelectedFiles.ToArray())
+        {
+            IStorageItem? storage = item.IsDirectory
+                ? await StorageProvider.TryGetFolderFromPathAsync(item.PathToEntry)
+                : await StorageProvider.TryGetFileFromPathAsync(item.PathToEntry);
+            if (storage is not null)
+                data.Add(DataTransferItem.CreateFile(storage));
+        }
+
+        await DragDrop.DoDragDropAsync(e, data, DragDropEffects.Copy | DragDropEffects.Move);
+    }
+
+    private static string[] DraggedPaths(DragEventArgs e)
+    {
+        if (e.DataTransfer.TryGetValue(InternalPathsFormat) is { Length: > 0 } internalPaths)
+            return internalPaths.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        return e.DataTransfer.TryGetFiles() is { } files
+            ? files.Select(f => f.TryGetLocalPath()).OfType<string>().ToArray()
+            : [];
+    }
+
+    // The folder a drop at this point would go into: a folder item under the pointer, a folder or
+    // drive in the navigation pane, or the current folder (file list background).
+    private string? DropTargetFolder(object? sender, DragEventArgs e)
+    {
+        if (e.Source is Visual source)
+        {
+            Control? container =
+                (Control?)source.FindAncestorOfType<ListBoxItem>(includeSelf: true)
+                ?? source.FindAncestorOfType<TreeViewItem>(includeSelf: true);
+            switch (container?.DataContext)
+            {
+                case FileSystemEntryViewModel { IsDirectory: true } dir when _viewModel?.CurrentDropFolder is not null:
+                    return dir.PathToEntry;
+                case SideBarEntryViewModel { IsDirectory: true, IsPlaceholder: false } side when !string.IsNullOrEmpty(side.PathToEntry):
+                    return side.PathToEntry;
+            }
+        }
+        return ReferenceEquals(sender, FileDisplay) ? _viewModel?.CurrentDropFolder : null;
+    }
+
+    private static DragDropEffects DropEffect(DragEventArgs e, string[] paths, string target)
+    {
+        if (paths.Length == 0)
+            return DragDropEffects.None;
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            return DragDropEffects.Copy;
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            return DragDropEffects.Move;
+        return VolumeTools.SameVolume(paths[0], target) ? DragDropEffects.Move : DragDropEffects.Copy;
+    }
+
+    private void OnDragOver(object? sender, DragEventArgs e)
+    {
+        string[] paths = DraggedPaths(e);
+        e.DragEffects = DropTargetFolder(sender, e) is { } target
+            ? DropEffect(e, paths, target) & e.DragEffects
+            : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void OnDrop(object? sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        string[] paths = DraggedPaths(e);
+        if (_viewModel is null || DropTargetFolder(sender, e) is not { } target)
+            return;
+
+        DragDropEffects effect = DropEffect(e, paths, target);
+        if (effect == DragDropEffects.None)
+            return;
+
+        await _viewModel.DropPathsAsync(paths, target, move: effect == DragDropEffects.Move);
+    }
 
     // ---- View shortcuts (Ctrl+Shift+1..8, Ctrl+mouse wheel), ordered smallest to largest for the
     // wheel: Content, Tiles, Details, List, Small, Medium, Large, Extra large, Huge.

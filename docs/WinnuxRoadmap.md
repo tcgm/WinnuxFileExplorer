@@ -158,7 +158,7 @@ These come before any new features.
 | Properties: multi-selection, drive properties (pie chart) | Missing | *Linux/Windows*. |
 | Properties: Security / Permissions editing | Missing | *Linux*: owner, group and rwx editing (Linux's equivalent of the Security tab). |
 | Properties: Details tab (media metadata) | Missing | *Linux*. Native on Windows. |
-| Drag & drop: in-app, to/from other apps, onto the nav pane | Missing | There is no DragDrop code at all. |
+| Drag & drop: in-app, to/from other apps, onto the nav pane | Partial | Dragging the selection onto a folder in the list, the list background, or a folder/drive in the navigation pane moves (same volume) or copies (other volume). Ctrl forces copy, Shift forces move. Drops are undoable and never overwrite. Pressing a selected item keeps a multi-selection for dragging. Drags carry standard file items, so other apps can receive them and drops from other apps are accepted. Checked in-app on the Linux build (move into a folder, onto the nav pane, multi-selection). Not yet tested: dragging to/from other apps (Avalonia's X11 support for that is uncertain), and Windows. |
 | Right-drag menu (Copy here / Move here / Create shortcut here), Shift/Ctrl modifiers | Missing | |
 | Clipboard interop with other file managers | Partial | Cut/copy intent isn't published (`x-special/gnome-copied-files`, Preferred DropEffect), so a cut pastes as a copy elsewhere. |
 | Paste image/text from the clipboard as a file | Done | A FileSurfer extra. |
