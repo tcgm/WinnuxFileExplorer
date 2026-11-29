@@ -110,6 +110,8 @@ public sealed partial class MainWindowViewModel
     private async Task OpenEntryAsync(FileSystemEntryViewModel entry)
     {
         IFileSystem fs = CurrentLocation.FileSystem;
+        if (fs is RecycleBinFileSystem)
+            return; // deleted items aren't opened or browsed; restore them first
 
         if (entry.FileSystemEntry is DirectoryEntry)
             await SetNewLocationAsync(entry.PathToEntry);
@@ -543,7 +545,7 @@ public sealed partial class MainWindowViewModel
         // working directory.
         IsVersionControlled =
             FileSurferSettings.GitIntegration
-            && location.FileSystem is not ThisPcFileSystem
+            && location.FileSystem is not ThisPcFileSystem and not RecycleBinFileSystem
             && location.FileSystem.GitIntegration.InitIfGitRepository(location.Path);
 
         if (IsVersionControlled)
@@ -673,9 +675,11 @@ public sealed partial class MainWindowViewModel
     {
         if (ThisPcFileSystem.IsRootPath(path))
             return SetLocationAsync(ThisPcLocation);
+        if (RecycleBinFileSystem.IsRootPath(path) && _session.RecycleBin.IsSupported)
+            return SetLocationAsync(RecycleBinLocation);
 
-        // Folders and drives listed in This PC are real local paths.
-        IFileSystem fs = CurrentLocation.FileSystem is ThisPcFileSystem
+        // Paths reached from the virtual folders (This PC, Recycle Bin) are real local paths.
+        IFileSystem fs = CurrentLocation.FileSystem is ThisPcFileSystem or RecycleBinFileSystem
             ? _localFs
             : CurrentLocation.FileSystem;
         return SetLocationAsync(fs.GetLocation(path));
@@ -684,6 +688,69 @@ public sealed partial class MainWindowViewModel
     private Location ThisPcLocation => new(_session.ThisPc, ThisPcFileSystem.RootPath);
 
     private Task OpenThisPcAsync() => SetLocationAsync(ThisPcLocation);
+
+    private Location RecycleBinLocation => new(_session.RecycleBin, RecycleBinFileSystem.RootPath);
+
+    private Task OpenRecycleBinAsync() => SetLocationAsync(RecycleBinLocation);
+
+    private bool InRecycleBin => CurrentLocation.FileSystem is RecycleBinFileSystem;
+
+    private async Task RestoreSelectedAsync() =>
+        await RestoreItemsAsync(
+            SelectedFiles.Select(e => _session.RecycleBin.Find(e.PathToEntry)).OfType<TrashedItem>().ToArray()
+        );
+
+    private async Task RestoreAllAsync() =>
+        await RestoreItemsAsync(await Task.Run(() => _session.RecycleBin.Refresh().ToArray()));
+
+    private async Task RestoreItemsAsync(TrashedItem[] items)
+    {
+        if (!InRecycleBin || items.Length == 0)
+            return;
+
+        IBinInteraction bin = _localFs.BinInteraction;
+        IResult[] results = await Task.Run(() => items.Select(bin.RestoreItem).ToArray());
+        foreach (IResult result in results)
+            ShowIfError(result);
+        HardReload();
+    }
+
+    private async Task EmptyRecycleBinAsync()
+    {
+        TrashedItem[] items = await Task.Run(() => _session.RecycleBin.Refresh().ToArray());
+        if (items.Length == 0)
+            return;
+
+        string question =
+            items.Length == 1
+                ? $"Are you sure you want to permanently delete this {(items[0].IsDirectory ? "folder" : "file")}?\n\n{items[0].Name}"
+                : $"Are you sure you want to permanently delete these {items.Length} items?";
+        if (!await _dialogService.ConfirmationDialogAsync("Empty Recycle Bin", question))
+            return;
+
+        IBinInteraction bin = _localFs.BinInteraction;
+        IResult result = await _dialogService.BackgroundDialogAsync(
+            "Emptying the Recycle Bin",
+            (_, ct) =>
+                Task.Run<IResult>(
+                    () =>
+                    {
+                        Result combined = Result.Ok();
+                        foreach (TrashedItem item in items)
+                        {
+                            if (ct.IsCancellationRequested)
+                                break;
+                            combined.MergeResult(bin.PurgeItem(item));
+                        }
+                        return combined;
+                    },
+                    ct
+                )
+        );
+        ShowIfError(result);
+        if (InRecycleBin)
+            HardReload();
+    }
 
     private async Task GoBackAsync()
     {
@@ -1063,6 +1130,9 @@ public sealed partial class MainWindowViewModel
 
     private void CreateShortcut(FileSystemEntryViewModel entry)
     {
+        if (InRecycleBin)
+            return;
+
         IFileSystem fs = CurrentLocation.FileSystem;
 
         IResult result = entry.IsDirectory
@@ -1210,6 +1280,13 @@ public sealed partial class MainWindowViewModel
 
     private async Task MoveToTrashAsync()
     {
+        // Explorer: Delete inside the Recycle Bin deletes permanently (after confirmation).
+        if (InRecycleBin)
+        {
+            await Delete();
+            return;
+        }
+
         IFileSystem fs = CurrentLocation.FileSystem;
 
         IFileSystemEntry[] entries = SelectedFiles.ConvertToArray(entry => entry.FileSystemEntry);

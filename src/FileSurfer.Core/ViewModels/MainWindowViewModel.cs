@@ -197,6 +197,15 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
     private void BuildPathBreadcrumbs(string path)
     {
+        if (RecycleBinFileSystem.IsRootPath(path))
+        {
+            BreadcrumbSegments =
+            [
+                new BreadcrumbSegment(RecycleBinFileSystem.RootPath, RecycleBinFileSystem.RootPath, 0, HasChevron: false),
+            ];
+            return;
+        }
+
         if (ThisPcFileSystem.IsRootPath(path))
         {
             BreadcrumbSegments = [new BreadcrumbSegment(ThisPcFileSystem.RootPath, ThisPcFileSystem.RootPath, 0)];
@@ -328,6 +337,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
             SetSearchWaterMark(value);
             this.RaisePropertyChanged(nameof(IsLocal));
+            this.RaisePropertyChanged(nameof(IsRecycleBin));
             UpdateDirWatcher();
             if (_recordVisits && value.FileSystem.IsLocal())
                 _session.RecordVisit(value.Path);
@@ -591,6 +601,36 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// Gets the command that opens This PC (user folders and drives).
     /// </summary>
     public ReactiveCommand<Unit, Unit> OpenThisPcCommand { get; }
+
+    /// <summary>
+    /// Gets the command that opens the Recycle Bin.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> OpenRecycleBinCommand { get; }
+
+    /// <summary>
+    /// Gets the command that restores the selected Recycle Bin items.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> RestoreSelectedCommand { get; }
+
+    /// <summary>
+    /// Gets the command that restores everything in the Recycle Bin.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> RestoreAllCommand { get; }
+
+    /// <summary>
+    /// Gets the command that permanently deletes everything in the Recycle Bin.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> EmptyRecycleBinCommand { get; }
+
+    /// <summary>
+    /// Gets whether the Recycle Bin is the current location (shows its Manage tab and menu items).
+    /// </summary>
+    public bool IsRecycleBin => _currentLocation?.FileSystem is RecycleBinFileSystem;
+
+    /// <summary>
+    /// Gets whether this platform can show the Recycle Bin.
+    /// </summary>
+    public bool IsRecycleBinSupported => _session.RecycleBin.IsSupported;
 
     /// <summary>
     /// Gets the command that safely removes a drive (unmount, then eject or power off).
@@ -921,6 +961,14 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         NewFileCommand = ReactiveCommand.CreateFromTask(NewFileAsync, notSearching);
         NewTextDocumentCommand = ReactiveCommand.CreateFromTask(NewTextDocumentAsync, notSearching);
         OpenThisPcCommand = ReactiveCommand.CreateFromTask(OpenThisPcAsync);
+        IObservable<bool> inBin = this.WhenAnyValue(x => x.IsRecycleBin);
+        OpenRecycleBinCommand = ReactiveCommand.CreateFromTask(OpenRecycleBinAsync);
+        RestoreSelectedCommand = ReactiveCommand.CreateFromTask(
+            RestoreSelectedAsync,
+            inBin.CombineLatest(selection, (b, s) => b && s)
+        );
+        RestoreAllCommand = ReactiveCommand.CreateFromTask(RestoreAllAsync, inBin);
+        EmptyRecycleBinCommand = ReactiveCommand.CreateFromTask(EmptyRecycleBinAsync);
         EjectDriveCommand = ReactiveCommand.CreateFromTask<SideBarEntryViewModel>(
             entry => ReleaseDriveAsync(entry, eject: true)
         );

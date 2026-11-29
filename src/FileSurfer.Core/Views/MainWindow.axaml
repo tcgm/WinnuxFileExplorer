@@ -404,6 +404,14 @@
                                      Content="View"
                                      GroupName="RibbonTabs"
                                      Checked="RibbonViewTabSelected" />
+                        <!--  Explorer's contextual "Recycle Bin Tools > Manage" tab  -->
+                        <RadioButton x:Name="BinTabButton"
+                                     Classes="RibbonTabButton"
+                                     Content="Manage"
+                                     GroupName="RibbonTabs"
+                                     IsVisible="{Binding IsRecycleBin}"
+                                     ToolTip.Tip="Recycle Bin Tools"
+                                     Checked="RibbonBinTabSelected" />
                     </StackPanel>
                 </DockPanel>
                 <!--  Tab content  -->
@@ -827,6 +835,41 @@
                         </Border>
                     </StackPanel>
                     <!--  View tab (initially hidden)  -->
+                    <StackPanel x:Name="RibbonBinTab" IsVisible="False" Orientation="Horizontal">
+                        <Border Classes="RibbonGroup">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Manage" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="RibbonButton StateButton" Command="{Binding EmptyRecycleBinCommand}" VerticalAlignment="Stretch" ToolTip.Tip="Permanently delete everything in the Recycle Bin">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF1F8;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Empty&#x0a;Recycle Bin" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="RibbonGroup">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Restore" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="RibbonButton StateButton" Command="{Binding RestoreAllCommand}" VerticalAlignment="Stretch" ToolTip.Tip="Put everything back where it was deleted from">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0E2;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Restore&#x0a;all items" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="RibbonButton StateButton" Command="{Binding RestoreSelectedCommand}" VerticalAlignment="Stretch" ToolTip.Tip="Put the selected items back where they were deleted from">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF01E;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Restore the&#x0a;selected items" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+
                     <StackPanel x:Name="RibbonViewTab" IsVisible="False" Orientation="Horizontal">
                         <!--  Panes group: 3 small toggle buttons  -->
                         <Border Classes="RibbonGroup">
@@ -1494,6 +1537,17 @@
                             </StackPanel>
                         </Button>
 
+                        <Button Classes="SideBarLinkButton"
+                                Margin="0"
+                                Command="{Binding OpenRecycleBinCommand}"
+                                IsVisible="{Binding IsRecycleBinSupported}"
+                                ToolTip.Tip="Deleted files and folders">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="SideBarLinkIcon" Text="&#xF1F8;" />
+                                <TextBlock Classes="FileInfo" FontFamily="Arial" Text="Recycle Bin" />
+                            </StackPanel>
+                        </Button>
+
                         <StackPanel IsVisible="{Binding ItemCount, ElementName=SpecialsListBox, Converter={StaticResource IsNotEmptyConverter}}">
                             <TextBlock x:Name="SpecialsLabel" Classes="SidebarLabel" Text="Special Folders" />
                             <TreeView x:Name="SpecialsListBox"
@@ -1718,6 +1772,7 @@
                                             <MenuItem Classes="ContextMenuItem" Click="OnRenameClicked" Header="Rename" />
 
                                             <Separator Classes="ContextMenuSeparator" />
+                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).RestoreSelectedCommand}" Header="Restore" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).IsRecycleBin}" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ShowPropertiesCommand}" CommandParameter="{Binding}" Header="Properties" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).SyncDirCommand}" CommandParameter="{Binding}" Header="Synchronize this directory">
                                                 <MenuItem.IsVisible>

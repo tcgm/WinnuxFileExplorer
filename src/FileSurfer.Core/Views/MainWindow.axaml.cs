@@ -151,6 +151,15 @@ public partial class MainWindow : Window
                     : SelectionMode.Multiple;
                 break;
 
+            // Explorer opens the contextual Manage tab on entering the Recycle Bin and drops it
+            // (back to Home) on leaving.
+            case nameof(MainWindowViewModel.IsRecycleBin):
+                if (_viewModel.IsRecycleBin)
+                    BinTabButton.IsChecked = true;
+                else if (BinTabButton.IsChecked == true)
+                    HomeTabButton.IsChecked = true;
+                break;
+
             case nameof(MainWindowViewModel.BreadcrumbSegments):
                 Dispatcher.UIThread.Post(
                     () => BreadcrumbScrollViewer.Offset = new Vector(double.MaxValue, 0),
@@ -577,8 +586,17 @@ public partial class MainWindow : Window
     /// <summary>
     /// Opens the application settings window.
     /// </summary>
+    private void RibbonBinTabSelected(object? sender, RoutedEventArgs e)
+    {
+        RibbonHomeTab.IsVisible = false;
+        RibbonShareTab.IsVisible = false;
+        RibbonViewTab.IsVisible = false;
+        RibbonBinTab.IsVisible = true;
+    }
+
     private void RibbonHomeTabSelected(object? sender, RoutedEventArgs e)
     {
+        RibbonBinTab.IsVisible = false;
         RibbonHomeTab.IsVisible = true;
         RibbonShareTab.IsVisible = false;
         RibbonViewTab.IsVisible = false;
@@ -586,6 +604,7 @@ public partial class MainWindow : Window
 
     private void RibbonShareTabSelected(object? sender, RoutedEventArgs e)
     {
+        RibbonBinTab.IsVisible = false;
         RibbonHomeTab.IsVisible = false;
         RibbonShareTab.IsVisible = true;
         RibbonViewTab.IsVisible = false;
@@ -593,6 +612,7 @@ public partial class MainWindow : Window
 
     private void RibbonViewTabSelected(object? sender, RoutedEventArgs e)
     {
+        RibbonBinTab.IsVisible = false;
         RibbonHomeTab.IsVisible = false;
         RibbonShareTab.IsVisible = false;
         RibbonViewTab.IsVisible = true;
