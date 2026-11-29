@@ -85,11 +85,11 @@
                                Text="{Binding DisplayName}" />
                 </Canvas>
 
-                <TextBlock Grid.Column="3" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Modified}" Classes="FileInfo" Text="{Binding LastModified}" />
+                <TextBlock Grid.Column="3" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.ShowModified}" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Modified}" Classes="FileInfo" Text="{Binding LastModified}" />
 
-                <TextBlock Grid.Column="4" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Type}" Classes="FileInfo" Text="{Binding Type}" />
+                <TextBlock Grid.Column="4" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.ShowType}" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Type}" Classes="FileInfo" Text="{Binding Type}" />
 
-                <TextBlock Grid.Column="5" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Size}" Classes="FileInfo" Text="{Binding Size}" TextAlignment="Right" />
+                <TextBlock Grid.Column="5" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.ShowSize}" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Size}" Classes="FileInfo" Text="{Binding Size}" TextAlignment="Right" />
 
                 <CheckBox Grid.Column="6"
                           Classes="StagedCheckbox"
@@ -1686,6 +1686,15 @@
                           Margin="35 0 0 0"
                           IsVisible="{Binding ItemTemplate, ElementName=FileDisplay, Converter={StaticResource SameObjectConverter}, ConverterParameter={StaticResource ListViewTemplate}}"
                           RowDefinitions="*">
+                        <Grid.ContextMenu>
+                            <!--  Explorer: right-click a column header to choose the columns  -->
+                            <ContextMenu>
+                                <MenuItem Header="Name" IsChecked="True" IsEnabled="False" ToggleType="CheckBox" />
+                                <MenuItem Header="Date modified" IsChecked="{Binding ColumnWidths.ShowModified, Mode=TwoWay}" ToggleType="CheckBox" />
+                                <MenuItem Header="Type" IsChecked="{Binding ColumnWidths.ShowType, Mode=TwoWay}" ToggleType="CheckBox" />
+                                <MenuItem Header="Size" IsChecked="{Binding ColumnWidths.ShowSize, Mode=TwoWay}" ToggleType="CheckBox" />
+                            </ContextMenu>
+                        </Grid.ContextMenu>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="24" />
                             <ColumnDefinition Width="30" />
@@ -1714,7 +1723,7 @@
                                 <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Name" ToolTip.Tip="Drag to resize" />
                             </Panel>
                         </Border>
-                        <Border Grid.Column="3" Width="{Binding ColumnWidths.Modified}" Classes="LabelBorder">
+                        <Border Grid.Column="3" IsVisible="{Binding ColumnWidths.ShowModified}" Width="{Binding ColumnWidths.Modified}" Classes="LabelBorder">
                             <Panel>
                                 <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Date}" ToolTip.Tip="Sort by modified">
                                     <Grid ColumnDefinitions="Auto *">
@@ -1725,7 +1734,7 @@
                                 <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Modified" ToolTip.Tip="Drag to resize" />
                             </Panel>
                         </Border>
-                        <Border Grid.Column="4" Width="{Binding ColumnWidths.Type}" Classes="LabelBorder">
+                        <Border Grid.Column="4" IsVisible="{Binding ColumnWidths.ShowType}" Width="{Binding ColumnWidths.Type}" Classes="LabelBorder">
                             <Panel>
                                 <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Type}" ToolTip.Tip="Sort by type">
                                     <Grid ColumnDefinitions="Auto *">
@@ -1736,7 +1745,7 @@
                                 <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Type" ToolTip.Tip="Drag to resize" />
                             </Panel>
                         </Border>
-                        <Border Grid.Column="5" Width="{Binding ColumnWidths.Size}" Classes="LabelBorder">
+                        <Border Grid.Column="5" IsVisible="{Binding ColumnWidths.ShowSize}" Width="{Binding ColumnWidths.Size}" Classes="LabelBorder">
                             <Panel>
                                 <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Size}" ToolTip.Tip="Sort by size">
                                     <Grid ColumnDefinitions="Auto *">

@@ -18,6 +18,28 @@ public sealed class DetailsColumnWidths : ReactiveObject
     private double _modified = 160;
     private double _type = 130;
     private double _size = 90;
+    private bool _showModified = true;
+    private bool _showType = true;
+    private bool _showSize = true;
+
+    // Column chooser (right-click a column header). Name is always shown, as in Explorer.
+    public bool ShowModified
+    {
+        get => _showModified;
+        set => this.RaiseAndSetIfChanged(ref _showModified, value);
+    }
+
+    public bool ShowType
+    {
+        get => _showType;
+        set => this.RaiseAndSetIfChanged(ref _showType, value);
+    }
+
+    public bool ShowSize
+    {
+        get => _showSize;
+        set => this.RaiseAndSetIfChanged(ref _showSize, value);
+    }
 
     public double Name
     {
