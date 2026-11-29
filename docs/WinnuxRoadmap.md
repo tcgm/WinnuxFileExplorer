@@ -62,7 +62,7 @@ These come before any new features.
 | View › Current view | Stub | Sort works. Group by only re-sorts. Add columns and Size all columns to fit run an empty method. |
 | View › Show/hide | Partial | Check boxes, extensions and hidden items work. Hide selected is a stub. |
 | File menu | Partial | Has Terminal, Options and Close. Missing: Open new window, frequent places, Help. |
-| Contextual tabs (Drive / Picture / Manage / Search / Compressed Folder Tools) | Missing | |
+| Contextual tabs (Drive / Picture / Manage / Search / Compressed Folder Tools) | Partial | **Search Tools › Search** opens with a search: Open file location (goes to the result's folder with it selected) and Close search. **Compressed Folder Tools › Extract** appears when archives are selected: Extract To (Desktop, Downloads, Documents, Music, Pictures, Videos) and Extract all. **Drive Tools › Manage** appears at a drive's root or for a drive selected in This PC: Eject (or Unmount). **Recycle Bin Tools › Manage** (see §1.3). A contextual tab that stops applying falls back to Home, and every tab keeps the ribbon's height. Still to do: Picture Tools (rotate, set as background, which needs lossless JPEG rotation), Search Refine options, Drive Optimize / Cleanup / Format. |
 | Minimize ribbon (Ctrl+F1) | Missing | There is a compact-toolbar mode, but you can't toggle back to it. |
 | Quick Access Toolbar | Missing | |
 

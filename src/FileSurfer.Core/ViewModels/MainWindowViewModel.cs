@@ -539,6 +539,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             SetSearchWaterMark(value);
             this.RaisePropertyChanged(nameof(IsLocal));
             this.RaisePropertyChanged(nameof(IsRecycleBin));
+            RaiseContextualTabsChanged();
             UpdateDirWatcher();
             if (_recordVisits && value.FileSystem.IsLocal())
                 _session.RecordVisit(value.Path);
@@ -1242,6 +1243,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         FileSurferSettings.SettingsChanged += OnSettingsChanged;
         SelectedFiles.CollectionChanged += UpdateSelectionInfo;
         FileEntries.CollectionChanged += UpdateSelectionInfo;
+        // Drives load after the first location; the Drive Tools tab depends on them.
+        Drives.CollectionChanged += (_, _) => RaiseContextualTabsChanged();
         FileEntries.CollectionChanged += (_, _) => ScheduleRegroup();
         // Entries that leave the list are no longer selected. (The list box used to do this through
         // a two-way SelectedItems binding; without it, stale entries would stay "selected" after
@@ -1403,6 +1406,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
         SelectionInfo = selectionInfo;
         this.RaisePropertyChanged(nameof(SelectionNotEmpty));
+        RaiseContextualTabsChanged();
     }
 
     private void SetSearchWaterMark(Location location)

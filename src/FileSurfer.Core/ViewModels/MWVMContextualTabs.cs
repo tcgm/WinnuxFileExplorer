@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using FileSurfer.Core.Extensions;
+using FileSurfer.Core.Models;
+using FileSurfer.Core.Services.Dialogs;
+using ReactiveUI;
+
+namespace FileSurfer.Core.ViewModels;
+
+// Explorer's contextual ribbon tabs: Search Tools › Search, Compressed Folder Tools › Extract and
+// Drive Tools › Manage. Each appears only while it applies.
+public sealed partial class MainWindowViewModel
+{
+    /// <summary>
+    /// Gets whether every selected item is a local archive (Compressed Folder Tools).
+    /// </summary>
+    public bool SelectionIsArchive =>
+        SelectedFiles.Count > 0 && CurrentLocation.FileSystem.IsLocal() && SelectedFiles.All(e => e.IsArchived);
+
+    /// <summary>
+    /// Gets the drive the Drive Tools tab acts on: the drive selected in This PC, or the drive
+    /// whose root is the current folder. <see langword="null"/> when neither applies.
+    /// </summary>
+    public SideBarEntryViewModel? ContextDrive
+    {
+        get
+        {
+            if (SelectedFiles.Count == 1 && FindDrive(SelectedFiles[0].PathToEntry) is { } selected)
+                return selected;
+            return FindDrive(CurrentLocation.Path);
+        }
+    }
+
+    /// <summary>
+    /// Gets whether the Drive Tools tab is shown.
+    /// </summary>
+    public bool HasContextDrive => ContextDrive is not null;
+
+    private SideBarEntryViewModel? FindDrive(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+            return null;
+
+        string normalized = LocalPathTools.NormalizePath(path);
+        return Drives.FirstOrDefault(d =>
+            !d.IsPlaceholder
+            && !string.IsNullOrEmpty(d.PathToEntry)
+            && LocalPathTools.PathsAreEqualNormalized(LocalPathTools.NormalizePath(d.PathToEntry), normalized)
+        );
+    }
+
+    // Called when the selection or the location changes.
+    private void RaiseContextualTabsChanged()
+    {
+        this.RaisePropertyChanged(nameof(SelectionIsArchive));
+        this.RaisePropertyChanged(nameof(ContextDrive));
+        this.RaisePropertyChanged(nameof(HasContextDrive));
+    }
+
+    /// <summary>
+    /// Ejects (or, when it can't be ejected, unmounts) the Drive Tools tab's drive.
+    /// </summary>
+    public void EjectContextDrive()
+    {
+        if (ContextDrive is not { } drive)
+            return;
+
+        if (drive.CanEject)
+            EjectDriveCommand.Execute(drive).Subscribe();
+        else if (drive.CanUnmount)
+            UnmountDriveCommand.Execute(drive).Subscribe();
+        else
+            ShowError($"\"{drive.Name}\" can't be ejected.");
+    }
+
+    /// <summary>
+    /// Search Tools › Open file location: leaves the search for the folder holding the selected
+    /// result, with the result selected.
+    /// </summary>
+    public async Task OpenFileLocationAsync()
+    {
+        if (SelectedFiles.FirstOrDefault() is not { } entry)
+            return;
+
+        string parent = CurrentLocation.PathTools().GetParentDir(entry.PathToEntry);
+        if (string.IsNullOrEmpty(parent))
+            return;
+
+        await SetNewLocationAsync(parent);
+        await WaitForHardReloadAsync();
+        if (FileEntries.FirstOrDefault(e => e.Name == entry.Name) is { } inFolder)
+        {
+            SelectedFiles.Clear();
+            SelectedFiles.Add(inFolder);
+        }
+    }
+
+    /// <summary>
+    /// A quick destination of Compressed Folder Tools › Extract To.
+    /// </summary>
+    public sealed record ExtractDestination(string Name, string Path);
+
+    /// <summary>
+    /// Gets the user folders offered under Extract To, as in Explorer's gallery.
+    /// </summary>
+    public IReadOnlyList<ExtractDestination> ExtractDestinations
+    {
+        get
+        {
+            (string Name, Environment.SpecialFolder Folder)[] folders =
+            [
+                ("Desktop", Environment.SpecialFolder.DesktopDirectory),
+                ("Documents", Environment.SpecialFolder.MyDocuments),
+                ("Music", Environment.SpecialFolder.MyMusic),
+                ("Pictures", Environment.SpecialFolder.MyPictures),
+                ("Videos", Environment.SpecialFolder.MyVideos),
+            ];
+            List<ExtractDestination> result = folders
+                .Select(f => new ExtractDestination(f.Name, Environment.GetFolderPath(f.Folder)))
+                .ToList();
+            string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            result.Insert(1, new ExtractDestination("Downloads", downloads));
+            return result.Where(d => !string.IsNullOrEmpty(d.Path) && Directory.Exists(d.Path)).ToList();
+        }
+    }
+
+    /// <summary>
+    /// Extracts each selected archive into a folder named after it inside
+    /// <paramref name="destinationDir"/> (Extract To). Existing files are never replaced.
+    /// </summary>
+    public async Task ExtractSelectionToAsync(string destinationDir)
+    {
+        IFileSystem fs = CurrentLocation.FileSystem;
+        if (!fs.IsLocal())
+            return;
+
+        foreach (FileSystemEntryViewModel archive in SelectedFiles.Where(e => e.IsArchived).ToArray())
+        {
+            string target = Path.Combine(destinationDir, fs.ArchiveManager.ExtractFolderName(archive.PathToEntry));
+            IResult result = await _dialogService.BackgroundDialogAsync<IResult>(
+                $"Extracting \"{archive.Name}\"",
+                (r, ct) => fs.ArchiveManager.ExtractArchiveToAsync(archive.PathToEntry, target, r, ct)
+            );
+            ShowIfError(result);
+        }
+        HardReload();
+    }
+}

@@ -148,12 +148,14 @@ public partial class MainWindow : Window
             case nameof(MainWindowViewModel.Searching) when _viewModel.Searching:
                 FileDisplay.ItemTemplate = _searchViewTemplate;
                 FileDisplay.ItemsPanel = _listViewPanel;
+                SearchTabButton.IsChecked = true; // Search Tools opens with the search
                 break;
 
             case nameof(MainWindowViewModel.Searching):
                 FileDisplay.ItemTemplate = _previousTemplate;
                 FileDisplay.ItemsPanel = _previousPanel;
                 SearchBox.Text = string.Empty;
+                Dispatcher.UIThread.Post(() => LeaveTabIfHidden(SearchTabButton));
                 break;
 
             case nameof(MainWindowViewModel.IsLocal) when _backupDeleteKeyBinding is not null:
@@ -175,6 +177,15 @@ public partial class MainWindow : Window
                     BinTabButton.IsChecked = true;
                 else if (BinTabButton.IsChecked == true)
                     HomeTabButton.IsChecked = true;
+                break;
+
+            // Selection-driven tabs only appear (Explorer doesn't switch to them).
+            case nameof(MainWindowViewModel.SelectionIsArchive):
+                Dispatcher.UIThread.Post(() => LeaveTabIfHidden(ArchiveTabButton));
+                break;
+
+            case nameof(MainWindowViewModel.HasContextDrive):
+                Dispatcher.UIThread.Post(() => LeaveTabIfHidden(DriveTabButton));
                 break;
 
             case nameof(MainWindowViewModel.BreadcrumbSegments):
@@ -1341,38 +1352,84 @@ public partial class MainWindow : Window
     /// <summary>
     /// Opens the application settings window.
     /// </summary>
-    private void RibbonBinTabSelected(object? sender, RoutedEventArgs e)
+    // ---- Ribbon tabs. Each tab button shows its panel and hides the others.
+    private (RadioButton Button, Control Panel)[] RibbonTabs =>
+    [
+        (HomeTabButton, RibbonHomeTab),
+        (ShareTabButton, RibbonShareTab),
+        (ViewTabButton, RibbonViewTab),
+        (BinTabButton, RibbonBinTab),
+        (SearchTabButton, RibbonSearchTab),
+        (ArchiveTabButton, RibbonArchiveTab),
+        (DriveTabButton, RibbonDriveTab),
+    ];
+
+    private void ShowRibbonTab(Control panel)
     {
-        RibbonHomeTab.IsVisible = false;
-        RibbonShareTab.IsVisible = false;
-        RibbonViewTab.IsVisible = false;
-        RibbonBinTab.IsVisible = true;
+        foreach ((_, Control tabPanel) in RibbonTabs)
+            tabPanel.IsVisible = ReferenceEquals(tabPanel, panel);
     }
 
-    private void RibbonHomeTabSelected(object? sender, RoutedEventArgs e)
-    {
-        RibbonBinTab.IsVisible = false;
-        RibbonHomeTab.IsVisible = true;
-        RibbonShareTab.IsVisible = false;
-        RibbonViewTab.IsVisible = false;
-    }
+    private void RibbonBinTabSelected(object? sender, RoutedEventArgs e) => ShowRibbonTab(RibbonBinTab);
+
+    private void RibbonHomeTabSelected(object? sender, RoutedEventArgs e) => ShowRibbonTab(RibbonHomeTab);
 
     private void RibbonShareTabSelected(object? sender, RoutedEventArgs e)
     {
-        RibbonBinTab.IsVisible = false;
-        RibbonHomeTab.IsVisible = false;
-        RibbonShareTab.IsVisible = true;
-        RibbonViewTab.IsVisible = false;
+        ShowRibbonTab(RibbonShareTab);
         UpdateShareTab();
     }
 
-    private void RibbonViewTabSelected(object? sender, RoutedEventArgs e)
+    private void RibbonViewTabSelected(object? sender, RoutedEventArgs e) => ShowRibbonTab(RibbonViewTab);
+
+    private void RibbonContextualTabSelected(object? sender, RoutedEventArgs e)
     {
-        RibbonBinTab.IsVisible = false;
-        RibbonHomeTab.IsVisible = false;
-        RibbonShareTab.IsVisible = false;
-        RibbonViewTab.IsVisible = true;
+        foreach ((RadioButton button, Control panel) in RibbonTabs)
+            if (ReferenceEquals(button, sender))
+                ShowRibbonTab(panel);
+        if (ReferenceEquals(sender, ArchiveTabButton))
+            FillExtractToPanel();
     }
+
+    // A contextual tab that stops applying (search closed, archive deselected...) falls back to
+    // Home if it was the open tab, as in Explorer.
+    private void LeaveTabIfHidden(RadioButton button)
+    {
+        if (button.IsChecked == true && !button.IsVisible)
+            HomeTabButton.IsChecked = true;
+    }
+
+    private void FillExtractToPanel()
+    {
+        ExtractToPanel.Children.Clear();
+        if (_viewModel is null)
+            return;
+
+        foreach (MainWindowViewModel.ExtractDestination destination in _viewModel.ExtractDestinations)
+        {
+            Button button = new()
+            {
+                Content = new TextBlock { Text = destination.Name, Classes = { "RibbonSmallButtonLabel" } },
+                Height = 20,
+                MinWidth = 90,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
+            };
+            button.Classes.Add("RibbonSmallButton");
+            button.Classes.Add("StateButton");
+            ToolTip.SetTip(button, $"Extract to {destination.Path}");
+            string path = destination.Path;
+            button.Click += async (_, _) => await _viewModel.ExtractSelectionToAsync(path);
+            ExtractToPanel.Children.Add(button);
+        }
+    }
+
+    private async void OnOpenFileLocationClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not null)
+            await _viewModel.OpenFileLocationAsync();
+    }
+
+    private void OnEjectContextDriveClicked(object? sender, RoutedEventArgs e) => _viewModel?.EjectContextDrive();
 
     private void OnPasteShortcutClicked(object sender, RoutedEventArgs e) =>
         _viewModel?.PasteShortcutCommand.Execute().Subscribe();

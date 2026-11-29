@@ -451,6 +451,27 @@
                                      IsVisible="{Binding IsRecycleBin}"
                                      ToolTip.Tip="Recycle Bin Tools"
                                      Checked="RibbonBinTabSelected" />
+                        <RadioButton x:Name="SearchTabButton"
+                                     Classes="RibbonTabButton"
+                                     Content="Search"
+                                     GroupName="RibbonTabs"
+                                     IsVisible="{Binding Searching}"
+                                     ToolTip.Tip="Search Tools"
+                                     Checked="RibbonContextualTabSelected" />
+                        <RadioButton x:Name="ArchiveTabButton"
+                                     Classes="RibbonTabButton"
+                                     Content="Extract"
+                                     GroupName="RibbonTabs"
+                                     IsVisible="{Binding SelectionIsArchive}"
+                                     ToolTip.Tip="Compressed Folder Tools"
+                                     Checked="RibbonContextualTabSelected" />
+                        <RadioButton x:Name="DriveTabButton"
+                                     Classes="RibbonTabButton"
+                                     Content="Manage"
+                                     GroupName="RibbonTabs"
+                                     IsVisible="{Binding HasContextDrive}"
+                                     ToolTip.Tip="Drive Tools"
+                                     Checked="RibbonContextualTabSelected" />
                     </StackPanel>
                 </DockPanel>
                 <!--  Tab content  -->
@@ -458,7 +479,8 @@
                         BorderBrush="{DynamicResource SecondaryColor}"
                         BorderThickness="0 1 0 0"
                         Padding="4 0">
-                    <Panel>
+                    <!--  Every tab is as tall as Home, so switching tabs doesn't move the window content  -->
+                    <Panel MinHeight="84">
                     <!--  Home tab  -->
                     <StackPanel x:Name="RibbonHomeTab" Orientation="Horizontal">
                         <!--  Clipboard group: Pin(tall) | Copy/Cut/CopyPath(3 small) | Paste(2-row tall)+PasteShortcut(small)  -->
@@ -905,6 +927,75 @@
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF01E;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Restore the&#x0a;selected items" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!--  Contextual "Search Tools > Search" tab  -->
+                    <StackPanel x:Name="RibbonSearchTab" IsVisible="False" Orientation="Horizontal">
+                        <Border Classes="RibbonGroup">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Options" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="RibbonButton StateButton" Click="OnOpenFileLocationClicked" IsEnabled="{Binding SelectionNotEmpty}" VerticalAlignment="Stretch" ToolTip.Tip="Open the folder that contains the selected result">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF07C;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Open file&#x0a;location" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="RibbonGroup" BorderThickness="0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Close" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="RibbonButton StateButton" Command="{Binding CancelSearchCommand}" VerticalAlignment="Stretch" ToolTip.Tip="Close the search results">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF00D;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Close&#x0a;search" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                    <!--  Contextual "Compressed Folder Tools > Extract" tab  -->
+                    <StackPanel x:Name="RibbonArchiveTab" IsVisible="False" Orientation="Horizontal">
+                        <Border Classes="RibbonGroup">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Extract To" />
+                                <!--  Filled with the user folders when the tab opens  -->
+                                <WrapPanel x:Name="ExtractToPanel" MaxHeight="64" Orientation="Vertical" />
+                            </DockPanel>
+                        </Border>
+                        <Border Classes="RibbonGroup" BorderThickness="0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="RibbonButton StateButton" Command="{Binding ExtractArchiveCommand}" VerticalAlignment="Stretch" ToolTip.Tip="Extract the selected archives, choosing where">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF1C6;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Extract&#x0a;all" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                    <!--  Contextual "Drive Tools > Manage" tab  -->
+                    <StackPanel x:Name="RibbonDriveTab" IsVisible="False" Orientation="Horizontal">
+                        <Border Classes="RibbonGroup" BorderThickness="0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Media" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="RibbonButton StateButton" Click="OnEjectContextDriveClicked" VerticalAlignment="Stretch" ToolTip.Tip="Eject or unmount this drive">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF052;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Eject" />
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
