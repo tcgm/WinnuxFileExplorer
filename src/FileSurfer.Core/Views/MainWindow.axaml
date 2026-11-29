@@ -1370,11 +1370,17 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:BreadcrumbSegment">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Classes="BreadcrumbSeparator" IsVisible="{Binding IsNotFirst}" Text=" › " />
                                             <Button Classes="BreadcrumbButton"
                                                     Click="BreadcrumbSegmentClicked"
                                                     Content="{Binding Name}"
                                                     Tag="{Binding FullPath}" />
+                                            <!--  Explorer: the chevron after a segment lists that folder's subfolders  -->
+                                            <Button Classes="BreadcrumbChevron"
+                                                    Click="BreadcrumbChevronClicked"
+                                                    Content="›"
+                                                    IsVisible="{Binding HasChevron}"
+                                                    Tag="{Binding FullPath}"
+                                                    ToolTip.Tip="Show subfolders" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

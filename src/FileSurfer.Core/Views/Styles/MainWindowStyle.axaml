@@ -103,6 +103,29 @@
         <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
     </Style>
 
+    <Style Selector="Button.BreadcrumbChevron">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinWidth" Value="16" />
+        <Setter Property="Padding" Value="3 0 3 2" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        <Setter Property="Opacity" Value="0.6" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="3" />
+    </Style>
+
+    <Style Selector="Button.BreadcrumbChevron /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Button.BreadcrumbChevron:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SecondaryColor}" />
+    </Style>
+
     <Style Selector="TextBlock.BreadcrumbSeparator">
         <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
         <Setter Property="Opacity" Value="0.45" />

@@ -445,6 +445,29 @@ public partial class MainWindow : Window
             _viewModel?.SetNewLocationCommand.Execute(path).Subscribe();
     }
 
+    private const int MaxChevronItems = 500;
+
+    private async void BreadcrumbChevronClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string path } chevron || _viewModel is not { } viewModel)
+            return;
+
+        IReadOnlyList<(string Name, string Path)> subdirs =
+            await viewModel.GetSubdirectoriesAsync(path);
+
+        MenuFlyout flyout = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
+        if (subdirs.Count == 0)
+            flyout.Items.Add(new MenuItem { Header = "(no subfolders)", IsEnabled = false });
+
+        foreach ((string name, string target) in subdirs.Take(MaxChevronItems))
+        {
+            MenuItem item = new() { Header = name };
+            item.Click += (_, _) => viewModel.SetNewLocationCommand.Execute(target).Subscribe();
+            flyout.Items.Add(item);
+        }
+        flyout.ShowAt(chevron);
+    }
+
     private void EnterPathEditMode()
     {
         BreadcrumbBorder.IsVisible = false;

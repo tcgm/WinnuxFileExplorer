@@ -71,7 +71,7 @@ These come before any new features.
 | Feature | Status | Notes |
 |---|---|---|
 | Breadcrumbs | Partial | Segments are clickable. UNC paths split badly on Windows. |
-| Chevron (›) subfolder dropdowns | Missing | The separator is plain text. |
+| Chevron (›) subfolder dropdowns | Done | Every segment, the last included, is followed by a chevron that lists that folder's subfolders (local or SFTP); picking one navigates. Checked on the Linux build under Xvfb. |
 | Click-to-edit text mode | Done | |
 | Autocomplete / F4 history dropdown | Missing | |
 | Back / Forward / Up / Refresh | Done | Mouse X1/X2 buttons also work. |

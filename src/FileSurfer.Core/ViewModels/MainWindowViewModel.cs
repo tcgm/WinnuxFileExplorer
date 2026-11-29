@@ -182,7 +182,12 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             BreadcrumbSegments =
             [
                 .. BreadcrumbSegments,
-                new BreadcrumbSegment(_searchStatus, CurrentLocation.Path, BreadcrumbSegments.Count),
+                new BreadcrumbSegment(
+                    _searchStatus,
+                    CurrentLocation.Path,
+                    BreadcrumbSegments.Count,
+                    HasChevron: false
+                ),
             ];
             return;
         }
@@ -944,6 +949,28 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     }
 
     private void OnSettingsChanged() => LoadSettings(true);
+
+    /// <summary>
+    /// Lists the subdirectories of <paramref name="path"/> on the current file system, sorted by
+    /// name, for the address bar's chevron menus.
+    /// </summary>
+    public async Task<IReadOnlyList<(string Name, string Path)>> GetSubdirectoriesAsync(string path)
+    {
+        ValueResult<DirectoryContents> result =
+            await CurrentLocation.FileSystem.FileInfoProvider.GetPathEntriesAsync(
+                path,
+                FileSurferSettings.ShowHiddenFiles,
+                FileSurferSettings.ShowProtectedFiles,
+                System.Threading.CancellationToken.None
+            );
+        if (!result.IsOk)
+            return [];
+
+        return result
+            .Value.Dirs.OrderBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(d => (d.Name, d.PathToEntry))
+            .ToList();
+    }
 
     private void LoadDrives()
     {
