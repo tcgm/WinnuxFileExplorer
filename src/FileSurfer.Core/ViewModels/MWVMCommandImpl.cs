@@ -395,15 +395,41 @@ public sealed partial class MainWindowViewModel
     {
         IFileSystem fs = location.FileSystem;
 
-        FileSystemEntryViewModel[] dirs = contents.Dirs.ConvertToArray(
-            entry => new FileSystemEntryViewModel(fs, entry)
+        Dictionary<string, FileSystemEntryViewModel>? previous = null;
+        if (_reuseUnchangedEntries)
+        {
+            previous = new Dictionary<string, FileSystemEntryViewModel>(FileEntries.Count);
+            foreach (FileSystemEntryViewModel vm in FileEntries)
+                previous.TryAdd(vm.PathToEntry, vm);
+        }
+        _reuseUnchangedEntries = false;
+
+        FileSystemEntryViewModel[] dirs = contents.Dirs.ConvertToArray(entry =>
+            Reusable(previous, entry.PathToEntry, true, entry.LastModified, null)
+            ?? new FileSystemEntryViewModel(fs, entry)
         );
-        FileSystemEntryViewModel[] files = contents.Files.ConvertToArray(
-            entry => new FileSystemEntryViewModel(fs, entry)
+        FileSystemEntryViewModel[] files = contents.Files.ConvertToArray(entry =>
+            Reusable(previous, entry.PathToEntry, false, entry.LastModified, entry.SizeB)
+            ?? new FileSystemEntryViewModel(fs, entry)
         );
 
         AddEntries(dirs, files);
     }
+
+    private static FileSystemEntryViewModel? Reusable(
+        Dictionary<string, FileSystemEntryViewModel>? previous,
+        string path,
+        bool isDirectory,
+        DateTime lastModified,
+        long? sizeB
+    ) =>
+        previous is not null
+        && previous.TryGetValue(path, out FileSystemEntryViewModel? vm)
+        && vm.IsDirectory == isDirectory
+        && vm.LastModTime == lastModified
+        && vm.SizeB == sizeB
+            ? vm
+            : null;
 
     private void AddEntries(FileSystemEntryViewModel[] dirs, FileSystemEntryViewModel[] files)
     {

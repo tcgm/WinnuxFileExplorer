@@ -13,6 +13,7 @@ using FileSurfer.Core.Models;
 using FileSurfer.Core.Models.FileInformation;
 using FileSurfer.Core.Models.Sftp;
 using FileSurfer.Core.Services.Dialogs;
+using FileSurfer.Core.Services.FileInformation;
 using FileSurfer.Core.Services.FileOperations;
 using FileSurfer.Core.Services.FileOperations.Undoable;
 using ReactiveUI;
@@ -119,6 +120,15 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
     private DateTime _lastRefreshedUtc;
     private DispatcherTimer? _refreshTimer;
+
+    // Pushes change notifications for the current local folder; the refresh timer only polls
+    // remote folders, or local ones the watcher can't cover.
+    private readonly LocalDirectoryWatcher _dirWatcher = new(TimeSpan.FromMilliseconds(300));
+
+    // Set by watcher/timer-triggered reloads: entries whose path, date and size are unchanged
+    // keep their view models (and so their icons and thumbnails). Explicit reloads, e.g. after a
+    // settings change, rebuild everything.
+    private bool _reuseUnchangedEntries;
 
     /// <summary>
     /// Gets the currently active sorting mode and direction.
@@ -286,9 +296,47 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
             SetSearchWaterMark(value);
             this.RaisePropertyChanged(nameof(IsLocal));
+            UpdateDirWatcher();
         }
     }
     private Location? _currentLocation;
+
+    private void UpdateDirWatcher()
+    {
+        if (
+            FileSurferSettings.AutomaticRefresh
+            && _currentLocation is { } location
+            && location.FileSystem.IsLocal()
+        )
+            _dirWatcher.Watch(location.Path);
+        else
+            _dirWatcher.Stop();
+    }
+
+    private bool IsCurrentDirWatched =>
+        _currentLocation is { } location
+        && _dirWatcher.IsWatching
+        && _dirWatcher.WatchedPath == location.Path;
+
+    private void OnWatchedDirChanged()
+    {
+        if (Searching)
+            return;
+
+        // Don't drop a change that arrives mid-reload: the running reload may have listed the
+        // directory before it.
+        if (!_loadOp.IsCompleted)
+        {
+            _ = _loadOp.LoadTask.ContinueWith(
+                _ => OnWatchedDirChanged(),
+                TaskScheduler.FromCurrentSynchronizationContext()
+            );
+            return;
+        }
+
+        _reuseUnchangedEntries = true;
+        HardReload();
+    }
 
     /// <summary>
     /// Gets or sets the status/info message displayed in the main window.
@@ -743,6 +791,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         _setDarkMode = setDarkMode;
 
         _searchManager = new SearchManager(SetSearchStatus, entry => FileEntries.Add(entry));
+        _dirWatcher.Changed += () => Dispatcher.UIThread.Post(OnWatchedDirChanged);
         _undoRedoHistory = new UndoRedoHandler<IUndoableFileOperation>();
         _locationHistory = new UndoRedoHandler<Location>(() =>
         {
@@ -930,6 +979,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             _refreshTimer.Start();
         }
 
+        UpdateDirWatcher();
+
         IsRibbonTabbed = FileSurferSettings.RibbonMode == RibbonMode.Tabbed;
         ShowHiddenFiles = FileSurferSettings.ShowHiddenFiles;
         ShowExtensions = FileSurferSettings.ShowExtensions;
@@ -988,13 +1039,27 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     private async Task CheckForUpdatesAsync()
     {
         Location current = CurrentLocation;
-        if (await current.ExistsAsync())
+        if (!await current.ExistsAsync())
+            return;
+
+        if (current.FileSystem.IsLocal() && !IsCurrentDirWatched)
+            UpdateDirWatcher(); // retry, e.g. after a watcher error
+
+        if (IsCurrentDirWatched)
         {
-            if (await CompareSetLastWriteTimeAsync(current))
-                HardReload();
-            else if (IsVersionControlled)
+            // The watcher reports file changes; only git status still needs polling.
+            if (IsVersionControlled)
                 SoftReload();
+            return;
         }
+
+        if (await CompareSetLastWriteTimeAsync(current))
+        {
+            _reuseUnchangedEntries = true;
+            HardReload();
+        }
+        else if (IsVersionControlled)
+            SoftReload();
     }
 
     private async Task<bool> CompareSetLastWriteTimeAsync(Location current)
@@ -1025,6 +1090,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     {
         SaveSettings();
         _refreshTimer?.Stop();
+        _dirWatcher.Dispose();
 
         _searchManager.Dispose();
 
