@@ -1,47 +1,239 @@
-# WinnuxFileExplorer — Roadmap
+# Winnux Explorer — Roadmap
 
-Based on a fork of [FileSurfer](https://github.com/JANECEA/FileSurfer) (C# / Avalonia UI).
+Fork of [FileSurfer](https://github.com/JANECEA/FileSurfer) (C# / Avalonia UI).
 
-## Already Implemented (inherited from FileSurfer)
+## Goal
 
-| Feature | Notes |
+**Full parity with Windows 10 File Explorer, with Linux as the priority platform.**
+
+- The reference is **Windows 10**, not Windows 11. The Win10 ribbon, navigation tree, Quick Access, This PC, view modes, panes and dialogs are the target.
+- Useful **Windows 11 features may be backported**: they are restyled to fit the Win10 look, made optional where sensible, and must never replace a Win10 behavior. Win11's visual redesign (command bar, condensed context menu, Mica) is out of scope.
+- On Linux, "parity" means freedesktop-native equivalents of what Explorer gets from the Windows shell: udisks/gio for drives, the Trash and Thumbnail specs, shared-mime-info, `.desktop`/`mimeapps.list`, XDG user dirs, `org.freedesktop.FileManager1`.
+
+**Status key:** **Done** · **Partial** (works, but incomplete or differs from Win10) · **Stub** (the UI exists but does nothing useful) · **Missing**.
+Where Linux and Windows differ, both are given as *Linux / Windows*.
+
+_Audited against the code on 2026-11-28 (v2.2.0). File references point at the main code involved; line numbers drift._
+
+---
+
+## 0. Fix first — data loss and correctness bugs
+
+These come before any new features.
+
+| Bug | Where |
 |---|---|
-| Navigation bar | Back / forward / up buttons with history dropdowns, plain text path box, search bar |
-| Sidebar | Quick Access (user-managed), Special Folders (Downloads, Pictures, etc.), System Drives, SFTP connections |
-| File operations | Create, cut / copy / paste, rename, delete, trash, archive / extract, flatten folder |
-| Undo / redo | Covers most file operations |
-| List view + icon view | Toggle in status bar |
-| Sorting | By name / date / type / size, reversible, via dropdown menu |
-| Git integration | Branch switching, pull, push, stage / unstage, commit, stash |
-| Properties window | Per-file metadata dialog |
-| Settings window | Dark / light theme, auto-refresh interval, hidden files, etc. |
-| Keyboard shortcuts | Full set matching Windows Explorer conventions |
-| SFTP connections | Connect, browse, and sync remote directories |
-| Clipboard image paste | Paste images from system clipboard into current directory |
+| **Undo of Copy permanently deletes the destination.** If the copy merged into an existing folder, undo deletes the whole pre-existing folder. If Windows overwrote a file, undo deletes it without recycling. | `Core/Services/FileOperations/Undoable/UndoableFileOperations.cs` (`CopyFilesTo.UndoAction`) |
+| **Folder rename and new-folder names are validated with `GetInvalidPathChars`**, so a name like `../x` or `sub/x` *moves* the folder. | `LinuxFileIOHandler.IsValidDirName`, `WindowsFileIOHandler` |
+| **A failed stream write deletes the destination**, even when the file already existed before the write. | `LinuxFileIOHandler.WriteFileStreamAsync`, `WindowsFileIOHandler` |
+| **Permanent delete has no confirmation.** This covers Shift+Del, the context-menu "Delete", and plain Delete on SFTP (rebound to permanent delete). | `MWVMCommandImpl.cs`, `MainWindow.axaml.cs` |
+| **No conflict handling.** Linux fails with a raw error, or merges a folder half-way. Windows and SFTP likely overwrite silently. | `LinuxFileIOHandler`, `WindowsFileIOHandler` (VB `FileSystem`, `UIOption.OnlyErrorDialogs`), `SftpFileIoHandler` |
+| **Linux trash restore can restore the wrong item**: it picks an index from `trash-list`, but `trash-restore` lists by path prefix in its own order. | `LinuxBinInteraction.cs` |
+| **Windows bin restore matches the verb text "ESTORE"**, so it breaks on localized Windows. | `WindowsBinInteraction.cs` |
+| **Linux `Directory.Move` fails across mount points**, so moving a folder to a USB drive fails. | `LinuxFileIOHandler.cs` |
+| **Double-clicking a file with the executable bit set runs it** instead of opening it (.NET ShellExecute). Every file on NTFS/exFAT mounts is +x. | `LinuxShellHandler.cs` |
+| **The Flatpak doesn't start on Wayland**: `--socket=fallback-x11` with `wayland` gives an X11-only app no display. | `packaging/flatpak/*.yml` |
+| More than one CLI argument (e.g. `%F` with two folders) makes the app exit silently with code 1. | `App.axaml.cs` |
+| The paste order checks bitmap → text → files, so files copied from Nautilus/Dolphin (which also offer text) may paste as "New Text File.txt". | `ClipboardManager.cs` |
+| Search follows symlinked directories with no visited set, so a symlink cycle makes it loop forever. | `SearchManager.cs` |
+| `RunProcess` reads stdout to the end before stderr, so a child process with a lot of stderr can deadlock it. | `LinuxShellHandler.cs` |
+| Concurrent pastes share clipboard state with no lock. | `MainWindowViewModel.cs` |
+| The labeled swap partition appears in the sidebar as `[SWAP]`. | `LinuxFileInfoProvider.cs` |
+| While a search runs, "Searching..." appears as a clickable breadcrumb segment. | `MainWindowViewModel.cs` / `SearchManager.cs` |
+| The details pane keeps showing the old item after the selection is cleared. | `MainWindow.axaml.cs` |
+| Smaller UI bugs: **Ctrl+N** creates a file (Win10: new window). **New › Text file** creates an extension-less "New File". **Paste shortcut** links to the selected item, not the clipboard. Ribbon **Pin to Quick access** and **Copy path** act on the current folder, not the selection. The ribbon mode toggle is one-way. The **Email** body is double-encoded. Copy naming goes "- Copy (1)" (Win10: "(2)"). | various |
 
-## Gap Analysis — Missing vs. Windows 10 File Explorer
+---
 
-### High priority (biggest UX impact)
+## 1. Windows 10 parity
 
-| Feature | Description |
+### Ribbon
+
+| Feature | Status | Notes |
+|---|---|---|
+| Home › Clipboard | Partial | Copy, Cut, Paste and Copy path work. Pin and Paste shortcut are wrong (see §0). |
+| Home › Organize | Partial | Move to and Copy to open a text-input dialog, not a folder picker. Rename uses a bottom bar. |
+| Home › New | Partial | Folder plus a broken "Text file". No templates. "Easy access" only pins. |
+| Home › Open | Partial | Open, Edit (notepad) and Properties work. "History" is just Undo. |
+| Home › Select | Done | Select all, select none, invert. |
+| Share tab | Stub | Only Zip works. On Linux, Print, Fax and Share just open the file. Burn and Advanced security fail silently. Email puts paths in the body with no attachment. Every handler ignores errors (`catch { }`). |
+| View › Panes | Partial | The toggles work, but their state isn't saved. The details pane is a bottom strip, not a right-hand pane. |
+| View › Current view | Stub | Sort works. Group by only re-sorts. Add columns and Size all columns to fit run an empty method. |
+| View › Show/hide | Partial | Check boxes, extensions and hidden items work. Hide selected is a stub. |
+| File menu | Partial | Has Terminal, Options and Close. Missing: Open new window, frequent places, Help. |
+| Contextual tabs (Drive / Picture / Manage / Search / Compressed Folder Tools) | Missing | |
+| Minimize ribbon (Ctrl+F1) | Missing | There is a compact-toolbar mode, but you can't toggle back to it. |
+| Quick Access Toolbar | Missing | |
+
+### Address bar and search
+
+| Feature | Status | Notes |
+|---|---|---|
+| Breadcrumbs | Partial | Segments are clickable. UNC paths split badly on Windows. |
+| Chevron (›) subfolder dropdowns | Missing | The separator is plain text. |
+| Click-to-edit text mode | Done | |
+| Autocomplete / F4 history dropdown | Missing | |
+| Back / Forward / Up / Refresh | Done | Mouse X1/X2 buttons also work. |
+| Recent-locations ▾ dropdown | Partial | History is only reachable by right-clicking Back or Forward. |
+| Search current folder + subfolders | Partial | Recursive, streamed and cancellable. Name substring only, and it starts on Enter instead of as you type. |
+| Search filters (kind / date / size), content search, Search Tools tab | Missing | |
+| Search index | Missing | No Windows Search; no locate, tracker or baloo. |
+
+### Navigation pane and landing pages
+
+| Feature | Status | Notes |
+|---|---|---|
+| Expandable folder tree | Missing | The pane is flat lists: Quick Access, special folders, drives, SFTP. |
+| Quick Access: pinned items | Done | |
+| Quick Access: frequent folders + recent files | Missing | |
+| This PC node and landing page (folders + drives with capacity bars) | Missing | |
+| Network node | Missing | See §3. |
+| Libraries | Missing | Optional. Win10 hides them by default. |
+| Recycle Bin as a folder (restore, empty, Original location / Date deleted columns) | Missing | Restore exists only as Undo. |
+| "Open File Explorer to: Quick Access / This PC" | Partial | Options are last location or a typed path. |
+| Expand to open folder / show all folders | Missing | |
+| Context menus on drives and special folders | Missing | Only Quick Access and SFTP entries have menus. |
+
+### File view
+
+| Feature | Status | Notes |
+|---|---|---|
+| Extra large, Large and Medium icons, List, Details | Done | There's also an extra "Huge" size. |
+| Small icons, Tiles, Content | Stub | These buttons fall back to Details or Medium icons. |
+| Ctrl+mouse wheel / Ctrl+Shift+1..8 to change view | Missing | |
+| Click a column header to sort (with arrow) | Missing | Sorting is only available from menus. |
+| Resizable and reorderable columns | Missing | Column widths are fixed. |
+| Column chooser (right-click header, "More...") | Missing | Columns are fixed: Name, Modified, Type, Size (+ Git). |
+| Type column shows a friendly description ("PNG image") | Missing | It shows "PNG File". |
+| Sort by name / date / type / size | Done | The sort is global, not per folder. |
+| Group by with collapsible headers | Stub | |
+| Per-folder view settings, "Apply to folders" | Missing | |
+| Preview pane | Partial | Previews images, GIF, video (LibVLC) and text. No PDF/Office, no Alt+P. |
+| Details pane | Partial | Shows the first selected item only. No multi-select summary, no editable metadata, no Alt+Shift+P. |
+| Item check boxes, file name extensions, hidden items | Done | |
+| Hide selected items | Stub | Linux: `.hidden` file. Windows: hidden attribute. |
+| Status bar (item count, selection count and size, view buttons) | Done | |
+| Ctrl/Shift click, select all/none/invert | Done | |
+| Rubber-band (marquee) selection | Missing | |
+| Type-ahead (typing jumps to a matching item) | Missing | |
+| In-place rename (F2 edits the label, Tab moves to the next item) | Partial | Rename uses a bottom bar. It pre-selects the name without the extension. No Tab. |
+
+### Context menus
+
+| Feature | Status | Notes |
+|---|---|---|
+| File/folder menu basics (Open, Cut, Copy, Delete, Rename, Properties, Create shortcut) | Done | |
+| Open with ▸ | Partial | *Linux: Missing / Windows: Done* (native dialog). |
+| Open in new window | Missing | Depends on multi-window support. |
+| Send to ▸ (Compressed folder, Desktop, Documents, removable drives) | Missing | |
+| Pin to Quick access | Done | |
+| Background menu: New ▸, View ▸, Sort by ▸, Group by ▸, Refresh, Undo, Properties | Missing | The background menu currently has only pin, copy path, paste and Git items. |
+| New ▸ templates | Missing | *Linux: `~/Templates` (XDG) / Windows: ShellNew.* |
+| Drive menu (Open, Eject, Format…, Properties) | Missing | |
+| Shift+right-click extended entries (Copy as path, Open terminal here) | Missing | |
+
+### File operations and dialogs
+
+| Feature | Status | Notes |
+|---|---|---|
+| Background copy/move without blocking the UI | Done | |
+| Progress dialog: bytes, speed, time left, speed graph, pause, More/Fewer details | Missing | There's only an item-count bar and Cancel. A single large file shows 0% and can't be cancelled. Cross-filesystem copies report no progress. |
+| One combined window for several operations | Missing | Each operation opens its own window. |
+| Replace / Skip / Compare conflict dialog, "Do this for all" | Missing | See §0. |
+| Folder merge confirmation | Missing | |
+| "- Copy" naming when pasting into the same folder | Partial | The numbering is off by one compared with Win10. |
+| Delete to trash / permanent delete | Partial | No confirmation and no setting for it. No fallback when trashing fails. On Windows, items too large for the bin are likely deleted permanently without warning. |
+| Undo/redo | Partial | Copy, move, rename, trash, new and flatten are undoable. Cross-filesystem paste, shortcut, archive create/extract and clipboard image paste are not. |
+| Batch rename ("name (1)", "name (2)") | Partial | Gives every item the typed extension instead of keeping each file's own. Refuses mixed file/folder selections. |
+| Extension-change warning | Missing | |
+| "File in use" Try again / Skip / Cancel | Missing | *Linux: Missing / Windows: likely native.* |
+| Access denied → elevate and retry | Missing | Linux: polkit helper. Windows: UAC. |
+| Long paths | Partial | *Windows*: no `longPathAware` in the manifest, and SHFileOperation is limited to MAX_PATH. |
+| Create shortcut | Partial | *Linux*: symlink named "- link", no numbering if the name exists. *Windows*: a .lnk, matching Win10. |
+| Compressed folders: create | Partial | Zip only. Empty directories are dropped. |
+| Compressed folders: Extract all… with a destination dialog | Partial | Extracts to `./<name>/` with overwrite and no dialog. Reading supports many formats. |
+| Browse into a zip as a folder | Missing | |
+| Properties: General tab | Partial | *Linux*: a custom read-only window, folder size computed synchronously and non-recursively, no size on disk, no "Opens with › Change". *Windows*: native sheet (Done), but single item only. |
+| Properties: multi-selection, drive properties (pie chart) | Missing | *Linux/Windows*. |
+| Properties: Security / Permissions editing | Missing | *Linux*: owner, group and rwx editing (Linux's equivalent of the Security tab). |
+| Properties: Details tab (media metadata) | Missing | *Linux*. Native on Windows. |
+| Drag & drop: in-app, to/from other apps, onto the nav pane | Missing | There is no DragDrop code at all. |
+| Right-drag menu (Copy here / Move here / Create shortcut here), Shift/Ctrl modifiers | Missing | |
+| Clipboard interop with other file managers | Partial | Cut/copy intent isn't published (`x-special/gnome-copied-files`, Preferred DropEffect), so a cut pastes as a copy elsewhere. |
+| Paste image/text from the clipboard as a file | Done | A FileSurfer extra. |
+
+### Windows and keyboard
+
+| Feature | Status | Notes |
+|---|---|---|
+| Multiple windows (Ctrl+N, Open in new window) | Missing | The app closes when its single window closes. |
+| Remember window size, position and pane state | Missing | |
+| Shortcuts present | Done | Ctrl+Shift+N, F2, Ctrl+F, F5, Alt+←/→/↑, Del, Shift+Del, Ctrl+Z/Y, Ctrl+A. |
+| Shortcuts missing | Missing | Alt+D, Ctrl+L, F3, Ctrl+E, F4, F6, F11, Backspace, Alt+Enter, Alt+P, Alt+Shift+P, Ctrl+Shift+E, Ctrl+F1. |
+| Duplicate hotkey bindings | Check | Hotkeys are declared on both the ribbon and the compact-toolbar buttons. Check that they don't double-fire. |
+
+---
+
+## 2. Windows 11 backports
+
+These are restyled to fit the Win10 UI and optional where sensible.
+
+| Feature | Status | Notes |
+|---|---|---|
+| Tabs (strip under the ribbon), drag a tab out to a new window, Duplicate tab, Open in new tab | Missing | Needs the multi-window refactor first. |
+| Copy as path in the normal context menu (multi-select, quoted) | Partial | "Copy path" exists, but it copies one path, unquoted. The ribbon version copies the current folder. |
+| Create 7z / tar.* archives | Missing | Reading already supports them through SharpCompress. |
+| Gallery (photos across picture folders) | Missing | Low priority. |
+
+---
+
+## 3. Linux platform integration
+
+| Area | Linux | Windows | Notes |
+|---|---|---|---|
+| **Drives and devices** | Partial (weak) | Partial | *Linux*: one `lsblk` call at startup, keeping only labeled, mounted partitions. It drops unlabeled roots, whole-disk USB sticks, LUKS/LVM, optical and network mounts. No capacity, mount, eject or hotplug. **Target:** udisks2 over D-Bus plus `/proc/self/mountinfo`. *Windows*: drives without media are hidden, no capacity display, no eject. |
+| **Network** | Partial | Partial | SFTP only. No gvfs (`/run/user/$UID/gvfs`), SMB/NFS browsing or discovery, no "Map network drive". |
+| **Special folders** | Partial | Partial | Downloads is hardcoded on both platforms (ignores `XDG_DOWNLOAD_DIR` and FOLDERID_Downloads). Display names aren't localized. |
+| **File watching** | Stub | Stub | A 3 s timer checks the folder's mtime and does a full reload, thumbnails included. Edits inside files don't refresh. **Target:** inotify / `FileSystemWatcher` with incremental updates, with polling only for network mounts. |
+| **Thumbnails** | Partial | Done | *Linux*: no freedesktop cache (`~/.cache/thumbnails`, MD5 URI), no `/usr/share/thumbnailers`, full-size image decoding, one ffmpeg process per video with no limit on how many run at once, nothing cancelled on scroll or navigation. No PDF/SVG/HEIC/RAW. *Windows*: `IShellItemImageFactory` on one serial thread, extension allowlist, no cancellation. |
+| **Icons** | Partial | Partial | *Linux*: theme comes from gsettings only (GNOME). No `index.theme` / `Inherits` parsing, no `generic-icon` fallback. Folder and drive icons are bundled PNGs. SVG is rendered by spawning `resvg`. Not HiDPI-aware. *Windows*: 32 px icons upscaled (blurry). |
+| **MIME / type names** | Partial | Partial | *Linux*: hardcoded `/usr/share/mime/globs`. Extensionless and unknown files are re-sniffed on every reload. No shared-mime-info descriptions. The MimeDetective licence is `PersonalNonCommercial`, which needs checking. |
+| **Default apps / Open with** | Missing | Done | Needs `mimeapps.list` + `.desktop` parsing with Exec field codes, app icons and "Set as default". |
+| **Trash** | Partial | Done | Linux depends on trash-cli, and restore is fragile. **Target:** implement the freedesktop Trash spec natively (`.trashinfo`, `$topdir/.Trash-$uid`). This also enables the Recycle Bin view. |
+| **Terminal** | Partial | Partial | *Linux*: fixed probe list. Ignores `$TERMINAL` and `xdg-terminal-exec`, and lacks kgx, ptyxis, foot and xterm. The elevated launch drops the Wayland env vars. *Windows*: no wt.exe detection. |
+| **Elevation for file operations** | Missing | Missing | polkit helper / UAC retry. |
+| **Desktop integration** | Partial | Partial | The .desktop file registers `inode/directory` (Done). Missing: single instance, `org.freedesktop.FileManager1` (ShowItems/ShowFolders for browsers' "Show in folder"), accepting file paths and `file://` URIs. |
+| **Theme** | Missing | Missing | The app forces Dark/Light. **Target:** use `ThemeVariant.Default` to follow the system / portal color-scheme and accent color. |
+| **Performance on large folders** | Hazard | Moderate | 10k items mean 10k `Task.Run` icon loads with no throttle or cancellation and 10k individual collection adds. Startup does synchronous icon-theme scans and process spawns on the UI thread. Needs a bounded, viewport-aware loader and batched adds. |
+
+### Packaging
+
+| Issue | Notes |
 |---|---|
-| **Breadcrumb address bar** | Clickable path segments (`This PC > Users > Name > Documents`) that let you jump to any ancestor. Currently a plain text box. |
-| **"This PC" virtual root** | Aggregate view showing drives and user folders (Desktop, Documents, Downloads, Pictures, Music, Videos) as a landing page. |
-| **Thumbnail generation** | Preview thumbnails for images (and ideally videos, PDFs) instead of generic file icons. |
-| **Details pane** | Right-side panel showing file metadata — name, type, size, dates, dimensions for images, tags, etc. |
+| Flatpak doesn't start on Wayland | See §0. Use `--socket=x11`. |
+| Flatpak is missing its tools | trash-cli, resvg, ffmpeg, xdg-mime, git and host terminals aren't in the runtime. There's no `flatpak-spawn --host` and no `--talk-name=org.freedesktop.Flatpak`. |
+| Flatpak FileManager1 permission | Uses `--talk-name` where it needs `--own-name` to provide the interface. |
+| Flatpak runtime | 23.08 is end-of-life. |
+| Flatpak install paths | The package installer writes to `~/.var/app/...`, where the host can't see it. |
+| deb/rpm/pacman dependencies | Only trash-cli is declared. Missing: resvg, xdg-utils, util-linux, which, polkit, libicu and the X11 libs, plus ffmpeg as Recommends. Alternatively, drop the CLI dependencies (see below). |
+| Package-installer `.desktop` files | `Exec=` is written unquoted and drops the `%U`/`%F` field codes. |
 
-### Medium priority
+**Direction:** replace shell-outs with in-process implementations wherever practical: native Trash spec, Svg.Skia instead of resvg, shared-mime-info parsing instead of xdg-mime, udisks2 over D-Bus instead of lsblk. Each one removes a runtime dependency and makes the Flatpak work.
 
-| Feature | Description |
-|---|---|
-| **Preview pane** | Inline file preview embedded in the main window (images, text files, PDFs). |
-| **Click column headers to sort** | Clicking Name / Modified / Type / Size column headers to sort, with an arrow indicating direction. Currently requires a dropdown. |
-| **Tab support** | Multiple tabs in a single window, each with independent navigation history. |
+---
 
-### Lower priority / stretch goals
+## 4. Beyond Explorer (inherited extras — keep)
 
-| Feature | Description |
-|---|---|
-| **File grouping** | Group directory contents by type, date modified, size, etc. with collapsible group headers. |
-| **Libraries** | Virtual folders that aggregate multiple real paths (e.g., "Music" spanning several drives). |
-| **Branding / rename** | Replace FileSurfer name, icon, and window title with WinnuxFileExplorer identity. |
+Git integration · SFTP browsing and directory sync · batch rename · undo/redo · paste image/text as file · flatten folder · package installer (Linux archives).
+
+---
+
+## Suggested order
+
+1. **§0 data-loss bugs**: undo-copy, folder-name validation, stream-write cleanup, delete confirmation, a conflict dialog, executable-bit open, Flatpak on Wayland.
+2. **Foundations that later features need:** inotify watching, a bounded thumbnail/icon loader, multi-window (needed before tabs), and udisks2 drives.
+3. **Core Win10 navigation:** the folder tree in the nav pane, This PC, Quick Access with frequent/recent items, chevron breadcrumbs, a Recycle Bin view (native Trash spec).
+4. **File view:** column-header sort and resize, column chooser, real Small icons, Tiles and Content views, group by, per-folder views, rubber-band selection, type-ahead, in-place rename.
+5. **Operations:** drag & drop, a full progress dialog, Open with (Linux), Send to, New › templates, a Linux Properties dialog with permissions, an Extract-all dialog.
+6. **Ribbon completion:** fix or remove the Share tab stubs, contextual tabs, Quick Access Toolbar, minimize the ribbon.
+7. **Win11 backports:** tabs, Copy as path, 7z/tar creation.
