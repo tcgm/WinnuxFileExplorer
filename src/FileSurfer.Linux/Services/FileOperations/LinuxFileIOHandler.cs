@@ -193,12 +193,58 @@ public class LinuxFileIoHandler : IFileIoHandler
         try
         {
             string newDirPath = Path.Combine(destinationDir, Path.GetFileName(dirPath));
-            Directory.Move(dirPath, newDirPath);
-            return SimpleResult.Ok();
+            if (Directory.Exists(newDirPath) || File.Exists(newDirPath))
+                return SimpleResult.Error($"\"{newDirPath}\" already exists.");
+
+            try
+            {
+                Directory.Move(dirPath, newDirPath);
+                return SimpleResult.Ok();
+            }
+            catch (IOException) when (Directory.Exists(dirPath) && !Directory.Exists(newDirPath))
+            {
+                // rename(2) can't cross filesystems (EXDEV), e.g. moving a folder to a USB drive.
+                return MoveDirAcrossFileSystems(dirPath, newDirPath);
+            }
         }
         catch (Exception ex)
         {
             return SimpleResult.Error(ex.Message);
+        }
+    }
+
+    // Copy, then delete the source only once the copy has fully succeeded. A failed copy removes
+    // the partial destination, which this method created, and leaves the source untouched.
+    private static IResult MoveDirAcrossFileSystems(string dirPath, string newDirPath)
+    {
+        try
+        {
+            FileSystem.CopyDirectory(dirPath, newDirPath, false);
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                if (Directory.Exists(newDirPath))
+                    Directory.Delete(newDirPath, true);
+            }
+            catch (Exception)
+            {
+                // Best effort; report the original error below.
+            }
+            return SimpleResult.Error(ex.Message);
+        }
+
+        try
+        {
+            Directory.Delete(dirPath, true);
+            return SimpleResult.Ok();
+        }
+        catch (Exception ex)
+        {
+            return SimpleResult.Error(
+                $"\"{Path.GetFileName(dirPath)}\" was copied, but the original could not be removed: {ex.Message}"
+            );
         }
     }
 
