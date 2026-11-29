@@ -485,6 +485,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<Unit, Unit> NewFileCommand { get; }
 
     /// <summary>
+    /// Gets the command that creates "New Text Document.txt" (Explorer's New › Text Document).
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> NewTextDocumentCommand { get; }
+
+    /// <summary>
     /// Gets the command that creates a new directory.
     /// </summary>
     public ReactiveCommand<Unit, Unit> NewDirCommand { get; }
@@ -785,6 +790,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         SearchCommand = ReactiveCommand.Create<string, Task>(SearchAsync);
         CancelSearchCommand = ReactiveCommand.CreateFromTask(CancelSearchAndGoBackAsync);
         NewFileCommand = ReactiveCommand.CreateFromTask(NewFileAsync, notSearching);
+        NewTextDocumentCommand = ReactiveCommand.CreateFromTask(NewTextDocumentAsync, notSearching);
         NewDirCommand = ReactiveCommand.CreateFromTask(NewDirAsync, notSearching);
         RenameCommand = ReactiveCommand.CreateFromTask<string>(RenameAsync, selection);
         CutCommand = ReactiveCommand.CreateFromTask(CutAsync, selection);

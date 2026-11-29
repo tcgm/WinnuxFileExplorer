@@ -734,7 +734,16 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    private async Task NewFileAsync()
+    /// <summary>
+    /// Explorer's name for New › Text Document.
+    /// </summary>
+    private const string NewTextDocumentName = "New Text Document.txt";
+
+    private Task NewFileAsync() => NewFileNamedAsync(FileSurferSettings.NewFileName);
+
+    private Task NewTextDocumentAsync() => NewFileNamedAsync(NewTextDocumentName);
+
+    private async Task NewFileNamedAsync(string baseName)
     {
         Location current = CurrentLocation;
         IFileSystem fs = current.FileSystem;
@@ -749,7 +758,7 @@ public sealed partial class MainWindowViewModel
                 newFileName = await FileNameGenerator.GetAvailableNameAsync(
                     fs.FileInfoProvider,
                     current.Path,
-                    FileSurferSettings.NewFileName
+                    baseName
                 );
                 op = new NewFileAt(pathTools, fs.FileIoHandler, current.Path, newFileName);
                 return await op.InvokeAsync(r, ct);

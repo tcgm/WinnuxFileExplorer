@@ -544,7 +544,7 @@
                                         <Button.Flyout>
                                             <MenuFlyout>
                                                 <MenuItem Classes="MenuOption" Command="{Binding NewDirCommand}" Header="Folder" />
-                                                <MenuItem Classes="MenuOption" Command="{Binding NewFileCommand}" Header="Text file" />
+                                                <MenuItem Classes="MenuOption" Command="{Binding NewTextDocumentCommand}" Header="Text Document" />
                                             </MenuFlyout>
                                         </Button.Flyout>
                                         <StackPanel Orientation="Horizontal">
