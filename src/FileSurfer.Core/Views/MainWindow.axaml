@@ -1823,7 +1823,7 @@
                                             <MenuItem Classes="ContextMenuItem"
                                                       Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenAsCommand}"
                                                       CommandParameter="{Binding}"
-                                                      Header="Open as"
+                                                      Header="Open with..."
                                                       IsVisible="{Binding SupportsOpenAs}" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenInNotepadCommand}" Header="Open in Notepad" IsVisible="{Binding !IsDirectory}" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).AddToQuickAccessCommand}" CommandParameter="{Binding}" Header="Add to quick access" />

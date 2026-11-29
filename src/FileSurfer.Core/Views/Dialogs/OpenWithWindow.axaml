@@ -1,0 +1,56 @@
+<Window x:Class="FileSurfer.Core.Views.Dialogs.OpenWithWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:dialogs="clr-namespace:FileSurfer.Core.Views.Dialogs"
+        Title="Open with"
+        Width="460"
+        Height="520"
+        d:DesignHeight="520"
+        d:DesignWidth="460"
+        x:DataType="dialogs:OpenWithWindow"
+        Classes="DialogWindow"
+        KeyDown="KeyPressed"
+        WindowStartupLocation="CenterScreen"
+        mc:Ignorable="d">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://FileSurfer.Core/Views/Dialogs/DialogWindowStyle.axaml" />
+    </Window.Styles>
+
+    <!--  Explorer's "How do you want to open this file?"  -->
+    <Grid Classes="MainGrid" RowDefinitions="Auto Auto * Auto Auto 45">
+        <TextBlock Grid.Row="0" Margin="18 16 18 2" FontSize="18" Text="How do you want to open this file?" />
+        <TextBlock x:Name="FileNameBlock" Grid.Row="1" Margin="18 0 18 10" Opacity="0.7" TextTrimming="CharacterEllipsis" />
+
+        <ListBox x:Name="AppList"
+                 Grid.Row="2"
+                 Margin="12 0"
+                 DoubleTapped="AppDoubleTapped"
+                 SelectionMode="Single">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="dialogs:OpenWithChoice">
+                    <StackPanel Margin="4 6" Spacing="1">
+                        <TextBlock FontSize="14" Text="{Binding Name}" />
+                        <TextBlock FontSize="11" IsVisible="{Binding IsDefault}" Opacity="0.65" Text="Current default" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Button x:Name="ShowAllButton"
+                Grid.Row="3"
+                Margin="14 6 14 0"
+                Background="Transparent"
+                Click="ShowAllClicked"
+                Content="More apps ↓" />
+        <CheckBox x:Name="AlwaysCheckBox" Grid.Row="4" Margin="18 8" />
+
+        <Rectangle Grid.Row="5" Classes="BottomRectangle" />
+        <Grid Grid.Row="5" HorizontalAlignment="Right" ColumnDefinitions="Auto Auto">
+            <Button Margin="0 0 -2 0" Classes="BottomButton" Click="CancelClicked" Content="Cancel" />
+            <Button Grid.Column="1" Classes="BottomButton" Click="OkClicked" Content="OK" />
+        </Grid>
+    </Grid>
+</Window>

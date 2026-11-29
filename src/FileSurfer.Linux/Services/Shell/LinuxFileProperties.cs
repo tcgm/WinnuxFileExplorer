@@ -1,10 +1,15 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
+using Avalonia.Threading;
 using FileSurfer.Core.Extensions;
 using FileSurfer.Core.Models;
 using FileSurfer.Core.Services.Shell;
 using FileSurfer.Core.ViewModels;
+using FileSurfer.Core.Views.Dialogs;
 using Mono.Unix;
 
 namespace FileSurfer.Linux.Services.Shell;
@@ -104,8 +109,87 @@ public class LinuxFileProperties : IFileProperties
         return new string(p).OkResult();
     }
 
-    public bool SupportsOpenAs(IFileSystemEntry entry) => false;
+    public bool SupportsOpenAs(IFileSystemEntry entry) => entry is FileEntry;
 
-    public IResult ShowOpenAsDialog(IFileSystemEntry entry) =>
-        SimpleResult.Error("Unsupported operating system.");
+    // Explorer's "Open with": the apps registered for the file's type (freedesktop.org .desktop
+    // files and mimeapps.list), the default first, with "Always use this app".
+    public IResult ShowOpenAsDialog(IFileSystemEntry entry)
+    {
+        string path = entry.PathToEntry;
+        string mime = QueryMimeType(path);
+        DesktopAppDatabase apps = DesktopAppDatabase.LoadFromSystem();
+        string? defaultId = apps.DefaultFor(mime)?.Id;
+
+        OpenWithChoice ToChoice(DesktopEntry app) => new(app.Id, app.Name, app.Id == defaultId);
+
+        Dispatcher.UIThread.Post(() =>
+            new OpenWithWindow(
+                path,
+                apps.AppsFor(mime).Select(ToChoice).ToList(),
+                () => apps.AllApps().Select(ToChoice).ToList(),
+                (choice, always) => OpenWith(apps, choice, path, mime, always)
+            ).Show()
+        );
+        return SimpleResult.Ok();
+    }
+
+    private static void OpenWith(DesktopAppDatabase apps, OpenWithChoice choice, string path, string mime, bool always)
+    {
+        if (apps.Find(choice.Id) is not { } app)
+            return;
+
+        if (always)
+            RunQuietly("xdg-mime", "default", app.Id, mime);
+
+        IReadOnlyList<string> argv = DesktopExec.Expand(app, path);
+        if (argv.Count == 0)
+            return;
+
+        try
+        {
+            ProcessStartInfo psi = new(argv[0])
+            {
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(path) ?? string.Empty,
+            };
+            foreach (string arg in argv.Skip(1))
+                psi.ArgumentList.Add(arg);
+            using Process? process = Process.Start(psi);
+        }
+        catch (Exception)
+        {
+            // The app couldn't be started (missing executable); nothing else to do here.
+        }
+    }
+
+    private static string QueryMimeType(string path)
+    {
+        string? output = RunQuietly("xdg-mime", "query", "filetype", path);
+        return string.IsNullOrWhiteSpace(output) ? "application/octet-stream" : output.Trim();
+    }
+
+    private static string? RunQuietly(string program, params string[] args)
+    {
+        try
+        {
+            ProcessStartInfo psi = new(program)
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            foreach (string arg in args)
+                psi.ArgumentList.Add(arg);
+            using Process? process = Process.Start(psi);
+            if (process is null)
+                return null;
+            string output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit(5000);
+            return process.ExitCode == 0 ? output : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
 }

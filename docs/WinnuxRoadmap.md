@@ -124,7 +124,7 @@ These come before any new features.
 | Feature | Status | Notes |
 |---|---|---|
 | File/folder menu basics (Open, Cut, Copy, Delete, Rename, Properties, Create shortcut) | Done | |
-| Open with ▸ | Partial | *Linux: Missing / Windows: Done* (native dialog). |
+| Open with ▸ | Partial | *Linux*: "Open with..." shows Explorer's "How do you want to open this file?" dialog with the apps registered for the file's type (default first), "More apps" and "Always use this app", which sets the default in `mimeapps.list` via `xdg-mime`. Checked on the Linux build (launch and default verified). *Windows*: native dialog. Still to do: app icons, and the Win10 submenu listing apps directly. |
 | Open in new window | Missing | Depends on multi-window support. |
 | Send to ▸ (Compressed folder, Desktop, Documents, removable drives) | Missing | |
 | Pin to Quick access | Done | |
@@ -199,7 +199,7 @@ These are restyled to fit the Win10 UI and optional where sensible.
 | **Thumbnails** | Partial | Done | *Linux*: no freedesktop cache (`~/.cache/thumbnails`, MD5 URI), no `/usr/share/thumbnailers`, full-size image decoding, one ffmpeg process per video with no limit on how many run at once, nothing cancelled on scroll or navigation. No PDF/SVG/HEIC/RAW. *Windows*: `IShellItemImageFactory` on one serial thread, extension allowlist, no cancellation. |
 | **Icons** | Partial | Partial | *Linux*: theme comes from gsettings only (GNOME). No `index.theme` / `Inherits` parsing, no `generic-icon` fallback. Folder and drive icons are bundled PNGs. SVG is rendered by spawning `resvg`. Not HiDPI-aware. *Windows*: 32 px icons upscaled (blurry). |
 | **MIME / type names** | Partial | Partial | *Linux*: hardcoded `/usr/share/mime/globs`. Extensionless and unknown files are re-sniffed on every reload. No shared-mime-info descriptions. The MimeDetective licence is `PersonalNonCommercial`, which needs checking. |
-| **Default apps / Open with** | Missing | Done | Needs `mimeapps.list` + `.desktop` parsing with Exec field codes, app icons and "Set as default". |
+| **Default apps / Open with** | Partial | Done | *Linux*: `DesktopAppDatabase` parses `.desktop` files and `mimeapps.list` (spec precedence, added/removed associations), and `DesktopExec` expands Exec field codes and launches with an argument list (no shell). Defaults are set via `xdg-mime default`. Still to do: app icons, Terminal=true apps, and using it for plain double-click (still `xdg-open`). |
 | **Trash** | Partial | Done | Linux: restore is native (`FreedesktopTrash`); trashing still shells out to `trash-put`. **Target:** native trashing too, which drops the trash-cli dependency and makes the Flatpak work. The same reader can back the Recycle Bin view. |
 | **Terminal** | Partial | Partial | *Linux*: fixed probe list. Ignores `$TERMINAL` and `xdg-terminal-exec`, and lacks kgx, ptyxis, foot and xterm. The elevated launch drops the Wayland env vars. *Windows*: no wt.exe detection. |
 | **Elevation for file operations** | Missing | Missing | polkit helper / UAC retry. |
