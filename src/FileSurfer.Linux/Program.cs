@@ -26,6 +26,9 @@ internal static class Program
     public static void Main(string[] args)
     {
         App.Bootstrap = new LinuxPlatformBootstrap();
+        if (App.HandOffToRunningInstance(args))
+            return; // the running instance opens the window
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

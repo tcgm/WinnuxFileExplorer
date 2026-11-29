@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using FileSurfer.Core.Models;
 using FileSurfer.Core.Models.Sftp;
 using FileSurfer.Core.Services.Dialogs;
@@ -44,8 +45,11 @@ public class App : Application
 {
     public static IPlatformBootstrap? Bootstrap { get; set; }
 
+    private static bool _settingsInitialized;
+
     private readonly List<MainWindow> _windows = [];
     private AppSession? _session;
+    private SingleInstance? _singleInstance;
 
     /// <summary>
     /// Initializes the application by loading XAML resources.
@@ -61,9 +65,19 @@ public class App : Application
         if (Bootstrap is null)
             throw new InvalidOperationException("Platform bootstrap is not initialized.");
 
-        FileSurferSettings.Initialize(Bootstrap.GetDefaultSettingsProvider());
+        InitializeSettings(Bootstrap);
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // Explorer-style single process: later launches are handed to this instance (see
+            // HandOffToRunningInstance). With "separate process" on, every launch stands alone.
+            if (!FileSurferSettings.LaunchWindowsInSeparateProcess)
+            {
+                _singleInstance = new SingleInstance(SingleInstance.DefaultPipeName);
+                _singleInstance.StartServer(args =>
+                    Dispatcher.UIThread.Post(() => OpenWindowFromArgs(args))
+                );
+            }
+
             string? initialDir = StartupArgs.ResolveInitialDirectory(
                 desktop.Args,
                 Directory.Exists,
@@ -81,6 +95,45 @@ public class App : Application
             desktop.MainWindow = OpenWindowInProcess(initialDir);
         }
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void InitializeSettings(IPlatformBootstrap bootstrap)
+    {
+        if (_settingsInitialized)
+            return;
+
+        FileSurferSettings.Initialize(bootstrap.GetDefaultSettingsProvider());
+        _settingsInitialized = true;
+    }
+
+    /// <summary>
+    /// Call from <c>Main</c> before starting Avalonia. If an instance is already running (and
+    /// windows don't use separate processes), passes <paramref name="args"/> to it, which opens a
+    /// window, and returns <see langword="true"/>: this process should then exit.
+    /// </summary>
+    public static bool HandOffToRunningInstance(string[] args)
+    {
+        if (Bootstrap is null)
+            throw new InvalidOperationException("Platform bootstrap is not initialized.");
+
+        InitializeSettings(Bootstrap);
+        if (FileSurferSettings.LaunchWindowsInSeparateProcess)
+            return false;
+
+        using SingleInstance instance = new(SingleInstance.DefaultPipeName);
+        return instance.TrySendToRunning(args);
+    }
+
+    private void OpenWindowFromArgs(string[] args)
+    {
+        if (_session is null)
+            return;
+
+        MainWindow window = OpenWindowInProcess(
+            StartupArgs.ResolveInitialDirectory(args, Directory.Exists, File.Exists)
+        );
+        window.Show();
+        window.Activate();
     }
 
     private TopLevel? ActiveWindow() =>
@@ -147,6 +200,8 @@ public class App : Application
 
     private void OnExit()
     {
+        _singleInstance?.Dispose();
+        _singleInstance = null;
         _session?.Dispose();
         _session = null;
         FileSurferSettings.SaveSettings();
