@@ -45,7 +45,8 @@ internal sealed class TransferIoHandlerMock : MockFileIoHandler
         FileTransferStream fileStream,
         string dirPath,
         ProgressReporter reporter,
-        CancellationToken ct
+        CancellationToken ct,
+        bool overwrite = false
     )
     {
         RecordCall(nameof(WriteFileStreamAsync), fileStream, dirPath, reporter, ct);

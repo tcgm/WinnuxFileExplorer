@@ -72,21 +72,26 @@ public class WindowsFileIoHandler : IFileIoHandler
         FileTransferStream fileStream,
         string dirPath,
         ProgressReporter reporter,
-        CancellationToken ct
+        CancellationToken ct,
+        bool overwrite = false
     )
     {
         string filePath = LocalPathTools.Combine(dirPath, fileStream.Name);
         IResult result;
+        bool created = false;
         try
         {
-            await using FileStream writeStream = File.Open(filePath, FileMode.Create);
+            // Unless overwriting was requested, never truncate an existing file: only a file
+            // this call created (or was told to replace) may be cleaned up after a failed transfer.
+            await using FileStream writeStream = File.Open(filePath, overwrite ? FileMode.Create : FileMode.CreateNew);
+            created = true;
             result = await fileStream.WriteToStreamAsync(writeStream, reporter, ct);
         }
         catch (Exception ex)
         {
             result = SimpleResult.Error(ex.Message);
         }
-        if (!result.IsOk)
+        if (!result.IsOk && created)
             _ = DeleteFile(filePath);
 
         return result;

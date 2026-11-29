@@ -262,7 +262,8 @@ public sealed class LocalToSftpSynchronizer : IDisposable
                 fileStreamR.Value,
                 remoteParent,
                 ProgressReporter.None,
-                _runningToken
+                _runningToken,
+                overwrite: true // the sync mirrors local changes onto the remote copy
             );
         }
         finally

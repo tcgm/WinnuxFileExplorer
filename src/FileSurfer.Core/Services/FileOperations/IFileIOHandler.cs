@@ -187,6 +187,11 @@ public interface IFileIoHandler
     /// <param name="ct">
     /// Cancellation token used to stop the write operation.
     /// </param>
+    /// <param name="overwrite">
+    /// When <see langword="false"/> (the default), the write fails if the file already exists and
+    /// the existing file is left untouched. Pass <see langword="true"/> only for deliberate mirroring,
+    /// such as directory synchronization.
+    /// </param>
     /// <returns>
     /// A task that returns the operation result, including any error details if writing fails.
     /// </returns>
@@ -194,7 +199,8 @@ public interface IFileIoHandler
         FileTransferStream fileStream,
         string dirPath,
         ProgressReporter reporter,
-        CancellationToken ct
+        CancellationToken ct,
+        bool overwrite = false
     );
 
     /// <summary>
