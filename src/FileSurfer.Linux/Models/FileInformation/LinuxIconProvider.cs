@@ -73,15 +73,16 @@ public sealed class LinuxIconProvider : BaseIconProvider
         int size = FileSurferSettings.ThumbnailSize;
         string ext = Path.GetExtension(filePath);
 
-        if (ImageThumbnailExtensions.Contains(ext))
+        bool isImage = ImageThumbnailExtensions.Contains(ext);
+        if (isImage || VideoThumbnailExtensions.Contains(ext))
         {
-            Bitmap? thumb = await Task.Run(() => ExtractImageThumbnail(filePath, size));
-            if (thumb is not null)
-                return thumb;
-        }
-        else if (VideoThumbnailExtensions.Contains(ext))
-        {
-            Bitmap? thumb = await ExtractVideoThumbnailAsync(filePath, size);
+            // The shared freedesktop.org cache first; generate (and cache) only when it has
+            // nothing current for this file.
+            Bitmap? thumb =
+                await Task.Run(() => FromCache(filePath, size))
+                ?? (isImage
+                    ? await Task.Run(() => ExtractImageThumbnail(filePath, size))
+                    : await ExtractVideoThumbnailAsync(filePath, size));
             if (thumb is not null)
                 return thumb;
         }
@@ -97,18 +98,24 @@ public sealed class LinuxIconProvider : BaseIconProvider
         return await lazy.Value;
     }
 
-    private static Bitmap? ExtractImageThumbnail(string path, int size)
+    private static readonly FreedesktopThumbnails Thumbnails = FreedesktopThumbnails.ForCurrentUser();
+
+    // At most two ffmpeg processes at a time, however many videos are on screen.
+    private static readonly SemaphoreSlim VideoThumbnailGate = new(2);
+
+    // Images up to this size are decoded whole; larger ones are decoded straight to thumbnail
+    // width instead of into a full-resolution bitmap.
+    private const long FullDecodeLimit = 2 * 1024 * 1024;
+
+    private static Bitmap? FromCache(string path, int size)
     {
         try
         {
-            if (!File.Exists(path)) return null;
-            using var original = new Bitmap(path);
-            int w = original.PixelSize.Width;
-            int h = original.PixelSize.Height;
-            // Scale down preserving aspect ratio; never upscale beyond the source
-            double ratio = Math.Min(1.0, Math.Min((double)size / w, (double)size / h));
-            var dest = new PixelSize(Math.Max(1, (int)(w * ratio)), Math.Max(1, (int)(h * ratio)));
-            return original.CreateScaledBitmap(dest, BitmapInterpolationMode.MediumQuality);
+            if (Thumbnails.TryRead(path, size) is not { } png)
+                return null;
+            using MemoryStream stream = new(png);
+            using Bitmap cached = new(stream);
+            return ScaleToFit(cached, size);
         }
         catch
         {
@@ -116,22 +123,77 @@ public sealed class LinuxIconProvider : BaseIconProvider
         }
     }
 
-    private async Task<Bitmap?> ExtractVideoThumbnailAsync(string path, int size)
+    // Shrinks (never enlarges) to fit in size x size, keeping the aspect ratio.
+    private static Bitmap ScaleToFit(Bitmap source, int size)
     {
-        string tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".png");
+        int w = source.PixelSize.Width;
+        int h = source.PixelSize.Height;
+        double ratio = Math.Min(1.0, Math.Min((double)size / w, (double)size / h));
+        PixelSize dest = new(Math.Max(1, (int)(w * ratio)), Math.Max(1, (int)(h * ratio)));
+        return source.CreateScaledBitmap(dest, BitmapInterpolationMode.MediumQuality);
+    }
+
+    private static Bitmap? ExtractImageThumbnail(string path, int size)
+    {
         try
         {
+            if (!File.Exists(path))
+                return null;
+
+            // Generated at the cache's size class (128 px for normal icons) so other apps can
+            // reuse it, then shrunk for display.
+            int cacheSize = FreedesktopThumbnails.SizeClassFor(size).Size;
+            using Bitmap decoded = new FileInfo(path).Length <= FullDecodeLimit
+                ? new Bitmap(path)
+                : DecodeToWidth(path, cacheSize);
+            using Bitmap forCache = ScaleToFit(decoded, cacheSize);
+            SaveToCache(path, cacheSize, forCache);
+            return ScaleToFit(forCache, size);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static Bitmap DecodeToWidth(string path, int width)
+    {
+        using FileStream stream = File.OpenRead(path);
+        return Bitmap.DecodeToWidth(stream, width, BitmapInterpolationMode.MediumQuality);
+    }
+
+    private static void SaveToCache(string path, int cacheSize, Bitmap thumbnail)
+    {
+        using MemoryStream png = new();
+        thumbnail.Save(png);
+        Thumbnails.Write(path, cacheSize, png.ToArray());
+    }
+
+    private async Task<Bitmap?> ExtractVideoThumbnailAsync(string path, int size)
+    {
+        int cacheSize = FreedesktopThumbnails.SizeClassFor(size).Size;
+        string tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".png");
+        await VideoThumbnailGate.WaitAsync();
+        try
+        {
+            // -ss before -i seeks without decoding the first second.
             ValueResult<string> result = await _shellHandler.ExecuteCommandAsync(
                 "ffmpeg",
-                "-i", path,
+                "-nostdin", "-loglevel", "error",
                 "-ss", "00:00:01.000",
-                "-vframes", "1",
-                "-vf", $"scale={size}:{size}:force_original_aspect_ratio=decrease",
+                "-i", path,
+                "-frames:v", "1", "-an",
+                "-vf", $"scale={cacheSize}:{cacheSize}:force_original_aspect_ratio=decrease",
                 "-y", tempPath
             );
             if (!result.IsOk || !File.Exists(tempPath))
                 return null;
-            return new Bitmap(tempPath);
+
+            byte[] png = await File.ReadAllBytesAsync(tempPath);
+            Thumbnails.Write(path, cacheSize, png);
+            using MemoryStream stream = new(png);
+            using Bitmap frame = new(stream);
+            return ScaleToFit(frame, size);
         }
         catch
         {
@@ -139,6 +201,7 @@ public sealed class LinuxIconProvider : BaseIconProvider
         }
         finally
         {
+            VideoThumbnailGate.Release();
             try { File.Delete(tempPath); } catch { }
         }
     }
