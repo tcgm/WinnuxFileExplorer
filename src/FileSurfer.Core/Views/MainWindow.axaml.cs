@@ -2756,6 +2756,47 @@ public partial class MainWindow : Window
 
     private void SizeAllColumnsToFitClicked(object? sender, RoutedEventArgs e) => SizeAllColumnsToFit();
 
+    // Home › Move to / Copy to dropdowns.
+    private void MoveToMenuOpening(object? sender, EventArgs e) => FillOrganizeMenu(sender as MenuFlyout, move: true);
+
+    private void CopyToMenuOpening(object? sender, EventArgs e) => FillOrganizeMenu(sender as MenuFlyout, move: false);
+
+    // The places go above the fixed "Choose location..." item (an empty flyout wouldn't open).
+    private void FillOrganizeMenu(MenuFlyout? flyout, bool move)
+    {
+        if (flyout is null || _viewModel is not { } vm)
+            return;
+        System.Windows.Input.ICommand command = move ? vm.MoveToCommand : vm.CopyToCommand;
+
+        while (flyout.Items.Count > 1)
+            flyout.Items.RemoveAt(0);
+        int at = 0;
+        foreach ((string name, string path) in vm.OrganizeDestinations())
+        {
+            MenuItem item = new() { Header = name, Classes = { "MenuOption" } };
+            ToolTip.SetTip(item, path);
+            item.Click += (_, _) => command.Execute(path);
+            flyout.Items.Insert(at++, item);
+        }
+        if (at > 0)
+            flyout.Items.Insert(at, new Separator());
+    }
+
+    private void MoveToChooseLocation(object? sender, RoutedEventArgs e) => _ = ChooseOrganizeLocationAsync(move: true);
+
+    private void CopyToChooseLocation(object? sender, RoutedEventArgs e) => _ = ChooseOrganizeLocationAsync(move: false);
+
+    private async Task ChooseOrganizeLocationAsync(bool move)
+    {
+        if (_viewModel is not { } vm)
+            return;
+        var folders = await StorageProvider.OpenFolderPickerAsync(
+            new Avalonia.Platform.Storage.FolderPickerOpenOptions { Title = move ? "Move Items" : "Copy Items", AllowMultiple = false }
+        );
+        if (folders.FirstOrDefault()?.TryGetLocalPath() is { } dest)
+            (move ? vm.MoveToCommand : vm.CopyToCommand).Execute(dest).Subscribe();
+    }
+
     // ---- File menu: Frequent places, Delete history, Help.
     private void FileMenuOpening(object? sender, EventArgs e)
     {

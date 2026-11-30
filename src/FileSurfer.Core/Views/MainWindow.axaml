@@ -625,7 +625,14 @@
                                             Classes="RibbonButton StateButton"
                                             Command="{Binding MoveToCommand}"
                                             VerticalAlignment="Stretch"
-                                            ToolTip.Tip="Move to...">
+                                            Tag="Move"
+                                            ToolTip.Tip="Move the selected items to another location">
+                                        <!--  Explorer's dropdown: recent and user folders, then Choose location...  -->
+                                        <Button.Flyout>
+                                            <MenuFlyout Opening="MoveToMenuOpening" Placement="BottomEdgeAlignedLeft">
+                                                <MenuItem Classes="MenuOption" Click="MoveToChooseLocation" Header="Choose location..." />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF047;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Move&#x0a;to" />
@@ -637,7 +644,14 @@
                                             Classes="RibbonButton StateButton"
                                             Command="{Binding CopyToCommand}"
                                             VerticalAlignment="Stretch"
-                                            ToolTip.Tip="Copy to...">
+                                            Tag="Copy"
+                                            ToolTip.Tip="Copy the selected items to another location">
+                                        <!--  Explorer's dropdown: recent and user folders, then Choose location...  -->
+                                        <Button.Flyout>
+                                            <MenuFlyout Opening="CopyToMenuOpening" Placement="BottomEdgeAlignedLeft">
+                                                <MenuItem Classes="MenuOption" Click="CopyToChooseLocation" Header="Choose location..." />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF0EC;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Copy&#x0a;to" />

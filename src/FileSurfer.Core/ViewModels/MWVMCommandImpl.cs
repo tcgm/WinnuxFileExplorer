@@ -405,29 +405,23 @@ public sealed partial class MainWindowViewModel
         HardReload();
     }
 
-    private async Task MoveToAsync()
+    /// <summary>
+    /// Home › Move to / Copy to: moves or copies the selection into <paramref name="destPath"/>
+    /// (chosen from the dropdown or with "Choose location..."). Null does nothing (a click on
+    /// the button itself just opens the dropdown).
+    /// </summary>
+    public async Task TransferSelectionToAsync(string? destPath, bool move)
     {
-        if (SelectedFiles.Count == 0 || !CurrentLocation.FileSystem.IsLocal())
+        if (string.IsNullOrWhiteSpace(destPath) || SelectedFiles.Count == 0 || !CurrentLocation.FileSystem.IsLocal())
             return;
 
-        string? destPath = await _dialogService.SuggestInputDialogAsync(
-            "Move to",
-            "Enter destination path:",
-            "Recent locations:",
-            _localPathsOrdered
-        );
-
-        if (string.IsNullOrWhiteSpace(destPath))
-            return;
-
-        Location current = CurrentLocation;
-        IFileSystem fs = current.FileSystem;
-        IPathTools pathTools = current.PathTools();
-
+        IFileSystem fs = CurrentLocation.FileSystem;
         IFileSystemEntry[] entries = SelectedFiles.ConvertToArray(e => e.FileSystemEntry);
-        MoveFilesTo op = new(fs.FileInfoProvider, fs.FileIoHandler, entries, destPath, Conflicts(), fs.BinInteraction);
+        IUndoableFileOperation op = move
+            ? new MoveFilesTo(fs.FileInfoProvider, fs.FileIoHandler, entries, destPath, Conflicts(), fs.BinInteraction)
+            : new CopyFilesTo(fs.FileInfoProvider, fs.FileIoHandler, entries, destPath, Conflicts(), fs.BinInteraction);
 
-        IResult result = await _dialogService.BackgroundDialogAsync("Moving files", op.InvokeAsync);
+        IResult result = await _dialogService.BackgroundDialogAsync(move ? "Moving files" : "Copying files", op.InvokeAsync);
         ShowIfError(result);
         if (result.IsOk)
             _undoRedoHistory.AddNewNode(op);
@@ -435,34 +429,23 @@ public sealed partial class MainWindowViewModel
         HardReload();
     }
 
-    private async Task CopyToAsync()
+    /// <summary>
+    /// The Move to / Copy to dropdown's places, as in Explorer: recently visited folders (most
+    /// recent first, not the current one), then the user folders.
+    /// </summary>
+    public IReadOnlyList<(string Name, string Path)> OrganizeDestinations()
     {
-        if (SelectedFiles.Count == 0 || !CurrentLocation.FileSystem.IsLocal())
-            return;
+        List<(string, string)> places = [];
+        HashSet<string> seen = new(StringComparer.Ordinal) { CurrentLocation.Path };
+        foreach (string path in RecentLocalPaths.Take(10))
+            if (places.Count < 5 && Directory.Exists(path) && seen.Add(path))
+                places.Add((LocalPathTools.GetFileName(path) is { Length: > 0 } name ? name : path, path));
 
-        string? destPath = await _dialogService.SuggestInputDialogAsync(
-            "Copy to",
-            "Enter destination path:",
-            "Recent locations:",
-            _localPathsOrdered
-        );
-
-        if (string.IsNullOrWhiteSpace(destPath))
-            return;
-
-        Location current = CurrentLocation;
-        IFileSystem fs = current.FileSystem;
-        IPathTools pathTools = current.PathTools();
-
-        IFileSystemEntry[] entries = SelectedFiles.ConvertToArray(e => e.FileSystemEntry);
-        CopyFilesTo op = new(fs.FileInfoProvider, fs.FileIoHandler, entries, destPath, Conflicts(), fs.BinInteraction);
-
-        IResult result = await _dialogService.BackgroundDialogAsync("Copying files", op.InvokeAsync);
-        ShowIfError(result);
-        if (result.IsOk)
-            _undoRedoHistory.AddNewNode(op);
-
-        HardReload();
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        foreach (string folder in _localFs.LocalFileInfoProvider.GetSpecialFolders())
+            if (!string.IsNullOrEmpty(folder) && folder != home && Directory.Exists(folder) && seen.Add(folder))
+                places.Add((LocalPathTools.GetFileName(folder), folder));
+        return places;
     }
 
     // Explorer's Replace or Skip Files / Confirm Folder Replace, one per operation.

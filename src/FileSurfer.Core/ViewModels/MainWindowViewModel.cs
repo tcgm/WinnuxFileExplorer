@@ -1162,8 +1162,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
     public ReactiveCommand<Unit, Task> InstallPackageCommand { get; }
 
-    public ReactiveCommand<Unit, Unit> MoveToCommand { get; }
-    public ReactiveCommand<Unit, Unit> CopyToCommand { get; }
+    public ReactiveCommand<string?, Unit> MoveToCommand { get; }
+    public ReactiveCommand<string?, Unit> CopyToCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleRibbonModeCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleHiddenItemsCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleExtensionsCommand { get; }
@@ -1288,8 +1288,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         );
         GoUpCommand = ReactiveCommand.CreateFromTask(GoUpAsync);
         GoHomeCommand = ReactiveCommand.CreateFromTask(GoHomeAsync);
-        MoveToCommand = ReactiveCommand.CreateFromTask(MoveToAsync, localSelection);
-        CopyToCommand = ReactiveCommand.CreateFromTask(CopyToAsync, localSelection);
+        MoveToCommand = ReactiveCommand.CreateFromTask<string?>(dest => TransferSelectionToAsync(dest, move: true), localSelection);
+        CopyToCommand = ReactiveCommand.CreateFromTask<string?>(dest => TransferSelectionToAsync(dest, move: false), localSelection);
         ToggleRibbonModeCommand = ReactiveCommand.Create(ToggleRibbonMode);
         _isRibbonTabbed = FileSurferSettings.RibbonMode == RibbonMode.Tabbed;
         ToggleHiddenItemsCommand = ReactiveCommand.Create(ToggleHiddenItems);
