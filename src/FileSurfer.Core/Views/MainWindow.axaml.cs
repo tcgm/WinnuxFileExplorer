@@ -263,6 +263,11 @@ public partial class MainWindow : Window
                 Dispatcher.UIThread.Post(() => LeaveTabIfHidden(DriveTabButton));
                 break;
 
+            // "Expand to open folder": the navigation pane follows navigation.
+            case nameof(MainWindowViewModel.PathBoxText) when FileSurferSettings.ExpandToOpenFolder:
+                Dispatcher.UIThread.Post(() => _ = ExpandNavigationToOpenFolderAsync(), DispatcherPriority.Background);
+                break;
+
             case nameof(MainWindowViewModel.BreadcrumbSegments):
                 Dispatcher.UIThread.Post(
                     () => BreadcrumbScrollViewer.Offset = new Vector(double.MaxValue, 0),
@@ -2667,6 +2672,11 @@ public partial class MainWindow : Window
                 OnPropertiesClicked(this, new RoutedEventArgs());
                 return true;
 
+            // Explorer: Ctrl+Shift+E expands the navigation pane to the open folder.
+            case (KeyModifiers.Control | KeyModifiers.Shift, Key.E):
+                _ = ExpandNavigationToOpenFolderAsync();
+                return true;
+
             // Explorer: Ctrl+Numpad + sizes all Details columns to fit.
             case (KeyModifiers.Control, Key.Add):
                 SizeAllColumnsToFit();
@@ -2686,6 +2696,31 @@ public partial class MainWindow : Window
     }
 
     private void SizeAllColumnsToFitClicked(object? sender, RoutedEventArgs e) => SizeAllColumnsToFit();
+
+    // Expands the special-folder or drive tree to the open folder and highlights it.
+    private async Task ExpandNavigationToOpenFolderAsync()
+    {
+        if (_viewModel is not { } vm || !vm.IsLocal)
+            return;
+        if (await vm.ExpandNavigationToAsync(vm.PathBoxText) is not { } node)
+            return;
+
+        TreeView tree = vm.SpecialFolders.Contains(node) || !vm.Drives.Contains(node) && IsUnder(vm.SpecialFolders, node)
+            ? SpecialsListBox
+            : DrivesListBox;
+        (tree == SpecialsListBox ? DrivesListBox : SpecialsListBox).SelectedItems?.Clear();
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+        tree.SelectedItem = node;
+        tree.GetVisualDescendants().OfType<TreeViewItem>().FirstOrDefault(i => i.DataContext == node)?.BringIntoView();
+    }
+
+    private static bool IsUnder(IEnumerable<SideBarEntryViewModel> roots, SideBarEntryViewModel node)
+    {
+        foreach (SideBarEntryViewModel root in roots)
+            if (root == node || IsUnder(root.Children, node))
+                return true;
+        return false;
+    }
 
     // Measures every row's texts in the Details fonts (and the headers) and fits the columns.
     private void SizeAllColumnsToFit()

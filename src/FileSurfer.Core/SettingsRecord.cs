@@ -74,6 +74,7 @@ public record SettingsRecord
     public bool launchWindowsInSeparateProcess { get; set; } = false;
     public bool showFrequentFolders { get; set; } = true;
     public bool showRecentFiles { get; set; } = true;
+    public bool expandToOpenFolder { get; set; } = false;
     public bool showTabs { get; set; } = false;
     public bool rememberFolderViews { get; set; } = true;
     public int automaticRefreshInterval { get; set; } = 3000;

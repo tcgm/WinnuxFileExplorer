@@ -79,10 +79,21 @@ public class SideBarEntryViewModel : ReactiveObject
         {
             this.RaiseAndSetIfChanged(ref _isExpanded, value);
             if (value && !_childrenLoaded)
-                _ = LoadChildrenAsync();
+                _loading = LoadChildrenAsync();
         }
     }
     private bool _isExpanded;
+    private Task? _loading;
+
+    /// <summary>
+    /// Expands the node and waits until its subfolders are listed.
+    /// </summary>
+    public async Task ExpandAndLoadAsync()
+    {
+        IsExpanded = true;
+        if (_loading is { } loading)
+            await loading;
+    }
 
     private SideBarEntryViewModel()
     {

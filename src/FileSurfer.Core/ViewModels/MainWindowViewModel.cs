@@ -475,6 +475,45 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ObservableCollection<SideBarEntryViewModel> SpecialFolders { get; } = [];
 
     /// <summary>
+    /// Expands the navigation pane's tree down to <paramref name="path"/> (Explorer's "Expand to
+    /// open folder", Ctrl+Shift+E): from the deepest special folder or drive that contains it,
+    /// one level at a time. Returns the deepest node reached, or null when no tree contains it.
+    /// </summary>
+    public async Task<SideBarEntryViewModel?> ExpandNavigationToAsync(string path)
+    {
+        if (string.IsNullOrEmpty(path) || !System.IO.Path.IsPathRooted(path))
+            return null;
+        string target = LocalPathTools.NormalizePath(path);
+
+        static bool Contains(string folder, string target)
+        {
+            string f = LocalPathTools.NormalizePath(folder);
+            if (LocalPathTools.PathsAreEqualNormalized(f, target))
+                return true;
+            string prefix = f.EndsWith(System.IO.Path.DirectorySeparatorChar) ? f : f + System.IO.Path.DirectorySeparatorChar;
+            return target.StartsWith(prefix, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        }
+
+        SideBarEntryViewModel? node = SpecialFolders
+            .Concat(Drives)
+            .Where(n => !n.IsPlaceholder && !string.IsNullOrEmpty(n.PathToEntry) && Contains(n.PathToEntry, target))
+            .OrderByDescending(n => n.PathToEntry.Length)
+            .FirstOrDefault();
+
+        while (node is not null && !LocalPathTools.PathsAreEqualNormalized(LocalPathTools.NormalizePath(node.PathToEntry), target))
+        {
+            await node.ExpandAndLoadAsync();
+            SideBarEntryViewModel? next = node.Children.FirstOrDefault(c =>
+                !c.IsPlaceholder && Contains(c.PathToEntry, target)
+            );
+            if (next is null)
+                break; // a hidden folder, or one that has gone
+            node = next;
+        }
+        return node;
+    }
+
+    /// <summary>
     /// Holds the Drives <see cref="FileSystemEntryViewModel"/>s.
     /// </summary>
     public ObservableCollection<SideBarEntryViewModel> Drives { get; } = [];

@@ -216,6 +216,7 @@ public static class FileSurferSettings
             launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
             showFrequentFolders = ShowFrequentFolders,
             showRecentFiles = ShowRecentFiles,
+            expandToOpenFolder = ExpandToOpenFolder,
             rememberFolderViews = RememberFolderViews,
             showTabs = ShowTabs,
             automaticRefreshInterval = AutomaticRefreshInterval,
@@ -377,6 +378,12 @@ public static class FileSurferSettings
     /// Gets or sets whether Quick access lists recently used files (Explorer's privacy option).
     /// </summary>
     public static bool ShowRecentFiles { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets whether the navigation pane follows the open folder (Explorer's "Expand to
+    /// open folder").
+    /// </summary>
+    public static bool ExpandToOpenFolder { get; set; }
 
     /// <summary>
     /// Raised by Options › "Clear File Explorer history".
@@ -573,6 +580,7 @@ public static class FileSurferSettings
         LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
         ShowFrequentFolders = settings.showFrequentFolders;
         ShowRecentFiles = settings.showRecentFiles;
+        ExpandToOpenFolder = settings.expandToOpenFolder;
         RememberFolderViews = settings.rememberFolderViews;
 
         AutomaticRefreshInterval = ClampValue(
