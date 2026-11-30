@@ -481,6 +481,10 @@ public sealed partial class MainWindowViewModel
         if (!string.IsNullOrWhiteSpace(parent))
             return SetNewLocationAsync(parent);
 
+        // Up from a drive's root ("C:\", "/") goes to This PC, as in Explorer.
+        if (current.FileSystem.IsLocal())
+            return OpenThisPcAsync();
+
         return Task.CompletedTask;
     }
 
