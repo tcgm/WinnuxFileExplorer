@@ -1797,6 +1797,29 @@
                              IsVisible="False"
                              LostFocus="PathBoxLostFocus"
                              Text="{Binding PathBoxText, Mode=OneWay}" />
+                    <!--  Address bar suggestions: subfolders as you type, history with F4  -->
+                    <Popup x:Name="AddressPopup"
+                           IsLightDismissEnabled="False"
+                           Placement="BottomEdgeAlignedLeft"
+                           PlacementTarget="{Binding #PathBox}">
+                        <Border MinWidth="{Binding #PathBox.Bounds.Width}"
+                                Background="{DynamicResource PrimaryColor}"
+                                BorderBrush="{DynamicResource SecondaryColor}"
+                                BorderThickness="1">
+                            <ListBox x:Name="AddressSuggestions"
+                                     MaxHeight="320"
+                                     Background="Transparent"
+                                     Focusable="False"
+                                     PointerReleased="AddressSuggestionClicked">
+                                <ListBox.Styles>
+                                    <Style Selector="ListBoxItem">
+                                        <Setter Property="Focusable" Value="False" />
+                                        <Setter Property="Padding" Value="8 4" />
+                                    </Style>
+                                </ListBox.Styles>
+                            </ListBox>
+                        </Border>
+                    </Popup>
                     </Grid>
                 </DockPanel>
 

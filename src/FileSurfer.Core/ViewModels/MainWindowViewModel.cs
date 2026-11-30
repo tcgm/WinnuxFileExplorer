@@ -110,6 +110,12 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     private readonly HashSet<string> _localPaths = new();
 
     /// <summary>
+    /// Gets the local folders visited in this window, most recent first (the address bar's
+    /// history).
+    /// </summary>
+    public IReadOnlyList<string> RecentLocalPaths => Enumerable.Reverse(_localPathsOrdered).ToList();
+
+    /// <summary>
     /// Gets or initializes the factory used to create SFTP-backed file system instances.
     /// This is provided by the platform bootstrap during startup.
     /// </summary>

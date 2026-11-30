@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Reactive.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using AnimatedImage.Avalonia;
 using Avalonia;
@@ -64,6 +65,7 @@ public partial class MainWindow : Window
         SetupDragAndDrop();
         BuildQuickAccessToolbar();
         SetupRefineMenus();
+        SetupAddressSuggestions();
 
         if (
             Resources["ListViewTemplate"] is not DataTemplate listViewTemplate
@@ -1422,8 +1424,114 @@ public partial class MainWindow : Window
         PathBox.SelectAll();
     }
 
+    // ---- Address bar suggestions.
+    private CancellationTokenSource? _suggestCts;
+    private bool _settingSuggestionText;
+
+    private void SetupAddressSuggestions() =>
+        PathBox.GetObservable(TextBox.TextProperty).Subscribe(text =>
+        {
+            if (!_settingSuggestionText && PathBox.IsVisible && PathBox.IsKeyboardFocusWithin)
+                _ = UpdateSuggestionsAsync(text ?? string.Empty);
+        });
+
+    private async Task UpdateSuggestionsAsync(string typed, bool history = false)
+    {
+        _suggestCts?.Cancel();
+        CancellationTokenSource cts = _suggestCts = new CancellationTokenSource();
+        IReadOnlyList<string> recent = _viewModel?.RecentLocalPaths ?? [];
+        char[] separators = OperatingSystem.IsWindows() ? ['\\', '/'] : ['/'];
+        IReadOnlyList<string> items = await Task.Run(
+            () => AddressCompletion.Suggest(history ? string.Empty : typed, recent, ListSubfolders, separators),
+            cts.Token
+        );
+        if (cts.IsCancellationRequested || !PathBox.IsVisible)
+            return;
+        AddressSuggestions.ItemsSource = items;
+        AddressSuggestions.SelectedIndex = -1;
+        AddressPopup.IsOpen = items.Count > 0;
+    }
+
+    private static IEnumerable<string> ListSubfolders(string parent)
+    {
+        try
+        {
+            return System.IO.Directory.EnumerateDirectories(parent).Take(2000).Select(System.IO.Path.GetFileName).OfType<string>().ToList();
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+        {
+            return [];
+        }
+    }
+
+    private void CloseSuggestions()
+    {
+        _suggestCts?.Cancel();
+        AddressPopup.IsOpen = false;
+    }
+
+    // Up / Down walk the suggestions (showing each in the box), Tab completes, Escape closes them.
+    private bool AddressSuggestionKey(KeyEventArgs e)
+    {
+        if (!PathBox.IsKeyboardFocusWithin)
+            return false;
+        if (e.Key == Key.Down && !AddressPopup.IsOpen)
+        {
+            _ = UpdateSuggestionsAsync(PathBox.Text ?? string.Empty);
+            return true;
+        }
+        if (!AddressPopup.IsOpen || AddressSuggestions.ItemCount == 0)
+            return false;
+
+        switch (e.Key)
+        {
+            case Key.Down or Key.Up:
+                int count = AddressSuggestions.ItemCount;
+                int index = AddressSuggestions.SelectedIndex;
+                index = e.Key == Key.Down ? (index + 1) % count : (index <= 0 ? count - 1 : index - 1);
+                AddressSuggestions.SelectedIndex = index;
+                AddressSuggestions.ScrollIntoView(index);
+                ShowInPathBox(AddressSuggestions.SelectedItem as string);
+                return true;
+            case Key.Tab when e.KeyModifiers == KeyModifiers.None:
+                string? pick = AddressSuggestions.SelectedItem as string ?? AddressSuggestions.Items.OfType<string>().FirstOrDefault();
+                if (pick is not null)
+                {
+                    string sep = OperatingSystem.IsWindows() ? "\\" : "/";
+                    ShowInPathBox(pick.EndsWith(sep, StringComparison.Ordinal) ? pick : pick + sep);
+                    _ = UpdateSuggestionsAsync(PathBox.Text ?? string.Empty);
+                }
+                return true;
+            case Key.Escape:
+                CloseSuggestions();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void ShowInPathBox(string? text)
+    {
+        if (text is null)
+            return;
+        _settingSuggestionText = true;
+        PathBox.Text = text;
+        PathBox.CaretIndex = text.Length;
+        _settingSuggestionText = false;
+    }
+
+    private void AddressSuggestionClicked(object? sender, PointerReleasedEventArgs e)
+    {
+        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is not string path)
+            return;
+        CloseSuggestions();
+        _viewModel?.SetNewLocationCommand.Execute(path).Subscribe();
+        ClearFocus();
+    }
+
     private void ExitPathEditMode()
     {
+        CloseSuggestions();
         PathBox.IsVisible = false;
         BreadcrumbBorder.IsVisible = true;
     }
@@ -2363,6 +2471,11 @@ public partial class MainWindow : Window
 
     private void TunnelKeyDown(object? sender, KeyEventArgs e)
     {
+        if (AddressSuggestionKey(e))
+        {
+            e.Handled = true;
+            return;
+        }
         if (ExplorerShortcut(e))
         {
             e.Handled = true;
@@ -2413,8 +2526,18 @@ public partial class MainWindow : Window
         switch (e.KeyModifiers, e.Key)
         {
             // Address bar: Alt+D, Ctrl+L, F4.
-            case (KeyModifiers.Alt, Key.D) or (KeyModifiers.Control, Key.L) or (KeyModifiers.None, Key.F4):
+            case (KeyModifiers.Alt, Key.D) or (KeyModifiers.Control, Key.L):
                 EnterPathEditMode();
+                return true;
+
+            // F4 drops down the address history.
+            case (KeyModifiers.None, Key.F4):
+                if (!PathBox.IsVisible)
+                    EnterPathEditMode();
+                if (AddressPopup.IsOpen)
+                    CloseSuggestions();
+                else
+                    _ = UpdateSuggestionsAsync(string.Empty, history: true);
                 return true;
 
             // Search box: F3, Ctrl+E.
