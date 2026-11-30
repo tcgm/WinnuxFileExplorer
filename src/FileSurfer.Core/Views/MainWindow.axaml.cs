@@ -895,13 +895,56 @@ public partial class MainWindow : Window
         }
     }
 
+    // Fills "Open with" with the apps for the file (icons load as they come), keeping its last
+    // item, "Choose another app".
+    private void FillOpenWithSubmenu(ContextMenu menu)
+    {
+        if (_viewModel is not { } vm
+            || MenuEntry(menu) is not { IsDirectory: false } entry
+            || menu.Items.OfType<MenuItem>().FirstOrDefault(i => "OpenWithSubmenu".Equals(i.Tag)) is not { } openWith)
+            return;
+
+        object? chooseOther = openWith.Items.OfType<MenuItem>().LastOrDefault();
+        openWith.Items.Clear();
+        foreach (Views.Dialogs.OpenWithChoice app in vm.GetOpenWithApps(entry))
+        {
+            MenuItem item = new() { Header = app.Name, Classes = { "ContextMenuItem" } };
+            item.Click += (_, _) => vm.OpenWithApp(entry, app);
+            if (app.Icon is { } iconName)
+                _ = SetMenuIconAsync(item, vm, iconName);
+            openWith.Items.Add(item);
+        }
+        if (openWith.Items.Count > 0)
+            openWith.Items.Add(new Separator());
+        if (chooseOther is not null)
+            openWith.Items.Add(chooseOther);
+    }
+
+    // The item a context menu was opened on. Its DataContext isn't set yet while it opens, so
+    // fall back to the item that was right-clicked, then the selection.
+    private FileSystemEntryViewModel? MenuEntry(ContextMenu menu) =>
+        menu.DataContext as FileSystemEntryViewModel
+        ?? menu.PlacementTarget?.DataContext as FileSystemEntryViewModel
+        ?? _rightClickedEntry
+        ?? _viewModel?.SelectedFiles.FirstOrDefault();
+
+    private FileSystemEntryViewModel? _rightClickedEntry;
+
+    private static async Task SetMenuIconAsync(MenuItem item, MainWindowViewModel vm, string iconName)
+    {
+        if (await vm.GetAppIconAsync(iconName) is { } bitmap)
+            item.Icon = new Image { Source = bitmap, Width = 16, Height = 16 };
+    }
+
     private void ItemMenuOpening(object? sender, CancelEventArgs e)
     {
+        if (sender is ContextMenu openWithMenu)
+            FillOpenWithSubmenu(openWithMenu);
         if (sender is ContextMenu shiftMenu)
-            ShowShiftOnlyItems(shiftMenu, shiftMenu.DataContext is FileSystemEntryViewModel { IsDirectory: true });
+            ShowShiftOnlyItems(shiftMenu, MenuEntry(shiftMenu) is { IsDirectory: true });
         // "Open in new tab" only while tabs are on.
         if (sender is ContextMenu itemMenu && itemMenu.Items.OfType<MenuItem>().FirstOrDefault(i => "OpenInNewTab".Equals(i.Tag)) is { } openInTab)
-            openInTab.IsVisible = _viewModel?.ShowTabs == true && itemMenu.DataContext is FileSystemEntryViewModel { IsDirectory: true };
+            openInTab.IsVisible = _viewModel?.ShowTabs == true && MenuEntry(itemMenu) is { IsDirectory: true };
         if (_suppressNextContextMenu)
         {
             _suppressNextContextMenu = false;
@@ -2564,7 +2607,10 @@ public partial class MainWindow : Window
     private void TunnelPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
+        {
             _shiftContextMenu = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+            _rightClickedEntry = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as FileSystemEntryViewModel;
+        }
 
         if (!PathBox.IsVisible)
             return;

@@ -196,7 +196,7 @@ public class LinuxFileProperties : IFileProperties
         DesktopAppDatabase apps = DesktopAppDatabase.LoadFromSystem();
         string? defaultId = apps.DefaultFor(mime)?.Id;
 
-        OpenWithChoice ToChoice(DesktopEntry app) => new(app.Id, app.Name, app.Id == defaultId);
+        OpenWithChoice ToChoice(DesktopEntry app) => new(app.Id, app.Name, app.Id == defaultId, app.Icon);
 
         Dispatcher.UIThread.Post(() =>
             new OpenWithWindow(
@@ -206,6 +206,23 @@ public class LinuxFileProperties : IFileProperties
                 (choice, always) => OpenWith(apps, choice, path, mime, always)
             ).Show()
         );
+        return SimpleResult.Ok();
+    }
+
+    public IReadOnlyList<OpenWithChoice> GetOpenWithApps(IFileSystemEntry entry)
+    {
+        if (entry is not FileEntry)
+            return [];
+        string mime = QueryMimeType(entry.PathToEntry);
+        DesktopAppDatabase apps = DesktopAppDatabase.LoadFromSystem();
+        string? defaultId = apps.DefaultFor(mime)?.Id;
+        return apps.AppsFor(mime).Select(a => new OpenWithChoice(a.Id, a.Name, a.Id == defaultId, a.Icon)).ToList();
+    }
+
+    public IResult OpenWithApp(IFileSystemEntry entry, OpenWithChoice app)
+    {
+        string mime = QueryMimeType(entry.PathToEntry);
+        OpenWith(DesktopAppDatabase.LoadFromSystem(), app, entry.PathToEntry, mime, always: false);
         return SimpleResult.Ok();
     }
 

@@ -61,4 +61,16 @@ public interface IFileProperties
     /// The operation result, including any error details if the dialog could not be shown.
     /// </returns>
     public IResult ShowOpenAsDialog(IFileSystemEntry entry);
+
+    /// <summary>
+    /// Lists the apps registered for the file's type, the default first (Explorer's "Open with"
+    /// submenu). Empty where the platform's own dialog is used instead.
+    /// </summary>
+    public System.Collections.Generic.IReadOnlyList<Views.Dialogs.OpenWithChoice> GetOpenWithApps(IFileSystemEntry entry) => [];
+
+    /// <summary>
+    /// Opens the file with one of <see cref="GetOpenWithApps"/>.
+    /// </summary>
+    public IResult OpenWithApp(IFileSystemEntry entry, Views.Dialogs.OpenWithChoice app) =>
+        SimpleResult.Error("Opening with a chosen app isn't supported here.");
 }

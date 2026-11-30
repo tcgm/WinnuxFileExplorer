@@ -34,6 +34,11 @@ public interface IIconProvider : IDisposable
     /// null when the platform can't.
     /// </summary>
     public Task<Bitmap?> GetPreviewAsync(string filePath, int size) => Task.FromResult<Bitmap?>(null);
+
+    /// <summary>
+    /// Finds a named icon (an app's icon from its .desktop file) in the icon theme.
+    /// </summary>
+    public Task<Bitmap?> GetNamedIconAsync(string iconName, int size) => Task.FromResult<Bitmap?>(null);
 }
 
 /// <summary>
@@ -61,6 +66,8 @@ public class BaseIconProvider : IIconProvider
         Task.FromResult(DriveIcon);
 
     public virtual Task<Bitmap?> GetPreviewAsync(string filePath, int size) => Task.FromResult<Bitmap?>(null);
+
+    public virtual Task<Bitmap?> GetNamedIconAsync(string iconName, int size) => Task.FromResult<Bitmap?>(null);
 
     public virtual void Dispose() { }
 }

@@ -14,7 +14,7 @@ namespace FileSurfer.Core.Views.Dialogs;
 /// <param name="Id">Platform identifier (on Linux, the desktop file ID).</param>
 /// <param name="Name">Display name.</param>
 /// <param name="IsDefault">Whether it is the current default for the file type.</param>
-public sealed record OpenWithChoice(string Id, string Name, bool IsDefault);
+public sealed record OpenWithChoice(string Id, string Name, bool IsDefault, string? Icon = null);
 
 /// <summary>
 /// Explorer's "How do you want to open this file?" dialog: pick an app, optionally make it the

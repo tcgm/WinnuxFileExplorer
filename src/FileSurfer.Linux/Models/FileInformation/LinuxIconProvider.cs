@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Linq;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -377,6 +378,38 @@ public sealed class LinuxIconProvider : BaseIconProvider
 
     // The MIME icon across the whole theme chain first, then its generic fallbacks
     // (image-x-generic, text-x-generic...), as the icon theme spec does.
+    // App icons: an absolute path, or a name looked up in the theme's apps directories (the
+    // mimetypes directories' siblings) and /usr/share/pixmaps.
+    public override Task<Bitmap?> GetNamedIconAsync(string iconName, int size) =>
+        Task.Run(() =>
+        {
+            try
+            {
+                if (Path.IsPathRooted(iconName))
+                    return File.Exists(iconName) ? LoadIconFile(iconName, size) : null;
+
+                IEnumerable<string> dirs = _searchPaths
+                    .Select(p => Path.Combine(Path.GetDirectoryName(p) ?? p, "apps"))
+                    .Concat(_searchPaths)
+                    .Append("/usr/share/pixmaps")
+                    .Distinct();
+                foreach (string dir in dirs)
+                    foreach (string ext in new[] { ".svg", ".png", ".xpm" })
+                    {
+                        string path = Path.Combine(dir, iconName + ext);
+                        if (File.Exists(path) && LoadIconFile(path, size) is { } icon)
+                            return icon;
+                    }
+            }
+            catch { }
+            return null;
+        });
+
+    private static Bitmap? LoadIconFile(string path, int size) =>
+        path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ? SvgHelper.RenderSvg(path, size)
+        : path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? new Bitmap(path)
+        : null;
+
     private Bitmap? ExtractIcon(string mimeType, int size)
     {
         foreach (string name in IconTheme.FallbackNames(mimeType))

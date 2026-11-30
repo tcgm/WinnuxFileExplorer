@@ -116,6 +116,18 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public IReadOnlyList<string> RecentLocalPaths => Enumerable.Reverse(_localPathsOrdered).ToList();
 
     /// <summary>
+    /// The apps for an item's "Open with" submenu.
+    /// </summary>
+    public IReadOnlyList<Views.Dialogs.OpenWithChoice> GetOpenWithApps(FileSystemEntryViewModel entry) =>
+        CurrentLocation.FileSystem.FileProperties.GetOpenWithApps(entry.FileSystemEntry);
+
+    public void OpenWithApp(FileSystemEntryViewModel entry, Views.Dialogs.OpenWithChoice app) =>
+        ShowIfError(CurrentLocation.FileSystem.FileProperties.OpenWithApp(entry.FileSystemEntry, app));
+
+    public Task<Avalonia.Media.Imaging.Bitmap?> GetAppIconAsync(string iconName) =>
+        _localFs.IconProvider.GetNamedIconAsync(iconName, 16);
+
+    /// <summary>
     /// File › Delete history › Address bar history.
     /// </summary>
     public void ClearAddressHistory()

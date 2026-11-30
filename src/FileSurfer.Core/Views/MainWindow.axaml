@@ -2269,11 +2269,16 @@
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenInNewTabCommand}" CommandParameter="{Binding}" Header="Open in new tab" IsVisible="False" Tag="OpenInNewTab" />
                                             <!--  Shift+right-click only, as Explorer's "Open PowerShell window here"  -->
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenTerminalAtCommand}" CommandParameter="{Binding PathToEntry}" Header="Open terminal here" IsVisible="False" Tag="ShiftOnlyFolder" />
+                                            <!--  Explorer's "Open with" submenu: the apps for the file's type, then "Choose another app"  -->
                                             <MenuItem Classes="ContextMenuItem"
-                                                      Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenAsCommand}"
-                                                      CommandParameter="{Binding}"
-                                                      Header="Open with..."
-                                                      IsVisible="{Binding SupportsOpenAs}" />
+                                                      Header="Open with"
+                                                      IsVisible="{Binding SupportsOpenAs}"
+                                                      Tag="OpenWithSubmenu">
+                                                <MenuItem Classes="ContextMenuItem"
+                                                          Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenAsCommand}"
+                                                          CommandParameter="{Binding}"
+                                                          Header="Choose another app" />
+                                            </MenuItem>
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenInNotepadCommand}" Header="Open in Notepad" IsVisible="{Binding !IsDirectory}" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).AddToQuickAccessCommand}" CommandParameter="{Binding}" Header="Add to quick access" />
 
