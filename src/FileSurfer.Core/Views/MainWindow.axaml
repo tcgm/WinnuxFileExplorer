@@ -83,14 +83,23 @@
                        Opacity="{Binding Opacity}"
                        Source="{Binding Icon}" />
 
-                <Canvas Grid.Column="2" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Name}">
-                    <TextBlock Canvas.Top="8"
-                               Width="{Binding $parent[Canvas].Bounds.Width}"
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Canvas Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Name}">
+                        <TextBlock Canvas.Top="8"
+                                   Width="{Binding $parent[Canvas].Bounds.Width}"
+                                   Classes="FileInfo"
+                                   FontSize="15"
+                                   FontWeight="Regular"
+                                   Text="{Binding DisplayName}" />
+                    </Canvas>
+                    <!--  Recycle Bin: Original Location  -->
+                    <TextBlock IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).IsRecycleBin}"
+                               Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Original}"
                                Classes="FileInfo"
-                               FontSize="15"
-                               FontWeight="Regular"
-                               Text="{Binding DisplayName}" />
-                </Canvas>
+                               Text="{Binding OriginalLocation}"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding OriginalLocation}" />
+                </StackPanel>
 
                 <TextBlock Grid.Column="3" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.ShowModified}" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Modified}" Classes="FileInfo" Text="{Binding LastModified}" />
 
@@ -2066,7 +2075,8 @@
                                   IsVisible="{Binding ShowItemCheckboxes}"
                                   Click="SelectAllCheckboxClicked" />
 
-                        <Border Grid.Column="2" Width="{Binding ColumnWidths.Name}" BorderThickness="0" Classes="LabelBorder">
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Border Width="{Binding ColumnWidths.Name}" BorderThickness="0" Classes="LabelBorder">
                             <Panel>
                                 <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Name}" ToolTip.Tip="Sort by name">
                                     <Grid ColumnDefinitions="Auto *">
@@ -2077,11 +2087,18 @@
                                 <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Name" ToolTip.Tip="Drag to resize" />
                             </Panel>
                         </Border>
+                        <Border IsVisible="{Binding IsRecycleBin}" Width="{Binding ColumnWidths.Original}" Classes="LabelBorder">
+                            <Panel>
+                                <Label Classes="InfoLabel" Content="Original Location" VerticalAlignment="Center" />
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Original" ToolTip.Tip="Drag to resize" />
+                            </Panel>
+                        </Border>
+                        </StackPanel>
                         <Border Grid.Column="3" IsVisible="{Binding ColumnWidths.ShowModified}" Width="{Binding ColumnWidths.Modified}" Classes="LabelBorder">
                             <Panel>
                                 <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Date}" ToolTip.Tip="Sort by modified">
                                     <Grid ColumnDefinitions="Auto *">
-                                        <Label Classes="InfoLabel" Content="Modified" />
+                                        <Label Classes="InfoLabel" Content="{Binding DateColumnHeader}" />
                                         <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Date}}" />
                                     </Grid>
                                 </Button>

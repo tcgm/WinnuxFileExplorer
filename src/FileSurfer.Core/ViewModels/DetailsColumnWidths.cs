@@ -18,6 +18,7 @@ public sealed class DetailsColumnWidths : ReactiveObject
     private double _modified = 160;
     private double _type = 130;
     private double _size = 90;
+    private double _original = 220;
     private bool _showModified = true;
     private bool _showType = true;
     private bool _showSize = true;
@@ -59,6 +60,15 @@ public sealed class DetailsColumnWidths : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _type, Clamp(value));
     }
 
+    /// <summary>
+    /// The Recycle Bin's Original Location column.
+    /// </summary>
+    public double Original
+    {
+        get => _original;
+        set => this.RaiseAndSetIfChanged(ref _original, Clamp(value));
+    }
+
     public double Size
     {
         get => _size;
@@ -96,6 +106,9 @@ public sealed class DetailsColumnWidths : ReactiveObject
                 break;
             case nameof(Size):
                 Size += delta;
+                break;
+            case nameof(Original):
+                Original += delta;
                 break;
         }
     }

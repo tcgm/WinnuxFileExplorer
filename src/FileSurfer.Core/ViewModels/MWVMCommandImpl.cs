@@ -558,6 +558,11 @@ public sealed partial class MainWindowViewModel
             Reusable(previous, entry.PathToEntry, false, entry.LastModified, entry.SizeB)
             ?? new FileSystemEntryViewModel(fs, entry)
         );
+        if (fs is RecycleBinFileSystem bin)
+            foreach (FileSystemEntryViewModel item in dirs.Concat(files))
+                item.OriginalLocation = bin.Find(item.PathToEntry)?.OriginalPath is { } original
+                    ? Path.GetDirectoryName(original)
+                    : null;
 
         AddEntries(dirs, files);
     }

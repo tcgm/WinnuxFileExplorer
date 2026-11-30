@@ -528,6 +528,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             SetSearchWaterMark(value);
             this.RaisePropertyChanged(nameof(IsLocal));
             this.RaisePropertyChanged(nameof(IsRecycleBin));
+            this.RaisePropertyChanged(nameof(DateColumnHeader));
             this.RaisePropertyChanged(nameof(IsThisPc));
             RaiseContextualTabsChanged();
             UpdateActiveTabTitle(value);
@@ -819,6 +820,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// Gets whether the Recycle Bin is the current location (shows its Manage tab and menu items).
     /// </summary>
     public bool IsRecycleBin => _currentLocation?.FileSystem is RecycleBinFileSystem;
+
+    /// <summary>
+    /// Gets the date column's header: Explorer's Recycle Bin shows when items were deleted.
+    /// </summary>
+    public string DateColumnHeader => IsRecycleBin ? "Date Deleted" : "Modified";
 
     /// <summary>
     /// Gets whether This PC is open (its ribbon has Computer in place of Home and Share).

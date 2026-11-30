@@ -96,6 +96,11 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
     public string Type { get; }
 
     /// <summary>
+    /// Gets the folder a Recycle Bin item was deleted from (its Original Location column).
+    /// </summary>
+    public string? OriginalLocation { get; set; }
+
+    /// <summary>
     /// Gets whether this entry is a drive in This PC (shown with a capacity bar).
     /// </summary>
     public bool IsDrive { get; }
