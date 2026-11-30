@@ -52,18 +52,18 @@ These come before any new features.
 
 | Feature | Status | Notes |
 |---|---|---|
-| Home › Clipboard | Partial | Copy, Cut, Paste and Copy path work. Pin and Paste shortcut are wrong (see §0). |
-| Home › Organize | Partial | Move to and Copy to open a text-input dialog, not a folder picker. Rename uses a bottom bar. |
-| Home › New | Partial | Folder plus a broken "Text file". No templates. "Easy access" only pins. |
+| Home › Clipboard | Done | Pin to Quick access, Copy, Cut, Paste, Copy path and Paste shortcut all work. |
+| Home › Organize | Partial | Rename edits the name in place. Move to and Copy to still open a text dialog with recent locations, not Win10's dropdown with "Choose location…". There is no Delete dropdown (Recycle / Permanently delete / Show recycle confirmation). |
+| Home › New | Partial | New folder, and New item lists Folder, Text Document and the platform's templates. Easy access only offers Add to Quick access. |
 | Home › Open | Partial | Open, Edit (notepad) and Properties work. "History" is just Undo. |
 | Home › Select | Done | Select all, select none, invert. |
 | Share tab | Done | Every button now does what it says, and failures are reported. Email attaches files (xdg-email on Linux; mailto lists the paths elsewhere). Zip. Print uses the shell print verb on Windows and CUPS `lp` on Linux, with a clear message when CUPS is missing. Advanced security opens the Security page on Windows and the Permissions tab of Properties on Linux. *Windows only*: Burn to disc (opens the burn staging folder), Fax (Windows Fax and Scan) and Share with / Remove access (the Sharing page). These are hidden on Linux, which has no counterpart. Still to do: Samba usershares for "Share with" on Linux. |
 | View › Panes | Partial | The toggles work, but their state isn't saved. The details pane is a bottom strip, not a right-hand pane. |
-| View › Current view | Stub | Sort works. Group by only re-sorts. Add columns and Size all columns to fit run an empty method. |
+| View › Current view | Partial | Sort by and Group by (Name / Date / Type / Size / None) work. Add columns and Size all columns to fit still run an empty method. |
 | View › Show/hide | Partial | Check boxes, extensions and hidden items work. Hide selected is a stub. |
-| File menu | Partial | Has Terminal, Options and Close. Missing: Open new window, frequent places, Help. |
+| File menu | Partial | Has Open new window (Ctrl+N), Apply this view to all folders, Open terminal here, Options and Close. Missing: frequent places, Help, Delete history. |
 | Contextual tabs (Drive / Picture / Manage / Search / Compressed Folder Tools) | Partial | **Search Tools › Search** opens with a search: Open file location (goes to the result's folder with it selected) and Close search. **Compressed Folder Tools › Extract** appears when archives are selected: Extract To (Desktop, Downloads, Documents, Music, Pictures, Videos) and Extract all. **Drive Tools › Manage** appears at a drive's root or for a drive selected in This PC: Eject (or Unmount). **Recycle Bin Tools › Manage** (see §1.3). A contextual tab that stops applying falls back to Home, and every tab keeps the ribbon's height. **Picture Tools › Manage** appears when pictures are selected. Rotate left / right is undoable: JPEGs are rotated losslessly by updating the EXIF Orientation tag (a minimal EXIF block is added if there is none), PNGs are re-encoded losslessly, and other formats are refused rather than degraded. Set as background works on Windows (`SystemParametersInfo`) and on Linux for GNOME, KDE, XFCE, MATE and Cinnamon (not checked on a real desktop). Linux thumbnails now honour EXIF orientation. Search Tools also has **Refine** (Date modified, Kind and Size menus), which puts Explorer's query tokens in the search box (`datemodified:"this week"`, `kind:picture`, `size:large`, plus `type:.pdf`). Name words must all appear, in any order. **Slide show** plays the selected pictures, or with one selected every picture in the folder from that one on. It runs full screen on black, upright per EXIF, and advances every 5 s. Click, arrows, Space or Page Up/Down step through it and Esc leaves. The right-click menu has Play, Pause, Shuffle, Loop, Slow / Medium / Fast speed, Next, Back and Exit. Checked under Xvfb. **Drive Tools › Manage** has Optimize, Cleanup and Format, which hand the drive to the system's own tools; Winnux never erases a drive itself. On Windows they open Optimize Drives (dfrgui), Disk Cleanup (`cleanmgr /d X`) and Windows' Format dialog (`SHFormatDrive`). On Linux, Optimize and Format open GNOME Disks on the drive's block device (Format goes straight to its Format Volume dialog), or KDE Partition Manager. Cleanup opens a disk usage analyzer (Disk Usage Analyzer, Filelight or QDirStat) on the drive. Buttons whose tool isn't installed are hidden. Checked under Xvfb with stand-in tools; the Windows dialogs were not opened. Still to do: Protect (BitLocker), AutoPlay, and Burn / Erase for optical drives. |
-| Minimize ribbon (Ctrl+F1) | Missing | There is a compact-toolbar mode, but you can't toggle back to it. |
+| Minimize ribbon (Ctrl+F1) | Partial | Ctrl+F1, the chevron and the Quick Access Toolbar menu toggle the ribbon, and the choice is saved. "Minimized" is the compact toolbar, not Win10's collapsed ribbon (tab names only, opening when a tab is clicked, double-click a tab to toggle). |
 | Quick Access Toolbar | Done | Small buttons at the start of the tab row (the native title bar can't host them): Explorer's Undo, Redo, Delete, Properties, New folder and Rename, with Properties and New folder on by default. The ▾ menu ticks commands on and off, offers "Show below the Ribbon" and "Minimize the Ribbon", and the choices are saved in settings. |
 
 ### Address bar and search
@@ -76,8 +76,8 @@ These come before any new features.
 | Autocomplete / F4 history dropdown | Missing | |
 | Back / Forward / Up / Refresh | Done | Mouse X1/X2 buttons also work. |
 | Recent-locations ▾ dropdown | Partial | History is only reachable by right-clicking Back or Forward. |
-| Search current folder + subfolders | Partial | Recursive, streamed and cancellable. Name substring only, and it starts on Enter instead of as you type. |
-| Search filters (kind / date / size), content search, Search Tools tab | Missing | |
+| Search current folder + subfolders | Partial | Recursive, streamed and cancellable. Every name word must match, in any order, plus `datemodified:` / `kind:` / `size:` / `type:` filters. It starts on Enter instead of as you type, and there's no content search. |
+| Search filters (kind / date / size), content search, Search Tools tab | Partial | The Search Tools tab has Refine › Date modified / Kind / Size, Open file location and Close search (see Contextual tabs). Missing: content search, the Location group (This PC / Current folder / All subfolders), Recent searches, Advanced options, Save search, and the Type and Other properties menus. |
 | Search index | Missing | No Windows Search; no locate, tracker or baloo. |
 
 ### Navigation pane and landing pages
@@ -93,7 +93,7 @@ These come before any new features.
 | Recycle Bin as a folder (restore, empty, Original location / Date deleted columns) | Partial | "Recycle Bin" in the navigation pane (or typed) opens a virtual folder (`RecycleBinFileSystem`) listing the trash on all drives, with the deletion time in the date column. A contextual **Manage** tab offers Empty Recycle Bin / Restore all items / Restore the selected items, and items have a Restore context menu entry. Delete inside the bin deletes permanently, after confirmation. Renaming, moving and creating there are refused, so the trash can't be corrupted. Checked on the Linux build (restore and empty verified on disk). Still to do: Original location column (needs the column chooser), restoring through undo history. |
 | "Open File Explorer to: Quick Access / This PC" | Partial | Options are last location or a typed path. |
 | Expand to open folder / show all folders | Missing | |
-| Context menus on drives and special folders | Missing | Only Quick Access and SFTP entries have menus. |
+| Context menus on drives and special folders | Partial | Drives have Open, Eject / Unmount, Format… and Properties (see Drive menu). The Special Folders tree and the This PC / Recycle Bin entries have no menu (Open in new window, Pin, Properties, Empty Recycle Bin). |
 
 ### File view
 
@@ -105,12 +105,12 @@ These come before any new features.
 | Click a column header to sort (with arrow) | Done | Clicking Name / Modified / Type / Size sorts by it; clicking again reverses. The arrow follows the active column (it also used to go stale in the Sort menu). Checked on the Linux build. |
 | Resizable and reorderable columns | Partial | Dragging a header's right edge resizes that column for the header and every row (`DetailsColumnWidths`, 50 px minimum). Name is now a fixed, resizable width as in Explorer. Checked on the Linux build. Still to do: reordering, remembering widths (per folder), and double-click to auto-size. |
 | Column chooser (right-click header, "More...") | Partial | Right-clicking a column header shows or hides Date modified / Type / Size (Name is always shown). Checked on the Linux build. Still to do: more columns (Date created, Original location in the Recycle Bin, dimensions…), the "More..." dialog, and remembering the choice. |
-| Type column shows a friendly description ("PNG image") | Missing | It shows "PNG File". |
+| Type column shows a friendly description ("PNG image") | Done | Linux uses shared-mime-info descriptions, Windows uses `SHGetFileInfo`. |
 | Sort by name / date / type / size | Done | The sort is global, not per folder. |
 | Group by with collapsible headers | Done | View › Group by Name / Date modified / Type / Size / (None), using Explorer's buckets (A - H…, Today / Yesterday / Last week…, File folder / PNG File…, Tiny / Small / Medium…). Header rows span the full width, show a count, and collapse when clicked. Headers can't be selected (Shift-click ranges, Ctrl+A, drag-select). The grouping is saved. Checked on the Linux build. |
 | Per-folder view settings, "Apply to folders" | Done | Each folder remembers its view mode, sort and grouping (`FolderViewStore`, saved in `folder-views.json`, 2000 most recent folders). Other folders use the defaults, which start as your current view, and File › "Apply this view to all folders" resets them. Explorer's "Remember each folder's view settings" option can turn it off. Checked on the Linux build. Known limit: two open windows share one current view/sort setting. |
 | Preview pane | Partial | Previews images, GIF, video (LibVLC) and text. No PDF/Office, no Alt+P. |
-| Details pane | Partial | Shows the first selected item only. No multi-select summary, no editable metadata, no Alt+Shift+P. |
+| Details pane | Partial | Shows the selected item, or "N items selected". Missing: total size or date range for several items, editable metadata, Alt+Shift+P. It is still a bottom strip. |
 | Item check boxes, file name extensions, hidden items | Done | |
 | Hide selected items | Stub | Linux: `.hidden` file. Windows: hidden attribute. |
 | Status bar (item count, selection count and size, view buttons) | Done | |
@@ -125,13 +125,13 @@ These come before any new features.
 |---|---|---|
 | File/folder menu basics (Open, Cut, Copy, Delete, Rename, Properties, Create shortcut) | Done | |
 | Open with ▸ | Partial | *Linux*: "Open with..." shows Explorer's "How do you want to open this file?" dialog with the apps registered for the file's type (default first), "More apps" and "Always use this app", which sets the default in `mimeapps.list` via `xdg-mime`. Checked on the Linux build (launch and default verified). *Windows*: native dialog. Still to do: app icons, and the Win10 submenu listing apps directly. |
-| Open in new window | Missing | Depends on multi-window support. |
+| Open in new window | Missing | Multi-window exists (Ctrl+N); only the context-menu item is missing. |
 | Send to ▸ (Compressed folder, Desktop, Documents, removable drives) | Done | The file context menu has Send to ▸ Compressed (zipped) folder, Desktop (create shortcut), Mail recipient (attaches the files on Linux via `xdg-email`), Documents, and each mounted removable drive (copy). Checked on the Linux build. Still to do: the user's own SendTo folder entries. |
 | Pin to Quick access | Done | |
 | Background menu: New ▸, View ▸, Sort by ▸, Group by ▸, Refresh, Undo, Properties | Partial | New ▸ added. Still missing: View, Sort by, Group by, Refresh, Undo, Properties. |
 | New ▸ templates | Done | The ribbon's New item and a new background "New ▸" submenu list Folder, Text Document, then the platform's templates. *Linux*: files in the XDG Templates folder. *Windows*: the registry's ShellNew entries (Office documents, Compressed (zipped) Folder, Rich Text…). New items open in rename mode, and creating from a template can be undone. Checked on the Linux build. |
 | Drive menu (Open, Eject, Format…, Properties) | Done | The navigation pane's drive menu has Open, Eject or Unmount, Format... (the system's format tool; not for network locations) and Properties. Only drive nodes get Format and Properties, not the folders under them. *Linux*: a drive's Properties (from this menu, This PC or a mount point) shows Explorer's drive page: Type, File system, Used space, Free space and Capacity, with the pie. It reads the file system and never adds up every file. Windows shows its own drive sheet. |
-| Shift+right-click extended entries (Copy as path, Open terminal here) | Missing | |
+| Shift+right-click extended entries (Copy as path, Open terminal here) | Partial | Copy as path is always in the item menu (Ctrl+Shift+C). Missing: Open terminal here in the context menus, and Shift-only extended items. |
 
 ### File operations and dialogs
 
@@ -142,20 +142,20 @@ These come before any new features.
 | One combined window for several operations | Missing | Each operation opens its own window. |
 | Replace / Skip / Compare conflict dialog, "Do this for all" | Missing | See §0. |
 | Folder merge confirmation | Missing | |
-| "- Copy" naming when pasting into the same folder | Partial | The numbering is off by one compared with Win10. |
-| Delete to trash / permanent delete | Partial | No confirmation and no setting for it. No fallback when trashing fails. On Windows, items too large for the bin are likely deleted permanently without warning. |
+| "- Copy" naming when pasting into the same folder | Done | "x - Copy.ext", then "x - Copy (2).ext", as in Win10. |
+| Delete to trash / permanent delete | Partial | Permanent delete always asks first. Items that can't be trashed are offered a (elevated, if needed) permanent delete. Missing: the "Display delete confirmation" setting for the Recycle Bin, and a general "too big for the Recycle Bin" prompt. What Windows does with items too large for the bin is unverified. |
 | Undo/redo | Partial | Copy, move, rename, trash, new and flatten are undoable. Cross-filesystem paste, shortcut, archive create/extract and clipboard image paste are not. |
 | Batch rename ("name (1)", "name (2)") | Partial | Gives every item the typed extension instead of keeping each file's own. Refuses mixed file/folder selections. |
 | Extension-change warning | Missing | |
 | "File in use" Try again / Skip / Cancel | Missing | *Linux: Missing / Windows: likely native.* |
-| Access denied → elevate and retry | Missing | Linux: polkit helper. Windows: UAC. |
+| Access denied → elevate and retry | Done | New folder, rename, delete, copy, move, paste and drop retry with administrator rights after asking: pkexec with fixed coreutils commands on Linux, UAC on Windows. The pkexec and UAC prompts haven't been run for real. |
 | Long paths | Partial | *Windows*: no `longPathAware` in the manifest, and SHFileOperation is limited to MAX_PATH. |
 | Create shortcut | Partial | *Linux*: symlink named "- link", no numbering if the name exists. *Windows*: a .lnk, matching Win10. |
-| Compressed folders: create | Partial | Zip only. Empty directories are dropped. |
+| Compressed folders: create | Done | ZIP, 7z, TAR, TAR.GZ and TAR.BZ2, keeping empty folders (Zip button and Send to › Compressed folder). tar.xz and tar.zst can't be written (SharpCompress). |
 | Compressed folders: Extract all… with a destination dialog | Done | "Extract all..." asks for a destination (default `./<name>/`; Browse...; "Show extracted files when complete" opens a new window). Extracting into an existing folder merges into it but never replaces a file: conflicting entries are skipped and reported. A failure only removes a folder the extraction created. Reading supports zip, 7z, rar, tar and gz/bz2/xz/zst. |
 | Browse into a zip as a folder | Missing | |
 | Properties: General tab | Done | *Linux*: Explorer-style sheet with General and Permissions tabs and OK / Cancel / Apply. Shows type, "Opens with" (from the default app), location, recursive size, size on disk and "Contains", all measured in the background and stopped when the window closes, plus dates. Still to do: a "Change..." button next to "Opens with", and renaming from the name box. *Windows*: native sheet. |
-| Properties: multi-selection, drive properties (pie chart) | Missing | *Linux/Windows*. |
+| Properties: multi-selection, drive properties (pie chart) | Partial | Drives: Linux shows used / free / capacity with the pie, Windows its own drive sheet. Missing: Properties for several selected items (only the first is shown). |
 | Properties: Security / Permissions editing | Partial | *Linux*: Permissions tab with Read / Write / Execute check boxes for Owner, Group and Others, shown as rwx and octal. Editable for the owner or root; Apply changes only the rwx bits and keeps setuid, setgid and sticky. Still to do: changing the owner or group, and applying to the folder's contents. SFTP items are read-only. |
 | Properties: Details tab (media metadata) | Missing | *Linux*. Native on Windows. |
 | Drag & drop: in-app, to/from other apps, onto the nav pane | Partial | Dragging the selection onto a folder in the list, the list background, or a folder/drive in the navigation pane moves (same volume) or copies (other volume). Ctrl forces copy, Shift forces move. Drops are undoable and never overwrite. Pressing a selected item keeps a multi-selection for dragging. Drags carry standard file items, so other apps can receive them and drops from other apps are accepted. Checked in-app on the Linux build (move into a folder, onto the nav pane, multi-selection). Not yet tested: dragging to/from other apps (Avalonia's X11 support for that is uncertain), and Windows. |
@@ -170,7 +170,7 @@ These come before any new features.
 | Multiple windows (Ctrl+N, Open in new window) | Partial | Ctrl+N and File › Open new window open another window in the same process. Windows share Quick Access, SFTP connections, the clipboard and the file system services (`AppSession`), and the app exits when the last window closes. The option "Launch folder windows in a separate process" (as in Explorer) starts a new process instead. Launching the app again hands its path to the running process over a per-user named pipe, which opens a window (checked with two processes on Windows 10). Still to do: a context-menu "Open in new window", and `org.freedesktop.FileManager1` on top of the handoff. |
 | Remember window size, position and pane state | Missing | |
 | Shortcuts present | Done | Ctrl+Shift+N, F2, Ctrl+F, F5, Alt+←/→/↑, Del, Shift+Del, Ctrl+Z/Y, Ctrl+A. |
-| Shortcuts missing | Missing | Alt+D, Ctrl+L, F3, Ctrl+E, F4, F6, F11, Backspace, Alt+Enter, Alt+P, Alt+Shift+P, Ctrl+Shift+E, Ctrl+F1. |
+| Shortcuts missing | Missing | Alt+D, Ctrl+L, F3, Ctrl+E, F4, F6, F11, Backspace, Alt+Enter, Alt+P, Alt+Shift+P, Ctrl+Shift+E. |
 | Duplicate hotkey bindings | Check | Hotkeys are declared on both the ribbon and the compact-toolbar buttons. Check that they don't double-fire. |
 
 ---
