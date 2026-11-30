@@ -145,6 +145,10 @@
                             <CheckBox Content="Show folder tabs (from Windows 11)" IsChecked="{Binding ShowTabs}" />
                             <CheckBox Content="Show frequently used folders in Quick Access" IsChecked="{Binding ShowFrequentFolders}" />
                             <CheckBox Content="Show recently used files in Quick Access" IsChecked="{Binding ShowRecentFiles}" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock VerticalAlignment="Center" Text="Clear File Explorer history" />
+                                <Button x:Name="ClearHistoryButton" Click="ClearHistoryClicked" Content="Clear" />
+                            </StackPanel>
                             <CheckBox Content="Remember each folder's view settings" IsChecked="{Binding RememberFolderViews}" />
                         </StackPanel>
 

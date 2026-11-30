@@ -19,6 +19,13 @@ public partial class SettingsWindow : Window
         DataContext = new SettingsWindowViewModel(FileSurferSettings.CurrentSettings);
     }
 
+    private void ClearHistoryClicked(object? sender, RoutedEventArgs args)
+    {
+        FileSurferSettings.ClearHistory();
+        ClearHistoryButton.Content = "Cleared";
+        ClearHistoryButton.IsEnabled = false;
+    }
+
     private void OpenInQuickAccessClicked(object? sender, RoutedEventArgs args)
     {
         if (DataContext is SettingsWindowViewModel vm)

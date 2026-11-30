@@ -379,6 +379,17 @@ public static class FileSurferSettings
     public static bool ShowRecentFiles { get; set; } = true;
 
     /// <summary>
+    /// Raised by Options › "Clear File Explorer history".
+    /// </summary>
+    public static event Action? ClearHistoryRequested;
+
+    /// <summary>
+    /// Forgets the frequent-folder history (Explorer's "Clear File Explorer history"). The
+    /// desktop's recent-files list belongs to every app and is left alone.
+    /// </summary>
+    public static void ClearHistory() => ClearHistoryRequested?.Invoke();
+
+    /// <summary>
     /// Like Explorer's "Remember each folder's view settings".
     /// </summary>
     public static bool RememberFolderViews { get; set; }

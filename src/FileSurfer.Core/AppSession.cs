@@ -112,6 +112,12 @@ public sealed class AppSession : IDisposable
         // Pinning or unpinning changes which frequent folders are shown.
         QuickAccess.CollectionChanged += (_, _) => RefreshFrequentFolders();
         FileSurferSettings.SettingsChanged += RefreshFrequentFolders;
+        FileSurferSettings.ClearHistoryRequested += () =>
+        {
+            _history.Clear();
+            SaveHistory();
+            RefreshFrequentFolders();
+        };
         RefreshFrequentFolders();
     }
 

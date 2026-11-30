@@ -591,6 +591,14 @@ public sealed partial class MainWindowViewModel
         SortBy sortBy = FileSurferSettings.SortingMode;
         bool sortReversed = FileSurferSettings.SortReversed;
 
+        // Quick access keeps its own order, as in Explorer: pinned then frequent folders, and
+        // recent files newest first.
+        if (_currentLocation?.FileSystem is QuickAccessFileSystem)
+        {
+            FileEntries.ReplaceAll([.. dirs, .. files]);
+            return;
+        }
+
         SortInPlace(files, sortBy);
         SortInPlace(dirs, sortBy);
 
