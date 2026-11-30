@@ -1406,8 +1406,9 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             || QuickAccessFileSystem.IsRootPath(localPath)
         )
         {
+            // The root is only a starting point here: kept out of the history, so Back is off.
             Location root = new(_localFs, _localFs.LocalFileInfoProvider.GetRoot());
-            SetLocationAsync(root).ContinueWith(
+            SetLocationNoHistoryAsync(root).ContinueWith(
                 _ => SetNewLocationAsync(localPath),
                 TaskScheduler.FromCurrentSynchronizationContext()
             );
