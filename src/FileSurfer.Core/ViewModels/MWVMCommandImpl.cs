@@ -1765,6 +1765,17 @@ public sealed partial class MainWindowViewModel
         HardReload();
     }
 
+    /// <summary>
+    /// Sorts by <paramref name="sortBy"/> in the given direction (the background menu's Sort by).
+    /// </summary>
+    public void SetSort(SortBy sortBy, bool descending)
+    {
+        FileSurferSettings.SortingMode = sortBy;
+        FileSurferSettings.SortReversed = descending;
+        RememberFolderView();
+        HardReload();
+    }
+
     private Task SetSortBy(SortBy sortBy)
     {
         FileSurferSettings.SortReversed =

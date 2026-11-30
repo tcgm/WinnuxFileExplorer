@@ -816,6 +816,8 @@ public partial class MainWindow : Window
         if (sender is not ContextMenu menu)
             return;
 
+        FillBackgroundSubmenus(menu);
+
         if (menu.Items.OfType<MenuItem>().FirstOrDefault(i => "NewSubmenu".Equals(i.Tag)) is not { } newMenu)
             return;
 
@@ -825,6 +827,70 @@ public partial class MainWindow : Window
             newMenu.Items.Add(item);
         newMenu.IsVisible = items.Count > 0;
     }
+
+    // The background menu's View, Sort by and Group by, checked as they stand.
+    private void FillBackgroundSubmenus(ContextMenu menu)
+    {
+        if (_viewModel is not { } vm)
+            return;
+        MenuItem? Sub(string tag) => menu.Items.OfType<MenuItem>().FirstOrDefault(i => tag.Equals(i.Tag));
+
+        if (Sub("ViewSubmenu") is { } view)
+        {
+            view.Items.Clear();
+            (string, DisplayMode)[] views =
+            [
+                ("Extra large icons", DisplayMode.ExtraLargeIconView),
+                ("Large icons", DisplayMode.LargeIconView),
+                ("Medium icons", DisplayMode.IconView),
+                ("Small icons", DisplayMode.SmallIconView),
+                ("List", DisplayMode.CompactListView),
+                ("Details", DisplayMode.ListView),
+                ("Tiles", DisplayMode.TilesView),
+                ("Content", DisplayMode.ContentView),
+            ];
+            foreach ((string name, DisplayMode mode) in views)
+                view.Items.Add(RadioItem(name, FileSurferSettings.DisplayMode == mode, () => SetView(mode)));
+        }
+
+        if (Sub("SortSubmenu") is { } sort)
+        {
+            sort.Items.Clear();
+            (string, SortBy)[] sorts =
+                [("Name", SortBy.Name), ("Date modified", SortBy.Date), ("Type", SortBy.Type), ("Size", SortBy.Size)];
+            foreach ((string name, SortBy by) in sorts)
+                sort.Items.Add(RadioItem(name, FileSurferSettings.SortingMode == by, () => vm.SetSort(by, FileSurferSettings.SortReversed)));
+            sort.Items.Add(new Separator { Classes = { "ContextMenuSeparator" } });
+            sort.Items.Add(RadioItem("Ascending", !FileSurferSettings.SortReversed, () => vm.SetSort(FileSurferSettings.SortingMode, false)));
+            sort.Items.Add(RadioItem("Descending", FileSurferSettings.SortReversed, () => vm.SetSort(FileSurferSettings.SortingMode, true)));
+        }
+
+        if (Sub("GroupSubmenu") is { } group)
+        {
+            group.Items.Clear();
+            (string, GroupBy)[] groups =
+                [("Name", GroupBy.Name), ("Date modified", GroupBy.Date), ("Type", GroupBy.Type), ("Size", GroupBy.Size)];
+            foreach ((string name, GroupBy by) in groups)
+                group.Items.Add(RadioItem(name, vm.CurrentGroupBy == by, () => vm.GroupByCommand.Execute(by).Subscribe()));
+            group.Items.Add(new Separator { Classes = { "ContextMenuSeparator" } });
+            group.Items.Add(RadioItem("(None)", vm.CurrentGroupBy == GroupBy.None, () => vm.GroupByCommand.Execute(GroupBy.None).Subscribe()));
+        }
+    }
+
+    private static MenuItem RadioItem(string header, bool isChecked, Action action)
+    {
+        MenuItem item = new()
+        {
+            Header = header,
+            Classes = { "ContextMenuItem" },
+            ToggleType = MenuItemToggleType.Radio,
+            IsChecked = isChecked,
+        };
+        item.Click += (_, _) => action();
+        return item;
+    }
+
+    private void OnFolderPropertiesClicked(object? sender, RoutedEventArgs e) => _viewModel?.ShowCurrentFolderProperties();
 
     // ---- View shortcuts (Ctrl+Shift+1..8, Ctrl+mouse wheel), ordered smallest to largest for the
     // wheel: Content, Tiles, Details, List, Small, Medium, Large, Extra large, Huge.

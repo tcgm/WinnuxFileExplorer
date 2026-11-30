@@ -151,11 +151,22 @@ public sealed partial class MainWindowViewModel
     /// <summary>
     /// The navigation pane drive menu's Properties.
     /// </summary>
-    public void ShowDriveProperties(SideBarEntryViewModel drive)
+    public void ShowDriveProperties(SideBarEntryViewModel drive) => ShowFolderProperties(drive.PathToEntry);
+
+    /// <summary>
+    /// The background menu's Properties: the open folder's.
+    /// </summary>
+    public void ShowCurrentFolderProperties()
+    {
+        if (CurrentLocation.FileSystem.IsLocal())
+            ShowFolderProperties(CurrentLocation.Path);
+    }
+
+    private void ShowFolderProperties(string path)
     {
         try
         {
-            DirectoryEntryInfo entry = new(new System.IO.DirectoryInfo(drive.PathToEntry));
+            DirectoryEntryInfo entry = new(new System.IO.DirectoryInfo(path));
             ShowIfError(_localFs.FileProperties.ShowFileProperties(new FileSystemEntryViewModel(_localFs, entry)));
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException)

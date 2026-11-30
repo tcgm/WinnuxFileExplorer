@@ -2207,14 +2207,21 @@
                                 <Setter Property="ContextMenu">
                                     <Setter.Value>
                                         <ContextMenu Classes="FileContextMenu" Opening="BackgroundMenuOpening">
-                                            <!--  Explorer's background "New ▸" submenu, filled when the menu opens  -->
+                                            <!--  Explorer's background menu; View / Sort by / Group by / New are filled when it opens  -->
+                                            <MenuItem Classes="ContextMenuItem" Header="View" Tag="ViewSubmenu" />
+                                            <MenuItem Classes="ContextMenuItem" Header="Sort by" Tag="SortSubmenu" />
+                                            <MenuItem Classes="ContextMenuItem" Header="Group by" Tag="GroupSubmenu" />
+                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ReloadCommand}" Header="Refresh" InputGesture="F5" />
+                                            <Separator Classes="ContextMenuSeparator" />
+                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).PasteCommand}" Header="Paste" />
+                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).PasteShortcutCommand}" Header="Paste shortcut" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).IsLocal}" />
+                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).UndoCommand}" Header="Undo" InputGesture="Ctrl+Z" />
+                                            <Separator Classes="ContextMenuSeparator" />
                                             <MenuItem Classes="ContextMenuItem" Header="New" Tag="NewSubmenu" />
                                             <Separator Classes="ContextMenuSeparator" />
-                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).AddToQuickAccessCommand}" Header="Add to quick access" />
-
-                                            <Separator Classes="ContextMenuSeparator" />
+                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).AddToQuickAccessCommand}" Header="Add to Quick access" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).CopyPathCommand}" Header="Copy path" />
-                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).PasteCommand}" Header="Paste here" />
+                                            <MenuItem Classes="ContextMenuItem" Click="OnFolderPropertiesClicked" Header="Properties" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).IsLocal}" />
 
                                             <Separator Classes="ContextMenuSeparator" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).IsVersionControlled}" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).GitStageCommand}" Header="Git stage this directory" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).IsVersionControlled}" />
