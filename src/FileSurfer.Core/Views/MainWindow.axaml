@@ -2104,6 +2104,7 @@
                 <Grid Grid.Column="2" RowDefinitions="Auto Auto * Auto Auto">
                     <Grid x:Name="ListViewLabelsPanel"
                           Height="30"
+                          ClipToBounds="True"
                           Margin="35 0 0 0"
                           IsVisible="{Binding ItemTemplate, ElementName=FileDisplay, Converter={StaticResource SameObjectConverter}, ConverterParameter={StaticResource ListViewTemplate}}"
                           RowDefinitions="*">
