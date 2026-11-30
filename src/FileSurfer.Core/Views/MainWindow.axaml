@@ -1926,6 +1926,12 @@
 
                         <!--  Explorer's This PC: user folders and drives in one view  -->
                         <Button Classes="SideBarLinkButton" Command="{Binding OpenThisPcCommand}" ToolTip.Tip="Folders and drives on this computer">
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Classes="ContextMenuItem" Command="{Binding OpenThisPcCommand}" Header="Open" />
+                                    <MenuItem Classes="ContextMenuItem" Command="{Binding OpenInNewWindowCommand}" CommandParameter="This PC" Header="Open in new window" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Classes="SideBarLinkIcon" Text="&#xF108;" />
                                 <TextBlock Classes="FileInfo" FontFamily="Arial" Text="This PC" />
@@ -1937,6 +1943,12 @@
                                 Command="{Binding OpenRecycleBinCommand}"
                                 IsVisible="{Binding IsRecycleBinSupported}"
                                 ToolTip.Tip="Deleted files and folders">
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Classes="ContextMenuItem" Command="{Binding OpenRecycleBinCommand}" Header="Open" />
+                                    <MenuItem Classes="ContextMenuItem" Command="{Binding EmptyRecycleBinCommand}" Header="Empty Recycle Bin" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Classes="SideBarLinkIcon" Text="&#xF1F8;" />
                                 <TextBlock Classes="FileInfo" FontFamily="Arial" Text="Recycle Bin" />
@@ -1949,7 +1961,34 @@
                                       Classes="SideBarTree"
                                       ItemTemplate="{StaticResource SideBarTreeTemplate}"
                                       ItemsSource="{Binding SpecialFolders}"
-                                      Tapped="SideBarEntryClicked" />
+                                      Tapped="SideBarEntryClicked">
+                                <TreeView.Styles>
+                                    <Style Selector="TreeViewItem">
+                                        <Setter Property="ContextMenu">
+                                            <Setter.Value>
+                                                <ContextMenu x:DataType="vm:SideBarEntryViewModel">
+                                                    <MenuItem Classes="ContextMenuItem"
+                                                              Command="{Binding #SpecialsListBox.((vm:MainWindowViewModel)DataContext).OpenSideBarEntryCommand}"
+                                                              CommandParameter="{Binding}"
+                                                              Header="Open" />
+                                                    <MenuItem Classes="ContextMenuItem"
+                                                              Command="{Binding #SpecialsListBox.((vm:MainWindowViewModel)DataContext).OpenInNewWindowCommand}"
+                                                              CommandParameter="{Binding PathToEntry}"
+                                                              Header="Open in new window" />
+                                                    <MenuItem Classes="ContextMenuItem"
+                                                              Command="{Binding #SpecialsListBox.((vm:MainWindowViewModel)DataContext).PinFrequentFolderCommand}"
+                                                              CommandParameter="{Binding}"
+                                                              Header="Pin to Quick access" />
+                                                    <Separator />
+                                                    <MenuItem Classes="ContextMenuItem"
+                                                              Click="OnSideBarDrivePropertiesClicked"
+                                                              Header="Properties" />
+                                                </ContextMenu>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </TreeView.Styles>
+                            </TreeView>
                             <Separator x:Name="SecondSeparator" Background="{DynamicResource SecondaryColor}" IsVisible="False" />
                         </StackPanel>
 

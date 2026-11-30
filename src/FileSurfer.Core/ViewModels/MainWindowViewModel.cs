@@ -1243,13 +1243,17 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         GitPushCommand = ReactiveCommand.CreateFromTask(GitPushAsync);
 
         PinFrequentFolderCommand = ReactiveCommand.Create<SideBarEntryViewModel>(entry =>
+        {
+            if (QuickAccess.Any(q => LocalPathTools.PathsAreEqualNormalized(
+                    LocalPathTools.NormalizePath(q.PathToEntry), LocalPathTools.NormalizePath(entry.PathToEntry))))
+                return;
             QuickAccess.Add(
                 new SideBarEntryViewModel(
                     _localFs,
                     new DirectoryEntry(entry.PathToEntry, LocalPathTools.Instance)
                 )
-            )
-        );
+            );
+        });
         RemoveFrequentFolderCommand = ReactiveCommand.Create<SideBarEntryViewModel>(entry =>
             _session.ForgetFrequentFolder(entry.PathToEntry)
         );
