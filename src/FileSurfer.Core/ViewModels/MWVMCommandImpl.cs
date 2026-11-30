@@ -851,10 +851,12 @@ public sealed partial class MainWindowViewModel
         if (!InRecycleBin || items.Length == 0)
             return;
 
-        IBinInteraction bin = _localFs.BinInteraction;
-        IResult[] results = await Task.Run(() => items.Select(bin.RestoreItem).ToArray());
-        foreach (IResult result in results)
-            ShowIfError(result);
+        // Undoable, as in Explorer (Ctrl+Z sends them back to the Recycle Bin).
+        RestoreFromBin op = new(_localFs.BinInteraction, items);
+        IResult result = await _dialogService.BackgroundDialogAsync("Restoring", op.InvokeAsync);
+        ShowIfError(result);
+        if (result.IsOk)
+            _undoRedoHistory.AddNewNode(op);
         HardReload();
     }
 
