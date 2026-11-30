@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:FileSurfer.Core.ViewModels"
+        xmlns:models="clr-namespace:FileSurfer.Core.Models"
         Title="{Binding WindowTitle}"
         Width="400"
         Height="520"
@@ -97,6 +98,22 @@
             </TabItem>
 
             <!--  Linux's counterpart of Explorer's Security tab  -->
+            <!--  Explorer's Details tab: picture dimensions, music tags, video length...  -->
+            <TabItem Header="Details" IsVisible="{Binding HasDetails}">
+                <ScrollViewer Margin="12 12 12 0">
+                    <ItemsControl ItemsSource="{Binding Details}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:MediaDetails+Property">
+                                <Grid Classes="property-grid" ColumnDefinitions="150 *" Margin="0 2">
+                                    <TextBlock Classes="label" Text="{Binding Name}" />
+                                    <TextBlock Grid.Column="1" Classes="value" Text="{Binding Value}" TextWrapping="Wrap" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </TabItem>
+
             <TabItem Header="Permissions" IsVisible="{Binding IsSingle}">
                 <StackPanel Margin="12 12 12 0" Spacing="10">
                     <Grid Classes="property-grid" ColumnDefinitions="110 *" RowDefinitions="Auto Auto">

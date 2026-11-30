@@ -48,6 +48,7 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
         return new PropertiesWindowViewModel(entry, details.Permissions)
         {
             Drive = drive,
+            ReadDetails = entry.IsDirectory ? null : ct => MediaDetails.Read(path, ct),
             Size = entry.IsDirectory ? "Calculating..." : PropertiesWindowViewModel.FormatSize(entry.SizeB ?? 0),
             // A drive's size comes from the file system, not from adding up every file.
             Measure = drive is null ? ct => MeasureTree(path, ct) : null,

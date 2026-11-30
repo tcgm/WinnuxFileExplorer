@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
@@ -221,6 +222,42 @@ public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
     /// Gets the description of several items when the sheet is for a multi-selection.
     /// </summary>
     public MultiSelection? Multiple { get; init; }
+
+    /// <summary>
+    /// Reads the Details tab (media metadata) in the background; null hides the tab.
+    /// </summary>
+    public Func<CancellationToken, IReadOnlyList<MediaDetails.Property>>? ReadDetails { get; init; }
+
+    /// <summary>
+    /// Gets the Details tab's rows once read.
+    /// </summary>
+    public IReadOnlyList<MediaDetails.Property> Details
+    {
+        get => _details;
+        private set => this.RaiseAndSetIfChanged(ref _details, value);
+    }
+    private IReadOnlyList<MediaDetails.Property> _details = [];
+
+    public bool HasDetails => Details.Count > 0;
+
+    /// <summary>
+    /// Fills <see cref="Details"/> off the UI thread.
+    /// </summary>
+    public async Task LoadDetailsAsync(CancellationToken ct)
+    {
+        if (ReadDetails is null)
+            return;
+        try
+        {
+            IReadOnlyList<MediaDetails.Property> rows = await Task.Run(() => ReadDetails(ct), ct);
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                Details = rows;
+                this.RaisePropertyChanged(nameof(HasDetails));
+            });
+        }
+        catch (OperationCanceledException) { }
+    }
 
     public bool IsMultiple => Multiple is not null;
 

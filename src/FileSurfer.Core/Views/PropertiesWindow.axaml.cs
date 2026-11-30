@@ -34,6 +34,7 @@ public partial class PropertiesWindow : Window
 
         if (vm.InitialTab is { } tab && Tabs.Items.OfType<TabItem>().FirstOrDefault(t => Equals(t.Header, tab)) is { } item)
             Tabs.SelectedItem = item;
+        _ = vm.LoadDetailsAsync(_cts.Token);
         await vm.MeasureAsync(_cts.Token);
     }
 
