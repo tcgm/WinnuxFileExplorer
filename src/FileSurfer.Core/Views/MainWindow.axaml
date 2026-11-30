@@ -2012,7 +2012,13 @@
                                     <Setter Property="Padding" Value="10 3 10 3" />
                                     <Setter Property="ContextMenu">
                                         <Setter.Value>
-                                            <ContextMenu x:DataType="vm:FileSystemEntryViewModel">
+                                            <ContextMenu x:DataType="vm:SideBarEntryViewModel">
+                                                <MenuItem Classes="ContextMenuItem"
+                                                          Command="{Binding #QuickAccessListBox.((vm:MainWindowViewModel)DataContext).OpenInNewWindowCommand}"
+                                                          CommandParameter="{Binding PathToEntry}"
+                                                          Header="Open in new window"
+                                                          IsVisible="{Binding IsDirectory}" />
+                                                <Separator IsVisible="{Binding IsDirectory}" />
                                                 <MenuItem Classes="ContextMenuItem" Click="MoveUpQuickAccess" Header="Move up" />
                                                 <MenuItem Classes="ContextMenuItem" Click="MoveDownQuickAccess" Header="Move down" />
                                                 <MenuItem Classes="ContextMenuItem" Click="RemoveFromQuickAccess" Header="Remove from quick access" />
@@ -2036,6 +2042,11 @@
                                     <Setter Property="ContextMenu">
                                         <Setter.Value>
                                             <ContextMenu x:DataType="vm:SideBarEntryViewModel">
+                                                <MenuItem Classes="ContextMenuItem"
+                                                          Command="{Binding #FrequentListBox.((vm:MainWindowViewModel)DataContext).OpenInNewWindowCommand}"
+                                                          CommandParameter="{Binding PathToEntry}"
+                                                          Header="Open in new window" />
+                                                <Separator />
                                                 <MenuItem Classes="ContextMenuItem"
                                                           Command="{Binding #FrequentListBox.((vm:MainWindowViewModel)DataContext).PinFrequentFolderCommand}"
                                                           CommandParameter="{Binding}"
