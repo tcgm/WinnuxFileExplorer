@@ -142,6 +142,11 @@ public sealed class LocalFileSystem : IFileSystem
     /// </summary>
     public Services.Shell.IDriveTools? DriveTools { get; init; }
 
+    /// <summary>
+    /// Gets how View › Hide selected items hides items, if the platform can.
+    /// </summary>
+    public Services.Shell.IHiddenItems? HiddenItems { get; init; }
+
     public bool IsReady() => true;
 
     public bool IsLocal() => true;

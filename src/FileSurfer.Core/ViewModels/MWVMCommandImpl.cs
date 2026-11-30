@@ -393,7 +393,18 @@ public sealed partial class MainWindowViewModel
 
     private void SizeAllColumnsToFit() { }
 
-    private void HideSelectedItems() => SelectNone();
+    // Explorer's Hide selected items toggles: when everything selected is hidden it shows them
+    // again, otherwise it hides them all.
+    private void HideSelectedItems()
+    {
+        if (_localFs.HiddenItems is not { } hiddenItems || SelectedFiles.Count == 0)
+            return;
+        string[] paths = SelectedFiles.Select(e => e.PathToEntry).ToArray();
+        bool allHidden = SelectedFiles.All(e => _localFs.LocalFileInfoProvider.IsHidden(e.PathToEntry, e.IsDirectory));
+        ShowIfError(hiddenItems.SetHidden(paths, hidden: !allHidden));
+        SelectNone();
+        HardReload();
+    }
 
     private async Task MoveToAsync()
     {

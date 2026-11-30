@@ -258,7 +258,13 @@ public class LinuxFileInfoProvider : LocalFileInfoProvider
             if (path[i] == LocalPathTools.DirSeparator)
                 break;
 
-        return path[i + 1] == '.';
+        if (path[i + 1] == '.')
+            return true;
+
+        // Listed in the folder's .hidden file (Hide selected items, GNOME, KDE...).
+        string name = path[(i + 1)..].TrimEnd(LocalPathTools.DirSeparator);
+        string dir = i <= 0 ? "/" : path[..i];
+        return Services.Shell.DotHiddenFile.IsListed(dir, name);
     }
 
     public override string GetRoot() => RootDir;

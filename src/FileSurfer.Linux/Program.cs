@@ -101,6 +101,7 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
             Elevation = new PkexecElevation() is { IsAvailable: true } pkexec ? pkexec : null,
             NetworkMounter = new GioMounter(),
             DriveTools = new LinuxDriveTools(),
+            HiddenItems = new DotHiddenFile(),
         };
         return localFileSystem;
     }

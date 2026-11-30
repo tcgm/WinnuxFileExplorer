@@ -75,6 +75,7 @@ public class WindowsPlatformBootstrap : IPlatformBootstrap
             Elevation = new UacElevation(),
             NetworkMounter = new WNetMounter(),
             DriveTools = new WindowsDriveTools(),
+            HiddenItems = new HiddenAttribute(),
         };
         return localFileSystem;
     }
