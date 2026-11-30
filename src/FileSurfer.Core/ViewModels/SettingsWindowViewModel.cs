@@ -173,7 +173,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
     /// Gets available sort field options.
     /// </summary>
     public IEnumerable<string> SortOptions { get; } =
-        Enum.GetValues<SortBy>().Select(option => option.ToString());
+        Enum.GetValues<SortBy>().Where(option => option != SortBy.OriginalLocation).Select(option => option.ToString());
 
     /// <summary>
     /// Gets or sets the file-size threshold used for unit formatting.

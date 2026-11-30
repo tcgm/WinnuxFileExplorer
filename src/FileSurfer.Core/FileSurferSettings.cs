@@ -105,6 +105,12 @@ public enum SortBy
     /// Sorts <see cref="MainWindowViewModel.FileEntries"/> by <see cref="FileSystemEntryViewModel.SizeB"/>.
     /// </summary>
     Size,
+
+    /// <summary>
+    /// Sorts Recycle Bin items by the folder they were deleted from
+    /// (<see cref="FileSystemEntryViewModel.OriginalLocation"/>).
+    /// </summary>
+    OriginalLocation,
 }
 
 /// <summary>

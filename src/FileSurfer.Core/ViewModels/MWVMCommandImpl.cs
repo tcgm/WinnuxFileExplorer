@@ -636,6 +636,7 @@ public sealed partial class MainWindowViewModel
             (a, b) => DateTime.Compare(a.LastModTime, b.LastModTime),
             (a, b) => string.Compare(a.Type, b.Type, StringComparison.OrdinalIgnoreCase),
             (a, b) => (a.SizeB ?? 0).CompareTo(b.SizeB ?? 0),
+            (a, b) => string.Compare(a.OriginalLocation, b.OriginalLocation, StringComparison.OrdinalIgnoreCase),
         ];
         Array.Sort(entries, Comparison);
         return;

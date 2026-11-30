@@ -2271,7 +2271,12 @@
                         </Border>
                         <Border IsVisible="{Binding IsRecycleBin}" Width="{Binding ColumnWidths.Original}" Classes="LabelBorder">
                             <Panel>
-                                <Label Classes="InfoLabel" Content="Original Location" VerticalAlignment="Center" />
+                                <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.OriginalLocation}" ToolTip.Tip="Sort by original location">
+                                    <Grid ColumnDefinitions="Auto *">
+                                        <Label Classes="InfoLabel" Content="Original Location" />
+                                        <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.OriginalLocation}}" />
+                                    </Grid>
+                                </Button>
                                 <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" DoubleTapped="ColumnResizeDoubleTapped" Tag="Original" ToolTip.Tip="Drag to resize" />
                             </Panel>
                         </Border>
