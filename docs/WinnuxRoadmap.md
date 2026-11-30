@@ -130,7 +130,7 @@ These come before any new features.
 | Pin to Quick access | Done | |
 | Background menu: New ▸, View ▸, Sort by ▸, Group by ▸, Refresh, Undo, Properties | Partial | New ▸ added. Still missing: View, Sort by, Group by, Refresh, Undo, Properties. |
 | New ▸ templates | Done | The ribbon's New item and a new background "New ▸" submenu list Folder, Text Document, then the platform's templates. *Linux*: files in the XDG Templates folder. *Windows*: the registry's ShellNew entries (Office documents, Compressed (zipped) Folder, Rich Text…). New items open in rename mode, and creating from a template can be undone. Checked on the Linux build. |
-| Drive menu (Open, Eject, Format…, Properties) | Missing | |
+| Drive menu (Open, Eject, Format…, Properties) | Partial | The navigation pane's drive menu has Open, Eject or Unmount, Format... (the system's format tool; not for network locations) and Properties. Only drive nodes get Format and Properties, not the folders under them. Properties still shows the folder page, not Explorer's drive page (used / free space). |
 | Shift+right-click extended entries (Copy as path, Open terminal here) | Missing | |
 
 ### File operations and dialogs

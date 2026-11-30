@@ -136,6 +136,35 @@ public sealed partial class MainWindowViewModel
     }
 
     /// <summary>
+    /// The navigation pane drive menu's Format...: the system's format tool.
+    /// </summary>
+    public void FormatDrive(SideBarEntryViewModel drive, nint owner)
+    {
+        if (_localFs.DriveTools is not { } tools)
+        {
+            ShowError("Formatting isn't available on this system.");
+            return;
+        }
+        ShowIfError(tools.Format(drive.PathToEntry, owner));
+    }
+
+    /// <summary>
+    /// The navigation pane drive menu's Properties.
+    /// </summary>
+    public void ShowDriveProperties(SideBarEntryViewModel drive)
+    {
+        try
+        {
+            DirectoryEntryInfo entry = new(new System.IO.DirectoryInfo(drive.PathToEntry));
+            ShowIfError(_localFs.FileProperties.ShowFileProperties(new FileSystemEntryViewModel(_localFs, entry)));
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowError(ex.Message);
+        }
+    }
+
+    /// <summary>
     /// Ejects (or, when it can't be ejected, unmounts) the Drive Tools tab's drive.
     /// </summary>
     public void EjectContextDrive()

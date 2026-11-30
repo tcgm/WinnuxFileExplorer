@@ -148,6 +148,16 @@ public class SideBarEntryViewModel : ReactiveObject
     public Services.Shell.VolumeInfo? Volume { get; }
 
     /// <summary>
+    /// Gets whether this is a drive (or network location) itself, not a folder under one.
+    /// </summary>
+    public bool IsDrive { get; }
+
+    /// <summary>
+    /// Gets whether the drive menu offers Format... (not for network locations).
+    /// </summary>
+    public bool CanFormat { get; }
+
+    /// <summary>
     /// Gets whether the context menu offers "Eject".
     /// </summary>
     public bool CanEject => Volume?.CanEject ?? false;
@@ -199,6 +209,8 @@ public class SideBarEntryViewModel : ReactiveObject
         PathToEntry = driveEntryInfo.PathToEntry;
         IsDirectory = true;
         Volume = driveEntryInfo.Volume;
+        IsDrive = true;
+        CanFormat = !driveEntryInfo.IsNetwork;
         _fileSystem = fileSystem;
         if (Volume is { IsMounted: false })
             Opacity = HiddenOpacity; // not mounted yet, like Explorer's dimmed empty drives

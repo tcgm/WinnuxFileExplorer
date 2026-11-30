@@ -1626,6 +1626,18 @@ public partial class MainWindow : Window
 
     private void OnEjectContextDriveClicked(object? sender, RoutedEventArgs e) => _viewModel?.EjectContextDrive();
 
+    private void OnFormatSideBarDriveClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: SideBarEntryViewModel drive })
+            _viewModel?.FormatDrive(drive, OwnerHandle);
+    }
+
+    private void OnSideBarDrivePropertiesClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: SideBarEntryViewModel drive })
+            _viewModel?.ShowDriveProperties(drive);
+    }
+
     private void OnDriveToolClicked(object? sender, RoutedEventArgs e)
     {
         if (sender is Control { Tag: string tool })

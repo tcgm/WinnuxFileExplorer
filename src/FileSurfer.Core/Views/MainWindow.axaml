@@ -1930,6 +1930,15 @@
                                                           CommandParameter="{Binding}"
                                                           Header="Unmount"
                                                           IsVisible="{Binding CanUnmount}" />
+                                                <MenuItem Classes="ContextMenuItem"
+                                                          Click="OnFormatSideBarDriveClicked"
+                                                          Header="Format..."
+                                                          IsVisible="{Binding CanFormat}" />
+                                                <Separator IsVisible="{Binding IsDrive}" />
+                                                <MenuItem Classes="ContextMenuItem"
+                                                          Click="OnSideBarDrivePropertiesClicked"
+                                                          Header="Properties"
+                                                          IsVisible="{Binding IsDrive}" />
                                             </ContextMenu>
                                         </Setter.Value>
                                     </Setter>
