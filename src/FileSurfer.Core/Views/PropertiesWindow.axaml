@@ -32,8 +32,20 @@
                 <StackPanel Margin="12 12 12 0" Spacing="8">
                     <Grid ColumnDefinitions="Auto *">
                         <Image Width="40" Height="40" Margin="0 0 16 0" Source="{Binding EntryVm.Icon}" />
-                        <TextBox Grid.Column="1" VerticalAlignment="Center" Classes="file-path" FontSize="13" Opacity="1" Text="{Binding Header}" />
+                        <TextBox Grid.Column="1"
+                                 VerticalAlignment="Center"
+                                 Classes="file-path"
+                                 Classes.editable="{Binding CanRename}"
+                                 FontSize="13"
+                                 IsReadOnly="{Binding !CanRename}"
+                                 Opacity="1"
+                                 Text="{Binding NameText}" />
                     </Grid>
+                    <TextBlock FontSize="12"
+                               Foreground="#E81123"
+                               IsVisible="{Binding NameErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               Text="{Binding NameErrorText}"
+                               TextWrapping="Wrap" />
 
                     <Border Classes="separator" />
 

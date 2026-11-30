@@ -160,7 +160,42 @@ public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
     /// <summary>
     /// Gets whether the permissions were changed and not yet applied.
     /// </summary>
-    public bool IsDirty => _permissions != _savedPermissions;
+    public bool IsDirty => _permissions != _savedPermissions || NameChanged;
+
+    /// <summary>
+    /// Renames the item (the name box at the top of General, applied with OK / Apply as in
+    /// Explorer). Null makes the name read-only.
+    /// </summary>
+    public Func<string, IResult>? Rename { get; init; }
+
+    public bool CanRename => Rename is not null && Multiple is null;
+
+    /// <summary>
+    /// Gets or sets the text of the name box.
+    /// </summary>
+    public string NameText
+    {
+        get => _nameText ?? Header;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _nameText, value);
+            this.RaisePropertyChanged(nameof(IsDirty));
+        }
+    }
+    private string? _nameText;
+    private string? _savedName;
+
+    private bool NameChanged => CanRename && _nameText is not null && _nameText != (_savedName ?? EntryVm.Name);
+
+    /// <summary>
+    /// Gets why the last rename failed, shown under the name box.
+    /// </summary>
+    public string? NameErrorText
+    {
+        get => _nameErrorText;
+        private set => this.RaiseAndSetIfChanged(ref _nameErrorText, value);
+    }
+    private string? _nameErrorText;
 
     /// <summary>
     /// Gets the current permissions in symbolic and octal form ("rwxr-xr-x (755)").
@@ -332,18 +367,34 @@ public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
     /// </summary>
     public bool Apply()
     {
-        if (!IsDirty || ApplyPermissions is null)
-            return true;
-
-        IResult result = ApplyPermissions(_permissions);
-        if (!result.IsOk)
+        if (_permissions != _savedPermissions && ApplyPermissions is not null)
         {
-            ErrorText = string.Join(Environment.NewLine, result.Errors);
-            return false;
+            IResult result = ApplyPermissions(_permissions);
+            if (!result.IsOk)
+            {
+                ErrorText = string.Join(Environment.NewLine, result.Errors);
+                return false;
+            }
+            _savedPermissions = _permissions;
+            ErrorText = null;
         }
 
-        _savedPermissions = _permissions;
-        ErrorText = null;
+        if (NameChanged && Rename is not null)
+        {
+            string newName = NameText.Trim();
+            IResult renamed = Rename(newName);
+            if (!renamed.IsOk)
+            {
+                NameErrorText = string.Join(Environment.NewLine, renamed.Errors);
+                this.RaisePropertyChanged(nameof(IsDirty));
+                return false;
+            }
+            _savedName = newName;
+            _nameText = newName;
+            NameErrorText = null;
+            this.RaisePropertyChanged(nameof(NameText));
+        }
+
         this.RaisePropertyChanged(nameof(IsDirty));
         return true;
     }

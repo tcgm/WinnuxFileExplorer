@@ -57,6 +57,14 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
             DateModified = details.Info.LastWriteTime,
             Owner = details.Owner,
             OpensWith = details.OpensWith,
+            // Renaming updates `path`, which the other callbacks share.
+            Rename = newName =>
+            {
+                IResult result = RenameEntry(path, newName, entry.IsDirectory);
+                if (result.IsOk)
+                    path = Path.Combine(Path.GetDirectoryName(path) ?? "/", newName);
+                return result;
+            },
             ChangeOpensWith = entry.IsDirectory
                 ? null
                 : (vm, owner) => LinuxFileProperties.ShowChangeDefaultDialog(path, owner, name => vm.OpensWith = name),
@@ -66,6 +74,35 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
                 ? null
                 : "Only the owner of this item (or an administrator) can change its permissions.",
         };
+    }
+
+    /// <summary>
+    /// The Properties name box's rename: the same rules as renaming in the file list (no path
+    /// separators, not "." or "..", nothing already there), without overwriting anything.
+    /// </summary>
+    public static IResult RenameEntry(string path, string newName, bool isDirectory)
+    {
+        if (!LocalPathTools.IsValidEntryName(newName))
+            return SimpleResult.Error($"\"{newName}\" isn't a valid name.");
+        string dir = Path.GetDirectoryName(path) ?? "/";
+        string target = Path.Combine(dir, newName);
+        if (target == path)
+            return SimpleResult.Ok();
+        bool caseOnly = string.Equals(target, path, StringComparison.OrdinalIgnoreCase);
+        if (!caseOnly && (File.Exists(target) || Directory.Exists(target)))
+            return SimpleResult.Error($"There is already an item named \"{newName}\" in this location.");
+        try
+        {
+            if (isDirectory)
+                Directory.Move(path, target);
+            else
+                File.Move(path, target);
+            return SimpleResult.Ok();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return SimpleResult.Error(ex.Message);
+        }
     }
 
     /// <summary>
