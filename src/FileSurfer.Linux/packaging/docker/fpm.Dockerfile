@@ -69,8 +69,8 @@ RUN mkdir -p /out && \
     # client libraries and fontconfig (Avalonia), xdg-utils and shared-mime-info (opening files,
     # file types). Optional: ffmpeg (video thumbnails), resvg (SVG icons), pkexec (elevated
     # terminal), udisks2 (drives) and gvfs (network locations). Debian's ICU and OpenSSL package
-    # names carry their version, hence the alternatives (Debian 12/13, Ubuntu 22.04-25.10).
-    deb_deps="--depends 'libicu76 | libicu74 | libicu72 | libicu71 | libicu70' \
+    # names carry their version, hence the alternatives (Debian 12/13, Ubuntu 22.04-26.04).
+    deb_deps="--depends 'libicu78 | libicu77 | libicu76 | libicu74 | libicu72 | libicu71 | libicu70' \
         --depends 'libssl3t64 | libssl3' \
         --depends libx11-6 --depends libice6 --depends libsm6 --depends libfontconfig1 \
         --depends xdg-utils --depends shared-mime-info \
