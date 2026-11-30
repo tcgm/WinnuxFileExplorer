@@ -228,6 +228,7 @@ public static class FileSurferSettings
             showItemCheckboxes = ShowItemCheckboxes,
             quickAccessToolbar = QuickAccessToolbar,
             quickAccessToolbarBelowRibbon = QuickAccessToolbarBelowRibbon,
+            ribbonMinimized = RibbonMinimized,
             windowPlacement = WindowPlacement,
             detailsColumns = DetailsColumns,
         };
@@ -458,6 +459,11 @@ public static class FileSurferSettings
     public static bool QuickAccessToolbarBelowRibbon { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the ribbon is minimized to its tab names (Ctrl+F1), as in Explorer.
+    /// </summary>
+    public static bool RibbonMinimized { get; set; }
+
+    /// <summary>
     /// Gets or sets the last closed window's position, size and panes.
     /// </summary>
     public static Models.WindowPlacement? WindowPlacement { get; set; }
@@ -609,6 +615,7 @@ public static class FileSurferSettings
         ShowTabs = settings.showTabs;
         QuickAccessToolbar = settings.quickAccessToolbar ?? Models.QuickAccessToolbar.Default;
         QuickAccessToolbarBelowRibbon = settings.quickAccessToolbarBelowRibbon;
+        RibbonMinimized = settings.ribbonMinimized;
         WindowPlacement = settings.windowPlacement;
         DetailsColumns = settings.detailsColumns;
 

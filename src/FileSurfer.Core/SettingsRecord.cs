@@ -86,6 +86,7 @@ public record SettingsRecord
     public bool showItemCheckboxes { get; set; } = false;
     public string quickAccessToolbar { get; set; } = Models.QuickAccessToolbar.Default;
     public bool quickAccessToolbarBelowRibbon { get; set; } = false;
+    public bool ribbonMinimized { get; set; } = false;
     public WindowPlacement? windowPlacement { get; set; } = null;
     public DetailsColumns? detailsColumns { get; set; } = null;
 

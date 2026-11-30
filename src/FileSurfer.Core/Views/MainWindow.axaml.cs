@@ -61,6 +61,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         SetupMarqueeSelection();
+        SetupRibbonDropDown();
         SetupGroupHeaders();
         SetupDragAndDrop();
         BuildQuickAccessToolbar();
@@ -1866,9 +1867,20 @@ public partial class MainWindow : Window
         };
         menu.Items.Add(position);
 
-        MenuItem minimize = new() { Header = "Minimize the Ribbon", InputGesture = new KeyGesture(Key.F1, KeyModifiers.Control) };
-        minimize.Click += (_, _) => _viewModel?.ToggleRibbonModeCommand.Execute().Subscribe();
+        MenuItem minimize = new()
+        {
+            Header = "Minimize the Ribbon",
+            InputGesture = new KeyGesture(Key.F1, KeyModifiers.Control),
+            ToggleType = MenuItemToggleType.CheckBox,
+            IsChecked = FileSurferSettings.RibbonMinimized,
+        };
+        minimize.Click += (_, _) => _viewModel?.ToggleRibbonMinimizedCommand.Execute().Subscribe();
         menu.Items.Add(minimize);
+
+        // FileSurfer's compact toolbar, kept as an alternative to the ribbon.
+        MenuItem compact = new() { Header = "Use the compact toolbar" };
+        compact.Click += (_, _) => _viewModel?.ToggleRibbonModeCommand.Execute().Subscribe();
+        menu.Items.Add(compact);
         return menu;
     }
 
@@ -1885,6 +1897,69 @@ public partial class MainWindow : Window
         (PictureTabButton, RibbonPictureTab),
         (ComputerTabButton, RibbonComputerTab),
     ];
+
+    // ---- Minimized ribbon (Explorer's Ctrl+F1): only the tab names show. Clicking a tab drops
+    // its content over the file list until a command is used or the user clicks elsewhere;
+    // double-clicking a tab minimizes or expands the ribbon.
+    private long _ribbonTabDoubleTapped;
+
+    private void SetupRibbonDropDown()
+    {
+        foreach ((RadioButton button, _) in RibbonTabs)
+        {
+            button.Click += (_, _) =>
+            {
+                // The click that ends a double-click mustn't drop the ribbon it just minimized.
+                if (_viewModel?.IsRibbonMinimized == true && Environment.TickCount64 - _ribbonTabDoubleTapped > 500)
+                    OpenRibbonDropDown();
+            };
+            // The tab button handles the press itself, so the double-click is caught on the way
+            // down rather than as a DoubleTapped gesture.
+            button.AddHandler(
+                PointerPressedEvent,
+                (_, e) =>
+                {
+                    if (e.ClickCount != 2 || !e.GetCurrentPoint(button).Properties.IsLeftButtonPressed)
+                        return;
+                    _ribbonTabDoubleTapped = Environment.TickCount64;
+                    RibbonDropDown.IsOpen = false;
+                    _viewModel?.ToggleRibbonMinimizedCommand.Execute().Subscribe();
+                },
+                RoutingStrategies.Tunnel
+            );
+        }
+        RibbonDropDown.Closed += (_, _) => ReturnRibbonContent();
+        // A command used from the dropped ribbon closes it, as in Explorer; buttons that open a
+        // menu, and check boxes, leave it open.
+        RibbonDropDownHost.AddHandler(
+            Button.ClickEvent,
+            (_, e) =>
+            {
+                if (e.Source is Button { Flyout: null } and not ToggleButton)
+                    Dispatcher.UIThread.Post(() => RibbonDropDown.IsOpen = false);
+            },
+            RoutingStrategies.Bubble,
+            handledEventsToo: true
+        );
+    }
+
+    private void OpenRibbonDropDown()
+    {
+        if (RibbonDropDown.IsOpen)
+            return;
+        RibbonContentHost.Child = null;
+        RibbonDropDownHost.Child = RibbonContent;
+        RibbonDropDownHost.Width = RibbonTabStrip.Bounds.Width;
+        RibbonDropDown.IsOpen = true;
+    }
+
+    private void ReturnRibbonContent()
+    {
+        if (!ReferenceEquals(RibbonDropDownHost.Child, RibbonContent))
+            return;
+        RibbonDropDownHost.Child = null;
+        RibbonContentHost.Child = RibbonContent;
+    }
 
     private void ShowRibbonTab(Control panel)
     {

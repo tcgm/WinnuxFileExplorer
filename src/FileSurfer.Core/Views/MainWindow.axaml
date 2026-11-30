@@ -36,7 +36,7 @@
         <KeyBinding Command="{Binding InvertSelectionCommand}" Gesture="{DynamicResource InvertSelectionGesture}" />
         <KeyBinding Command="{Binding GoUpCommand}" Gesture="{DynamicResource GoUpGesture}" />
         <!--  Explorer: Ctrl+F1 minimizes / expands the ribbon  -->
-        <KeyBinding Command="{Binding ToggleRibbonModeCommand}" Gesture="Ctrl+F1" />
+        <KeyBinding Command="{Binding ToggleRibbonMinimizedCommand}" Gesture="Ctrl+F1" />
         <!--  Folder tab shortcuts (Windows 11 backport; inactive while tabs are off)  -->
         <KeyBinding Command="{Binding NewTabCommand}" Gesture="Ctrl+T" />
         <KeyBinding Command="{Binding CloseTabCommand}" Gesture="Ctrl+W" />
@@ -459,12 +459,19 @@
                 IsVisible="{Binding IsRibbonTabbed}">
             <Grid RowDefinitions="26 Auto">
                 <!--  Tab strip + git controls  -->
-                <DockPanel Grid.Row="0" LastChildFill="False">
+                <DockPanel x:Name="RibbonTabStrip" Grid.Row="0" LastChildFill="False">
                     <Button Classes="RibbonMinimizeButton"
                             DockPanel.Dock="Right"
-                            Command="{Binding ToggleRibbonModeCommand}"
+                            Command="{Binding ToggleRibbonMinimizedCommand}"
                             Content="&#xF077;"
+                            IsVisible="{Binding !IsRibbonMinimized}"
                             ToolTip.Tip="Minimize the Ribbon (Ctrl+F1)" />
+                    <Button Classes="RibbonMinimizeButton"
+                            DockPanel.Dock="Right"
+                            Command="{Binding ToggleRibbonMinimizedCommand}"
+                            Content="&#xF078;"
+                            IsVisible="{Binding IsRibbonMinimized}"
+                            ToolTip.Tip="Expand the Ribbon (Ctrl+F1)" />
                     <StackPanel DockPanel.Dock="Right"
                                 IsVisible="{Binding IsVersionControlled}"
                                 Orientation="Horizontal">
@@ -578,13 +585,15 @@
                                      Checked="RibbonContextualTabSelected" />
                     </StackPanel>
                 </DockPanel>
-                <!--  Tab content  -->
-                <Border Grid.Row="1"
+                <!--  Tab content. Minimized, it is hidden and a clicked tab drops it over the files (RibbonDropDown)  -->
+                <Border x:Name="RibbonContentHost"
+                        Grid.Row="1"
                         BorderBrush="{DynamicResource SecondaryColor}"
                         BorderThickness="0 1 0 0"
+                        IsVisible="{Binding !IsRibbonMinimized}"
                         Padding="4 0">
                     <!--  Every tab is as tall as Home, so switching tabs doesn't move the window content  -->
-                    <Panel MinHeight="84">
+                    <Panel x:Name="RibbonContent" MinHeight="84">
                     <!--  Home tab  -->
                     <StackPanel x:Name="RibbonHomeTab" Orientation="Horizontal">
                         <!--  Clipboard group: Pin(tall) | Copy/Cut/CopyPath(3 small) | Paste(2-row tall)+PasteShortcut(small)  -->
@@ -1595,6 +1604,18 @@
                     </StackPanel>
                     </Panel>
                 </Border>
+                <Popup x:Name="RibbonDropDown"
+                       Grid.Row="1"
+                       IsLightDismissEnabled="True"
+                       OverlayDismissEventPassThrough="True"
+                       Placement="BottomEdgeAlignedLeft"
+                       PlacementTarget="{Binding #RibbonTabStrip}">
+                    <Border x:Name="RibbonDropDownHost"
+                            Background="{DynamicResource PrimaryColor}"
+                            BorderBrush="{DynamicResource SecondaryColor}"
+                            BorderThickness="0 1 0 1"
+                            Padding="4 0" />
+                </Popup>
             </Grid>
         </Border>
 
@@ -1690,7 +1711,7 @@
                             <MenuItem Classes="MenuOption" Command="{Binding SelectNoneCommand}" Header="Select none" ToolTip.Tip="{DynamicResource SelectNoneGesture}" />
                             <MenuItem Classes="MenuOption" Command="{Binding InvertSelectionCommand}" Header="Invert selection" ToolTip.Tip="{DynamicResource InvertSelectionGesture}" />
                             <Separator />
-                            <MenuItem Classes="MenuOption" Command="{Binding ToggleRibbonModeCommand}" Header="Full ribbon" />
+                            <MenuItem Classes="MenuOption" Command="{Binding ToggleRibbonModeCommand}" Header="Full ribbon" InputGesture="Ctrl+F1" />
                             <Separator />
                             <MenuItem Classes="MenuOption" Click="OpenSettings" Header="Settings" />
                         </MenuFlyout>

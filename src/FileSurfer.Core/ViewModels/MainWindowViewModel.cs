@@ -1165,6 +1165,22 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     }
     private bool _isRibbonTabbed;
 
+    /// <summary>
+    /// Gets whether the ribbon is minimized to its tab names (Explorer's Ctrl+F1).
+    /// </summary>
+    public bool IsRibbonMinimized
+    {
+        get => _isRibbonMinimized;
+        set => this.RaiseAndSetIfChanged(ref _isRibbonMinimized, value);
+    }
+    private bool _isRibbonMinimized;
+
+    /// <summary>
+    /// Minimizes or expands the ribbon (Ctrl+F1, the chevron, double-clicking a tab). From the
+    /// compact toolbar it brings back the expanded ribbon.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> ToggleRibbonMinimizedCommand { get; }
+
     public ReactiveCommand<Unit, Task> InstallPackageCommand { get; }
 
     public ReactiveCommand<string?, Unit> MoveToCommand { get; }
@@ -1298,6 +1314,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         CopyToCommand = ReactiveCommand.CreateFromTask<string?>(dest => TransferSelectionToAsync(dest, move: false), localSelection);
         ToggleRibbonModeCommand = ReactiveCommand.Create(ToggleRibbonMode);
         _isRibbonTabbed = FileSurferSettings.RibbonMode == RibbonMode.Tabbed;
+        _isRibbonMinimized = FileSurferSettings.RibbonMinimized;
+        ToggleRibbonMinimizedCommand = ReactiveCommand.Create(ToggleRibbonMinimized);
         ToggleHiddenItemsCommand = ReactiveCommand.Create(ToggleHiddenItems);
         ToggleExtensionsCommand = ReactiveCommand.Create(ToggleExtensions);
         ToggleItemCheckboxesCommand = ReactiveCommand.Create(ToggleItemCheckboxes);
@@ -1557,6 +1575,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         UpdateDirWatcher();
 
         IsRibbonTabbed = FileSurferSettings.RibbonMode == RibbonMode.Tabbed;
+        IsRibbonMinimized = FileSurferSettings.RibbonMinimized;
         ShowHiddenFiles = FileSurferSettings.ShowHiddenFiles;
         ShowExtensions = FileSurferSettings.ShowExtensions;
         ShowItemCheckboxes = FileSurferSettings.ShowItemCheckboxes;

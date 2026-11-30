@@ -371,6 +371,19 @@ public sealed partial class MainWindowViewModel
         FileSurferSettings.RibbonMode = IsRibbonTabbed ? RibbonMode.Tabbed : RibbonMode.Grouped;
     }
 
+    private void ToggleRibbonMinimized()
+    {
+        if (!IsRibbonTabbed)
+        {
+            IsRibbonTabbed = true;
+            FileSurferSettings.RibbonMode = RibbonMode.Tabbed;
+            IsRibbonMinimized = false;
+        }
+        else
+            IsRibbonMinimized = !IsRibbonMinimized;
+        FileSurferSettings.RibbonMinimized = IsRibbonMinimized;
+    }
+
     private void ToggleHiddenItems()
     {
         FileSurferSettings.ShowHiddenFiles = !FileSurferSettings.ShowHiddenFiles;

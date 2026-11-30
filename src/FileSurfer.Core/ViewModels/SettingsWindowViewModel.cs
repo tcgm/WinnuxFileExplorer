@@ -389,6 +389,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             syncHiddenFiles = FileSurferSettings.SyncHiddenFiles,
             quickAccessToolbar = FileSurferSettings.QuickAccessToolbar,
             quickAccessToolbarBelowRibbon = FileSurferSettings.QuickAccessToolbarBelowRibbon,
+            ribbonMinimized = FileSurferSettings.RibbonMinimized,
             windowPlacement = FileSurferSettings.WindowPlacement,
             detailsColumns = FileSurferSettings.DetailsColumns,
             showRecycleConfirmation = FileSurferSettings.ShowRecycleConfirmation,
