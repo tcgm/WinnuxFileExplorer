@@ -66,6 +66,7 @@ public partial class MainWindow : Window
         BuildQuickAccessToolbar();
         SetupRefineMenus();
         SetupAddressSuggestions();
+        SetupDetailsHorizontalScroll();
 
         if (
             Resources["ListViewTemplate"] is not DataTemplate listViewTemplate
@@ -2708,6 +2709,37 @@ public partial class MainWindow : Window
     }
 
     private void SizeAllColumnsToFitClicked(object? sender, RoutedEventArgs e) => SizeAllColumnsToFit();
+
+    // Details view scrolls sideways when its columns are wider than the list, as in Explorer;
+    // the header row follows. Other views wrap, so they never scroll sideways.
+    private void SetupDetailsHorizontalScroll()
+    {
+        TranslateTransform headerShift = new();
+        ListViewLabelsPanel.RenderTransform = headerShift;
+
+        void Apply()
+        {
+            bool details = ReferenceEquals(FileDisplay.ItemTemplate, _listViewTemplate);
+            ScrollViewer.SetHorizontalScrollBarVisibility(
+                FileDisplay,
+                details ? Avalonia.Controls.Primitives.ScrollBarVisibility.Auto : Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
+            );
+            if (!details)
+                headerShift.X = 0;
+        }
+
+        FileDisplay.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ItemsControl.ItemTemplateProperty)
+                Apply();
+        };
+        FileDisplay.TemplateApplied += (_, _) =>
+        {
+            if (FileDisplay.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault() is { } scroller)
+                scroller.ScrollChanged += (_, _) => headerShift.X = -scroller.Offset.X;
+            Apply();
+        };
+    }
 
     // Expands the special-folder or drive tree to the open folder and highlights it.
     private async Task ExpandNavigationToOpenFolderAsync()
