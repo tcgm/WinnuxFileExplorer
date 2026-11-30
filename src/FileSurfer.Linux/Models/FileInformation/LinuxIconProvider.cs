@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -80,6 +81,17 @@ public sealed class LinuxIconProvider : BaseIconProvider
         }
 
         string mimeType = await GetMimeTypeAsync(filePath);
+
+        // PDFs, SVGs, HEIC/RAW photos, office documents...: the desktop's thumbnailers.
+        if (DesktopThumbnailers.Value.Handles(mimeType))
+        {
+            Bitmap? thumb =
+                await Task.Run(() => FromCache(filePath, size))
+                ?? await ExtractWithThumbnailerAsync(filePath, mimeType, size);
+            if (thumb is not null)
+                return thumb;
+        }
+
         Lazy<Task<Bitmap>> lazy = _mimeToIcon.GetOrAdd(
             (mimeType, size),
             key => new Lazy<Task<Bitmap>>(
@@ -191,6 +203,75 @@ public sealed class LinuxIconProvider : BaseIconProvider
         using MemoryStream png = new();
         thumbnail.Save(png);
         Thumbnails.Write(path, cacheSize, png.ToArray());
+    }
+
+    private static readonly Lazy<Thumbnailers> DesktopThumbnailers = new(() => Thumbnailers.Load());
+
+    // Files a thumbnailer failed on (by modification time), so they aren't retried on every
+    // scroll; the spec's fail/ directory plays this part for other apps.
+    private static readonly ConcurrentDictionary<string, DateTime> ThumbnailerFailures = new(StringComparer.Ordinal);
+
+    private async Task<Bitmap?> ExtractWithThumbnailerAsync(string path, string mime, int size)
+    {
+        DateTime modified;
+        try
+        {
+            modified = File.GetLastWriteTimeUtc(path);
+        }
+        catch
+        {
+            return null;
+        }
+        if (ThumbnailerFailures.TryGetValue(path, out DateTime failed) && failed == modified)
+            return null;
+
+        int cacheSize = FreedesktopThumbnails.SizeClassFor(size).Size;
+        string tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".png");
+        if (DesktopThumbnailers.Value.Command(mime, path, tempPath, cacheSize) is not { } command)
+            return null;
+
+        await VideoThumbnailGate.WaitAsync();
+        try
+        {
+            using Process process = new()
+            {
+                StartInfo = new ProcessStartInfo(command.Program) { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true },
+            };
+            foreach (string arg in command.Args)
+                process.StartInfo.ArgumentList.Add(arg);
+            process.Start();
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+            try
+            {
+                await process.WaitForExitAsync(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+
+            if (!process.HasExited || process.ExitCode != 0 || !File.Exists(tempPath))
+            {
+                ThumbnailerFailures[path] = modified;
+                return null;
+            }
+
+            byte[] png = await File.ReadAllBytesAsync(tempPath);
+            using MemoryStream stream = new(png);
+            using Bitmap rendered = new(stream);
+            Thumbnails.Write(path, cacheSize, png);
+            return ScaleToFit(rendered, size);
+        }
+        catch
+        {
+            ThumbnailerFailures[path] = modified;
+            return null;
+        }
+        finally
+        {
+            VideoThumbnailGate.Release();
+            try { File.Delete(tempPath); } catch { }
+        }
     }
 
     private async Task<Bitmap?> ExtractVideoThumbnailAsync(string path, int size)
