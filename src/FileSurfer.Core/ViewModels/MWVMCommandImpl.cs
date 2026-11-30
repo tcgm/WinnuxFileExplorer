@@ -587,6 +587,7 @@ public sealed partial class MainWindowViewModel
 
     private void AddEntries(FileSystemEntryViewModel[] dirs, FileSystemEntryViewModel[] files)
     {
+        StartupTrace.MarkFirstListing();
         SortBy sortBy = FileSurferSettings.SortingMode;
         bool sortReversed = FileSurferSettings.SortReversed;
 

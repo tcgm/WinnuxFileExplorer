@@ -25,10 +25,12 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        StartupTrace.Mark("Main");
         App.Bootstrap = new LinuxPlatformBootstrap();
         if (App.HandOffToRunningInstance(args))
             return; // the running instance opens the window
 
+        StartupTrace.Mark("no running instance; starting Avalonia");
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

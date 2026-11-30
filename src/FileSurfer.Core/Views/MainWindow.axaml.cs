@@ -59,7 +59,9 @@ public partial class MainWindow : Window
     /// </summary>
     public MainWindow()
     {
+        StartupTrace.Mark("MainWindow: InitializeComponent");
         InitializeComponent();
+        StartupTrace.Mark("MainWindow: XAML loaded");
         SetupMarqueeSelection();
         SetupRibbonDropDown();
         SetupColumnHeaderDragging();
@@ -107,6 +109,7 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, TunnelKeyDown, RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, TunnelPointerPressed, RoutingStrategies.Tunnel);
         RestorePlacement();
+        Opened += (_, _) => StartupTrace.Mark("window opened");
     }
 
     // ---- Window placement: the last closed window's size, position and panes (Explorer

@@ -40,6 +40,11 @@ public sealed class SingleInstance : IDisposable
     /// <returns><see langword="true"/> if a running instance accepted them.</returns>
     public bool TrySendToRunning(string[] args, int timeoutMs = 500)
     {
+        // Connect waits out the whole timeout when nobody is listening, which every cold start
+        // would pay; a missing pipe means no instance is running.
+        if (!PipeMayExist(_pipeName))
+            return false;
+
         try
         {
             using NamedPipeClientStream client = new(
@@ -60,6 +65,41 @@ public sealed class SingleInstance : IDisposable
         catch (Exception ex) when (ex is TimeoutException or IOException or UnauthorizedAccessException)
         {
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Whether a server for <paramref name="pipeName"/> may be listening. False only when it
+    /// certainly isn't. On Windows the pipe namespace is listed (which, unlike opening it, takes
+    /// no connection). On Unix .NET's pipe is a socket file in the temp folder; a file left by an
+    /// instance that was killed refuses connections at once, where the pipe client would keep
+    /// retrying until its timeout. (An empty connection to a live server is ignored by it.)
+    /// </summary>
+    public static bool PipeMayExist(string pipeName)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+                return Directory.EnumerateFiles(@"\\.\pipe\", pipeName).Any();
+
+            string socketPath = Path.Combine(Path.GetTempPath(), "CoreFxPipe_" + pipeName);
+            if (!File.Exists(socketPath))
+                return false;
+            using System.Net.Sockets.Socket probe = new(
+                System.Net.Sockets.AddressFamily.Unix,
+                System.Net.Sockets.SocketType.Stream,
+                System.Net.Sockets.ProtocolType.Unspecified
+            );
+            probe.Connect(new System.Net.Sockets.UnixDomainSocketEndPoint(socketPath));
+            return true;
+        }
+        catch (System.Net.Sockets.SocketException)
+        {
+            return false; // a stale socket file: nothing is listening
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return true; // can't tell: try connecting
         }
     }
 

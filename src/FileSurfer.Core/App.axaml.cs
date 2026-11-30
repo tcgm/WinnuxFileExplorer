@@ -77,7 +77,12 @@ public class App : Application, IFileManagerHost
     /// <summary>
     /// Initializes the application by loading XAML resources.
     /// </summary>
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        StartupTrace.Mark("App.Initialize");
+        AvaloniaXamlLoader.Load(this);
+        StartupTrace.Mark("App XAML loaded");
+    }
 
     /// <summary>
     /// Invokes <see cref="FileSurferSettings.Initialize"/>, creates the shared
@@ -88,7 +93,9 @@ public class App : Application, IFileManagerHost
         if (Bootstrap is null)
             throw new InvalidOperationException("Platform bootstrap is not initialized.");
 
+        StartupTrace.Mark("framework initialized");
         InitializeSettings(Bootstrap);
+        StartupTrace.Mark("settings loaded");
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             // Explorer-style single process: later launches are handed to this instance (see
@@ -107,16 +114,21 @@ public class App : Application, IFileManagerHost
                 File.Exists
             );
 
+            StartupTrace.Mark("single-instance server started");
             LocalFileSystem localFs = Bootstrap.CreateLocalFileSystem();
+            StartupTrace.Mark("local file system created");
             _session = new AppSession(
                 localFs,
                 new ClipboardManager(new AvaloniaClipboardProxy(ActiveWindow), localFs)
             );
+            StartupTrace.Mark("session created");
 
             desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
             desktop.Exit += (_, _) => OnExit();
             desktop.MainWindow = OpenWindowInProcess(initialDir);
+            StartupTrace.Mark("main window and view model created");
             Bootstrap.StartDesktopIntegration(this);
+            StartupTrace.Mark("desktop integration started");
         }
         base.OnFrameworkInitializationCompleted();
     }
@@ -141,11 +153,14 @@ public class App : Application, IFileManagerHost
             throw new InvalidOperationException("Platform bootstrap is not initialized.");
 
         InitializeSettings(Bootstrap);
+        StartupTrace.Mark("settings loaded");
         if (FileSurferSettings.LaunchWindowsInSeparateProcess)
             return false;
 
         using SingleInstance instance = new(SingleInstance.DefaultPipeName);
-        return instance.TrySendToRunning(args);
+        bool handedOff = instance.TrySendToRunning(args);
+        StartupTrace.Mark("checked for a running instance");
+        return handedOff;
     }
 
     private void OpenWindowFromArgs(string[] args)
@@ -207,6 +222,7 @@ public class App : Application, IFileManagerHost
         AppSession session = _session ?? throw new InvalidOperationException("No session.");
 
         MainWindow window = new();
+        StartupTrace.Mark("MainWindow constructed");
         AvaloniaDialogService dialogService = new(window);
         window.DataContext = new MainWindowViewModel(
             initialDir ?? FileSurferSettings.OpenIn,
