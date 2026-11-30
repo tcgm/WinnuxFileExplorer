@@ -1822,7 +1822,7 @@
                     <ColumnDefinition Width="0" />
                 </Grid.ColumnDefinitions>
 
-                <ScrollViewer Padding="4 10 0 3">
+                <ScrollViewer x:Name="NavigationPane" Padding="4 10 0 3">
                     <StackPanel Margin="0 0 0 40" Orientation="Vertical">
 
                         <TextBlock Classes="SidebarLabel" Text="Quick Access" />

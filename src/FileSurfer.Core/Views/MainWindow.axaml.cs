@@ -2243,6 +2243,12 @@ public partial class MainWindow : Window
 
     private void TunnelKeyDown(object? sender, KeyEventArgs e)
     {
+        if (ExplorerShortcut(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
         switch (e)
         {
             case { Key: Key.Enter }:
@@ -2278,6 +2284,99 @@ public partial class MainWindow : Window
             FileDisplay.ContainerFromItem(first)?.Focus();
         }
         e.Handled = true;
+    }
+
+    // Explorer's keyboard shortcuts. Returns whether the key was one of them.
+    private bool ExplorerShortcut(KeyEventArgs e)
+    {
+        bool typing = FocusManager?.GetFocusedElement() is TextBox;
+        switch (e.KeyModifiers, e.Key)
+        {
+            // Address bar: Alt+D, Ctrl+L, F4.
+            case (KeyModifiers.Alt, Key.D) or (KeyModifiers.Control, Key.L) or (KeyModifiers.None, Key.F4):
+                EnterPathEditMode();
+                return true;
+
+            // Search box: F3, Ctrl+E.
+            case (KeyModifiers.None, Key.F3) or (KeyModifiers.Control, Key.E):
+                SearchBox.Focus();
+                SearchBox.SelectAll();
+                return true;
+
+            case (KeyModifiers.None, Key.F5):
+                _viewModel?.ReloadCommand.Execute().Subscribe();
+                return true;
+
+            case (KeyModifiers.None, Key.F6):
+                CycleFocus(backwards: false);
+                return true;
+
+            case (KeyModifiers.Shift, Key.F6):
+                CycleFocus(backwards: true);
+                return true;
+
+            case (KeyModifiers.None, Key.F11):
+                WindowState = WindowState == WindowState.FullScreen ? WindowState.Normal : WindowState.FullScreen;
+                return true;
+
+            // Back, unless a text box is being typed in.
+            case (KeyModifiers.None, Key.Back) when !typing:
+                _viewModel?.GoBackCommand.Execute(null).Subscribe();
+                return true;
+
+            case (KeyModifiers.Alt, Key.Enter) when !typing:
+                OnPropertiesClicked(this, new RoutedEventArgs());
+                return true;
+
+            case (KeyModifiers.Alt, Key.P):
+                TogglePreviewPane(this, new RoutedEventArgs());
+                return true;
+
+            case (KeyModifiers.Alt | KeyModifiers.Shift, Key.P):
+                ToggleDetailsPane(this, new RoutedEventArgs());
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    // F6 moves between the address bar, the navigation pane and the file list, as in Explorer.
+    private void CycleFocus(bool backwards)
+    {
+        int current = PathBox.IsKeyboardFocusWithin ? 0
+            : NavigationPane.IsKeyboardFocusWithin ? 1
+            : FileDisplay.IsKeyboardFocusWithin ? 2
+            : -1;
+        int next = current < 0 ? 0 : (current + (backwards ? 2 : 1)) % 3;
+        if (current == 0)
+            ExitPathEditMode();
+        switch (next)
+        {
+            case 0:
+                EnterPathEditMode();
+                break;
+            case 1:
+                if (!FocusFirstIn(NavigationPane))
+                    FocusFileList();
+                break;
+            default:
+                FocusFileList();
+                break;
+        }
+    }
+
+    private static bool FocusFirstIn(Control container) =>
+        container.GetVisualDescendants().OfType<ListBoxItem>().FirstOrDefault(i => i.IsVisible)?.Focus() == true
+        || container.GetVisualDescendants().OfType<TreeViewItem>().FirstOrDefault(i => i.IsVisible)?.Focus() == true;
+
+    private void FocusFileList()
+    {
+        object? item = FileDisplay.SelectedItem ?? DisplayedEntries().FirstOrDefault();
+        if (item is not null && FileDisplay.ContainerFromItem(item) is { } container)
+            container.Focus();
+        else
+            FileDisplay.Focus();
     }
 
     private void OnCtrlFPressed(KeyEventArgs e)

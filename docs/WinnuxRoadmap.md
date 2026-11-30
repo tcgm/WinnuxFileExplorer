@@ -170,7 +170,7 @@ These come before any new features.
 | Multiple windows (Ctrl+N, Open in new window) | Partial | Ctrl+N and File › Open new window open another window in the same process. Windows share Quick Access, SFTP connections, the clipboard and the file system services (`AppSession`), and the app exits when the last window closes. The option "Launch folder windows in a separate process" (as in Explorer) starts a new process instead. Launching the app again hands its path to the running process over a per-user named pipe, which opens a window (checked with two processes on Windows 10). Still to do: a context-menu "Open in new window", and `org.freedesktop.FileManager1` on top of the handoff. |
 | Remember window size, position and pane state | Missing | |
 | Shortcuts present | Done | Ctrl+Shift+N, F2, Ctrl+F, F5, Alt+←/→/↑, Del, Shift+Del, Ctrl+Z/Y, Ctrl+A. |
-| Shortcuts missing | Missing | Alt+D, Ctrl+L, F3, Ctrl+E, F4, F6, F11, Backspace, Alt+Enter, Alt+P, Alt+Shift+P, Ctrl+Shift+E. |
+| Shortcuts missing | Partial | Added: Alt+D / Ctrl+L / F4 (address bar), F3 / Ctrl+E (search box), F5 (refresh), F6 / Shift+F6 (address bar → navigation pane → file list), F11 (full screen), Backspace (back, when not typing), Alt+Enter (Properties), Alt+P (preview pane), Alt+Shift+P (details pane). Checked under Xvfb. Missing: Ctrl+Shift+E (expand to the open folder, which needs that feature first), and F4 doesn't drop down the address history. |
 | Duplicate hotkey bindings | Check | Hotkeys are declared on both the ribbon and the compact-toolbar buttons. Check that they don't double-fire. |
 
 ---
