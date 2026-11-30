@@ -719,28 +719,44 @@
                                             <TextBlock Classes="RibbonButtonLabel" Text="Copy&#x0a;to" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Grid.Column="2"
-                                            Grid.Row="0"
-                                            Grid.RowSpan="2"
-                                            Classes="RibbonButton StateButton"
-                                            Command="{Binding MoveToTrashCommand}"
-                                            HotKey="Delete"
-                                            VerticalAlignment="Stretch"
-                                            ToolTip.Tip="Delete (right-click for options)">
-                                        <!--  Explorer's Delete dropdown  -->
-                                        <Button.ContextFlyout>
-                                            <MenuFlyout>
-                                                <MenuItem Command="{Binding MoveToTrashCommand}" Header="Recycle" />
-                                                <MenuItem Command="{Binding DeleteCommand}" Header="Permanently delete" InputGesture="Shift+Delete" />
-                                                <Separator />
-                                                <MenuItem Header="Show recycle confirmation" IsChecked="{Binding ShowRecycleConfirmation, Mode=TwoWay}" ToggleType="CheckBox" />
-                                            </MenuFlyout>
-                                        </Button.ContextFlyout>
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                    <!--  Explorer's Delete split button: the icon recycles, "Delete ▾" opens the options  -->
+                                    <Grid Grid.Column="2" Grid.Row="0" Grid.RowSpan="2" RowDefinitions="* Auto">
+                                        <Button Grid.Row="0"
+                                                Classes="RibbonButton StateButton"
+                                                Command="{Binding MoveToTrashCommand}"
+                                                HotKey="Delete"
+                                                HorizontalAlignment="Stretch"
+                                                VerticalAlignment="Stretch"
+                                                ToolTip.Tip="Delete (move to the Recycle Bin)">
+                                            <Button.ContextFlyout>
+                                                <MenuFlyout>
+                                                    <MenuItem Command="{Binding MoveToTrashCommand}" Header="Recycle" />
+                                                    <MenuItem Command="{Binding DeleteCommand}" Header="Permanently delete" InputGesture="Shift+Delete" />
+                                                    <Separator />
+                                                    <MenuItem Header="Show recycle confirmation" IsChecked="{Binding ShowRecycleConfirmation, Mode=TwoWay}" ToggleType="CheckBox" />
+                                                </MenuFlyout>
+                                            </Button.ContextFlyout>
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF014;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Delete" />
-                                        </StackPanel>
-                                    </Button>
+                                        </Button>
+                                        <Button Grid.Row="1"
+                                                Classes="RibbonButton StateButton"
+                                                HorizontalAlignment="Stretch"
+                                                Padding="2 0"
+                                                ToolTip.Tip="Delete options">
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                                    <MenuItem Classes="MenuOption" Command="{Binding MoveToTrashCommand}" Header="Recycle" />
+                                                    <MenuItem Classes="MenuOption" Command="{Binding DeleteCommand}" Header="Permanently delete" InputGesture="Shift+Delete" />
+                                                    <Separator />
+                                                    <MenuItem Classes="MenuOption" Header="Show recycle confirmation" IsChecked="{Binding ShowRecycleConfirmation, Mode=TwoWay}" ToggleType="CheckBox" />
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="2">
+                                                <TextBlock Classes="RibbonButtonLabel" Text="Delete" />
+                                                <TextBlock Classes="RibbonButtonLabel" FontFamily="{DynamicResource IconFont}" FontSize="7" VerticalAlignment="Center" Text="&#xF078;" />
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
                                     <Button Grid.Column="2"
                                             Grid.Row="2"
                                             Classes="RibbonSmallButton StateButton"

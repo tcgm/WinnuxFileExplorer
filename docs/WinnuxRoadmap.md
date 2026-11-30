@@ -53,7 +53,7 @@ These come before any new features.
 | Feature | Status | Notes |
 |---|---|---|
 | Home › Clipboard | Done | Pin to Quick access, Copy, Cut, Paste, Copy path and Paste shortcut all work. |
-| Home › Organize | Partial | Rename edits the name in place. Move to and Copy to drop down Explorer's list (recently visited folders, then the user folders) and "Choose location…" (the system folder picker); conflicts go through Replace or Skip. Checked under Xvfb. The Delete button's options (Recycle / Permanently delete / Show recycle confirmation) open with a right-click, where Explorer has a small arrow under the button. |
+| Home › Organize | Done | Rename edits the name in place. Move to and Copy to drop down Explorer's list (recently visited folders, then the user folders) and "Choose location…" (the system folder picker); conflicts go through Replace or Skip. Checked under Xvfb. Delete is Explorer's split button: the icon recycles, and "Delete ▾" beneath it opens Recycle / Permanently delete / Show recycle confirmation (checked under Xvfb; right-click still works too). |
 | Home › New | Partial | New folder, and New item lists Folder, Text Document and the platform's templates. Easy access only offers Add to Quick access. |
 | Home › Open | Partial | Open, Edit (notepad) and Properties work. "History" is just Undo. |
 | Home › Select | Done | Select all, select none, invert. |
