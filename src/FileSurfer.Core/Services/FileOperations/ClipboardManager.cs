@@ -103,7 +103,7 @@ public class ClipboardManager : IClipboardManager
     )
     {
         IResult result = location.FileSystem.IsLocal()
-            ? await _osClipboard.CopyToOsClipboardAsync(entries)
+            ? await _osClipboard.CopyToOsClipboardAsync(entries, pasteType == PasteType.Cut)
             : await _osClipboard.ClearAsync();
 
         lock (_stateLock)
@@ -250,11 +250,13 @@ public class ClipboardManager : IClipboardManager
         IFileSystemEntry[]? osFiles = await _osClipboard.TryGetFilesAsync();
         if (osFiles is { Length: > 0 })
         {
+            // Files another app cut are moved, as that app expects.
+            bool externalCut = await _osClipboard.TryGetIsCutAsync() == true;
             lock (_stateLock)
                 if (!CompareClipboards(osFiles, _programClipboard))
                 {
                     _clipboardVersion++;
-                    _pasteType = PasteType.Copy;
+                    _pasteType = externalCut ? PasteType.Cut : PasteType.Copy;
                     _programClipboard.Clear();
                     _programClipboard.AddRange(osFiles);
                     _originFs = _localFs;

@@ -6,6 +6,17 @@ namespace Mocks.Services;
 
 public class MockClipboardProxy : ServiceMock, IOsClipboardProxy
 {
+    /// <summary>Files another app put on the clipboard.</summary>
+    public IFileSystemEntry[]? OsFiles { get; set; }
+
+    /// <summary>Whether that app says they were cut.</summary>
+    public bool? OsIsCut { get; set; }
+
+    /// <summary>The cut flag of the last <see cref="CopyToOsClipboardAsync"/>.</summary>
+    public bool? LastCut { get; private set; }
+
+    public virtual Task<bool?> TryGetIsCutAsync() => Task.FromResult(OsIsCut);
+
     public virtual Task<IResult> SetTextAsync(string text)
     {
         RecordCall(nameof(SetTextAsync), text);
@@ -27,7 +38,7 @@ public class MockClipboardProxy : ServiceMock, IOsClipboardProxy
     public virtual Task<IFileSystemEntry[]?> TryGetFilesAsync()
     {
         RecordCall(nameof(TryGetFilesAsync));
-        return Task.FromResult<IFileSystemEntry[]?>(null);
+        return Task.FromResult(OsFiles);
     }
 
     public virtual Task<IResult> ClearAsync()
@@ -36,9 +47,10 @@ public class MockClipboardProxy : ServiceMock, IOsClipboardProxy
         return Task.FromResult<IResult>(SimpleResult.Ok());
     }
 
-    public virtual Task<IResult> CopyToOsClipboardAsync(IFileSystemEntry[] entries)
+    public virtual Task<IResult> CopyToOsClipboardAsync(IFileSystemEntry[] entries, bool cut = false)
     {
         RecordCall(nameof(CopyToOsClipboardAsync), (object)entries);
+        LastCut = cut;
         return Task.FromResult<IResult>(SimpleResult.Ok());
     }
 }

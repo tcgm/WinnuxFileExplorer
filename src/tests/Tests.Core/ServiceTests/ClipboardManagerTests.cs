@@ -129,6 +129,47 @@ public class ClipboardManagerTests
     }
 
     [Fact]
+    public async Task CutAsync_PublishesTheCutToTheOsClipboard()
+    {
+        MockClipboardProxy proxy = new();
+        MockFileSystem fs = new() { Local = true, FileInfoProvider = new MockFileInfoProvider() };
+        ClipboardManager manager = new(proxy, fs);
+        FileEntry entry = new("/origin/test.txt", fs.FileInfoProvider.PathTools);
+
+        await manager.CutAsync([entry], new Location(fs, "/origin"));
+        Assert.True(proxy.LastCut);
+        await manager.CopyAsync([entry], new Location(fs, "/origin"));
+        Assert.False(proxy.LastCut);
+    }
+
+    [Theory]
+    [InlineData(true, typeof(MoveFilesTo))]
+    [InlineData(false, typeof(CopyFilesTo))]
+    [InlineData(null, typeof(CopyFilesTo))]
+    public async Task PasteAsync_FilesAnotherAppCut_AreMoved(bool? cut, Type expected)
+    {
+        MockClipboardProxy proxy = new();
+        MockFileSystem fs = new()
+        {
+            Local = true,
+            FileIoHandler = new MockFileIoHandler(),
+            FileInfoProvider = new MockFileInfoProvider(),
+        };
+        proxy.OsFiles = [new FileEntry("/elsewhere/a.txt", fs.FileInfoProvider.PathTools)];
+        proxy.OsIsCut = cut;
+        ClipboardManager manager = new(proxy, fs);
+
+        ValueResult<IUndoableFileOperation?> result = await manager.PasteAsync(
+            new Location(fs, "/dest"),
+            ProgressReporter.None,
+            CancellationToken.None
+        );
+
+        Assert.True(result.IsOk);
+        Assert.IsType(expected, result.Value);
+    }
+
+    [Fact]
     public async Task PasteAsync_EmptyClipboard_ReturnsError()
     {
         MockClipboardProxy proxy = new();

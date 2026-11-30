@@ -61,5 +61,11 @@ public interface IOsClipboardProxy
     /// <returns>
     /// A task that returns the operation result, including error details when clipboard population fails.
     /// </returns>
-    Task<IResult> CopyToOsClipboardAsync(IFileSystemEntry[] entries);
+    Task<IResult> CopyToOsClipboardAsync(IFileSystemEntry[] entries, bool cut = false);
+
+    /// <summary>
+    /// Gets whether the files on the clipboard were cut (true) or copied (false) by the app that
+    /// put them there; null when it doesn't say.
+    /// </summary>
+    Task<bool?> TryGetIsCutAsync() => Task.FromResult<bool?>(null);
 }

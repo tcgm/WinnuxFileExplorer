@@ -121,10 +121,43 @@ public class AvaloniaClipboardProxy : IOsClipboardProxy
             }
         });
 
-    public Task<IResult> CopyToOsClipboardAsync(IFileSystemEntry[] entries) =>
-        Dispatcher.UIThread.InvokeAsync(() => CopyToOsClipboardInternal(entries));
+    private static readonly DataFormat<byte[]> GnomeFormat = DataFormat.CreateBytesPlatformFormat(ClipboardIntent.GnomeFormat);
+    private static readonly DataFormat<byte[]> KdeFormat = DataFormat.CreateBytesPlatformFormat(ClipboardIntent.KdeFormat);
+    private static readonly DataFormat<byte[]> WindowsFormat = DataFormat.CreateBytesPlatformFormat(ClipboardIntent.WindowsFormat);
 
-    private async Task<IResult> CopyToOsClipboardInternal(IFileSystemEntry[] entries)
+    public Task<IResult> CopyToOsClipboardAsync(IFileSystemEntry[] entries, bool cut = false) =>
+        Dispatcher.UIThread.InvokeAsync(() => CopyToOsClipboardInternal(entries, cut));
+
+    public Task<bool?> TryGetIsCutAsync() =>
+        Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            try
+            {
+                return ClipboardIntent.IsCut(
+                    await Value(GnomeFormat),
+                    await Value(KdeFormat),
+                    await Value(WindowsFormat)
+                );
+            }
+            catch
+            {
+                return null;
+            }
+        });
+
+    private async Task<byte[]?> Value(DataFormat<byte[]> format)
+    {
+        try
+        {
+            return await CurrentClipboard.TryGetValueAsync(format);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private async Task<IResult> CopyToOsClipboardInternal(IFileSystemEntry[] entries, bool cut)
     {
         try
         {
@@ -143,8 +176,16 @@ public class AvaloniaClipboardProxy : IOsClipboardProxy
                 .Where(folder => folder is not null)
                 .Cast<IStorageItem>();
 
-            IEnumerable<IStorageItem> storageItems = files.Concat(folders);
-            await CurrentClipboard.SetFilesAsync(storageItems);
+            // The files, plus whether they were cut, in the formats other file managers read
+            // (so a cut pastes as a move in Nautilus, Dolphin or Explorer).
+            DataTransfer data = new();
+            foreach (IStorageItem item in files.Concat(folders))
+                data.Add(DataTransferItem.CreateFile(item));
+            string[] paths = entries.Select(e => e.PathToEntry).ToArray();
+            data.Add(DataTransferItem.Create(GnomeFormat, ClipboardIntent.Gnome(paths, cut)));
+            data.Add(DataTransferItem.Create(KdeFormat, ClipboardIntent.Kde(cut)));
+            data.Add(DataTransferItem.Create(WindowsFormat, ClipboardIntent.Windows(cut)));
+            await CurrentClipboard.SetDataAsync(data);
             return SimpleResult.Ok();
         }
         catch (Exception ex)
