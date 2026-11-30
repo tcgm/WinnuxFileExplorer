@@ -22,6 +22,7 @@ public class SettingsWindowViewModelTests
         nameof(SettingsRecord.showItemCheckboxes),
         nameof(SettingsRecord.quickAccessToolbar),
         nameof(SettingsRecord.quickAccessToolbarBelowRibbon),
+        nameof(SettingsRecord.windowPlacement),
     ];
 
     [Fact]

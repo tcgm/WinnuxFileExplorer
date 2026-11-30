@@ -101,6 +101,60 @@ public partial class MainWindow : Window
 
         AddHandler(KeyDownEvent, TunnelKeyDown, RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, TunnelPointerPressed, RoutingStrategies.Tunnel);
+        RestorePlacement();
+    }
+
+    // ---- Window placement: the last closed window's size, position and panes (Explorer
+    // remembers them). Further windows open offset from an open one, as Explorer cascades.
+    private void RestorePlacement()
+    {
+        if (FileSurferSettings.WindowPlacement is not { } p)
+            return;
+
+        if (p.HasSize)
+        {
+            Width = p.Width;
+            Height = p.Height;
+        }
+        Opened += (_, _) =>
+        {
+            var screens = Screens.All.Select(s => (s.Bounds.X, s.Bounds.Y, s.Bounds.Width, s.Bounds.Height)).ToArray();
+            bool otherWindowOpen =
+                Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+                && desktop.Windows.Any(w => w is MainWindow && !ReferenceEquals(w, this) && w.IsVisible);
+            int offset = otherWindowOpen ? 30 : 0;
+            WindowPlacement at = p with { X = p.X + offset, Y = p.Y + offset };
+            if (p.HasSize && at.IsOnScreen(screens))
+                Position = new PixelPoint(at.X, at.Y);
+            if (p.Maximized && !otherWindowOpen)
+                WindowState = WindowState.Maximized;
+        };
+
+        if (!p.NavigationPane)
+            ToggleNavigationPane(this, new RoutedEventArgs());
+        if (p.PreviewPane)
+            TogglePreviewPane(this, new RoutedEventArgs());
+        if (p.DetailsPane)
+            ToggleDetailsPane(this, new RoutedEventArgs());
+    }
+
+    private void SavePlacement()
+    {
+        WindowPlacement? previous = FileSurferSettings.WindowPlacement;
+        bool maximized = WindowState == WindowState.Maximized;
+        bool normal = WindowState == WindowState.Normal;
+        FileSurferSettings.WindowPlacement = new WindowPlacement
+        {
+            // A maximized or full-screen window keeps the normal size it had before.
+            X = normal ? Position.X : previous?.X ?? Position.X,
+            Y = normal ? Position.Y : previous?.Y ?? Position.Y,
+            Width = normal ? Bounds.Width : previous?.Width ?? Bounds.Width,
+            Height = normal ? Bounds.Height : previous?.Height ?? Bounds.Height,
+            Maximized = maximized,
+            NavigationPane = _navPaneVisible,
+            PreviewPane = _previewPaneVisible,
+            DetailsPane = _detailsPaneVisible,
+        };
     }
 
     /// <summary>
@@ -2528,6 +2582,7 @@ public partial class MainWindow : Window
         _mediaPlayer?.Dispose();
         _libVlc?.Dispose();
         _viewModel?.Dispose();
+        SavePlacement();
         FileSurferSettings.SaveSettings();
     }
 }

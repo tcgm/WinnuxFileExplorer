@@ -225,6 +225,7 @@ public static class FileSurferSettings
             showItemCheckboxes = ShowItemCheckboxes,
             quickAccessToolbar = QuickAccessToolbar,
             quickAccessToolbarBelowRibbon = QuickAccessToolbarBelowRibbon,
+            windowPlacement = WindowPlacement,
         };
 
     private static string _previousSettingsJson = string.Empty;
@@ -425,6 +426,11 @@ public static class FileSurferSettings
     public static bool QuickAccessToolbarBelowRibbon { get; set; }
 
     /// <summary>
+    /// Gets or sets the last closed window's position, size and panes.
+    /// </summary>
+    public static Models.WindowPlacement? WindowPlacement { get; set; }
+
+    /// <summary>
     /// List of SFTP connections defined by the user.
     /// </summary>
     public static List<SftpConnection> SftpConnections { get; set; }
@@ -563,6 +569,7 @@ public static class FileSurferSettings
         ShowTabs = settings.showTabs;
         QuickAccessToolbar = settings.quickAccessToolbar ?? Models.QuickAccessToolbar.Default;
         QuickAccessToolbarBelowRibbon = settings.quickAccessToolbarBelowRibbon;
+        WindowPlacement = settings.windowPlacement;
 
         SettingsChanged?.Invoke();
     }
