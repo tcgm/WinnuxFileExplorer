@@ -4,7 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:FileSurfer.Core.ViewModels"
-        Title="{Binding EntryVm.Name, StringFormat={}{0} Properties}"
+        Title="{Binding WindowTitle}"
         Width="400"
         Height="520"
         x:DataType="vm:PropertiesWindowViewModel"
@@ -31,7 +31,7 @@
                 <StackPanel Margin="12 12 12 0" Spacing="8">
                     <Grid ColumnDefinitions="Auto *">
                         <Image Width="40" Height="40" Margin="0 0 16 0" Source="{Binding EntryVm.Icon}" />
-                        <TextBox Grid.Column="1" VerticalAlignment="Center" Classes="file-path" FontSize="13" Opacity="1" Text="{Binding EntryVm.Name}" />
+                        <TextBox Grid.Column="1" VerticalAlignment="Center" Classes="file-path" FontSize="13" Opacity="1" Text="{Binding Header}" />
                     </Grid>
 
                     <Border Classes="separator" />
@@ -64,7 +64,7 @@
                     <StackPanel IsVisible="{Binding IsNotDrive}" Spacing="8">
                     <Grid Classes="property-grid" ColumnDefinitions="110 *" RowDefinitions="Auto Auto Auto">
                         <TextBlock Classes="label" Text="Type of file:" />
-                        <TextBlock Grid.Column="1" Classes="value" Text="{Binding EntryVm.Type}" />
+                        <TextBlock Grid.Column="1" Classes="value" Text="{Binding TypeText}" />
                         <TextBlock Grid.Row="1" Classes="label" IsVisible="{Binding OpensWith, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="Opens with:" />
                         <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" IsVisible="{Binding OpensWith, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding OpensWith}" />
                     </Grid>
@@ -73,7 +73,7 @@
 
                     <Grid Classes="property-grid" ColumnDefinitions="110 *" RowDefinitions="Auto Auto Auto Auto">
                         <TextBlock Classes="label" Text="Location:" />
-                        <TextBox Grid.Column="1" Classes="file-path" Text="{Binding Location}" />
+                        <TextBox Grid.Column="1" Classes="file-path" Text="{Binding LocationText}" />
                         <TextBlock Grid.Row="1" Classes="label" Text="Size:" />
                         <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" Text="{Binding Size}" />
                         <TextBlock Grid.Row="2" Classes="label" IsVisible="{Binding SizeOnDisk, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="Size on disk:" />
@@ -84,7 +84,7 @@
 
                     <Border Classes="separator" />
 
-                    <Grid Classes="property-grid" ColumnDefinitions="110 *" RowDefinitions="Auto Auto Auto">
+                    <Grid Classes="property-grid" ColumnDefinitions="110 *" RowDefinitions="Auto Auto Auto" IsVisible="{Binding IsSingle}">
                         <TextBlock Classes="label" Text="Created:" />
                         <TextBlock Grid.Column="1" Classes="value" Text="{Binding DateCreatedStr}" />
                         <TextBlock Grid.Row="1" Classes="label" Text="Modified:" />
@@ -97,7 +97,7 @@
             </TabItem>
 
             <!--  Linux's counterpart of Explorer's Security tab  -->
-            <TabItem Header="Permissions">
+            <TabItem Header="Permissions" IsVisible="{Binding IsSingle}">
                 <StackPanel Margin="12 12 12 0" Spacing="10">
                     <Grid Classes="property-grid" ColumnDefinitions="110 *" RowDefinitions="Auto Auto">
                         <TextBlock Classes="label" Text="Object name:" />

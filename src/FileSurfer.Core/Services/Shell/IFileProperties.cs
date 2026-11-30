@@ -33,6 +33,13 @@ public interface IFileProperties
     public bool HasPropertiesPage(string page) => false;
 
     /// <summary>
+    /// Shows the Properties sheet of several items (combined size, "N files, M folders").
+    /// Platforms without one show the first item's.
+    /// </summary>
+    public IResult ShowMultipleProperties(System.Collections.Generic.IReadOnlyList<FileSystemEntryViewModel> entries) =>
+        ShowFileProperties(entries[0]);
+
+    /// <summary>
     /// Determines whether the specified entry supports an "Open With" action.
     /// </summary>
     /// <param name="entry">

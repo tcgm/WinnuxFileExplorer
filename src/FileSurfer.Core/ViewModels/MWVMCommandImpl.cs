@@ -1488,8 +1488,13 @@ public sealed partial class MainWindowViewModel
         HardReload();
     }
 
+    // A right-clicked item that is part of a multi-selection shows the selection's sheet.
     private void ShowProperties(FileSystemEntryViewModel entry) =>
-        ShowIfError(CurrentLocation.FileSystem.FileProperties.ShowFileProperties(entry));
+        ShowIfError(
+            SelectedFiles.Count > 1 && SelectedFiles.Contains(entry)
+                ? CurrentLocation.FileSystem.FileProperties.ShowMultipleProperties(SelectedFiles.ToArray())
+                : CurrentLocation.FileSystem.FileProperties.ShowFileProperties(entry)
+        );
 
     /// <summary>
     /// Gets whether the current location has a properties page named <paramref name="page"/>

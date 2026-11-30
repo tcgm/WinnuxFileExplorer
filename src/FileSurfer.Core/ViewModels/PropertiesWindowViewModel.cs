@@ -217,6 +217,26 @@ public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
 
     public Avalonia.Media.Geometry? DriveUsedSlice { get; private set; }
 
+    /// <summary>
+    /// Gets the description of several items when the sheet is for a multi-selection.
+    /// </summary>
+    public MultiSelection? Multiple { get; init; }
+
+    public bool IsMultiple => Multiple is not null;
+
+    public bool IsSingle => Multiple is null;
+
+    /// <summary>
+    /// Gets the name box text: the item's name, or "3 files, 1 folder".
+    /// </summary>
+    public string Header => Multiple?.Header ?? EntryVm.Name;
+
+    public string TypeText => Multiple?.Type ?? EntryVm.Type;
+
+    public string LocationText => Multiple?.Location ?? Location;
+
+    public string WindowTitle => $"{Multiple?.Title ?? EntryVm.Name} Properties";
+
     public PropertiesWindowViewModel(FileSystemEntryViewModel entry, string permissions)
     {
         EntryVm = entry;
@@ -286,7 +306,7 @@ public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
             {
                 Size = FormatSize(m.Bytes);
                 SizeOnDisk = m.BytesOnDisk is { } onDisk ? FormatSize(onDisk) : string.Empty;
-                if (EntryVm.IsDirectory)
+                if (EntryVm.IsDirectory || IsMultiple)
                     Contains = $"{m.Files:N0} Files, {m.Folders:N0} Folders";
             });
         }

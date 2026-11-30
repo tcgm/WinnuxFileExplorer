@@ -33,6 +33,43 @@ public class LinuxFileProperties : IFileProperties
 
     public IResult ShowFileProperties(FileSystemEntryViewModel entry) => ShowWithTab(entry, null);
 
+    // Several items: one sheet with their combined size and counts, as Explorer's.
+    public IResult ShowMultipleProperties(IReadOnlyList<FileSystemEntryViewModel> entries)
+    {
+        if (entries.Count == 1)
+            return ShowFileProperties(entries[0]);
+
+        FileSystemEntryViewModel first = entries[0];
+        string[] paths = entries.Select(e => e.PathToEntry).ToArray();
+        MultiSelection multiple = MultiSelection.Describe(entries.Select(e => (e.PathToEntry, e.IsDirectory, e.Type)).ToArray());
+        PropertiesWindowViewModel vm = new(first, "rwxr-xr-x")
+        {
+            Multiple = multiple,
+            Size = "Calculating...",
+            Measure = ct =>
+            {
+                long bytes = 0, onDisk = 0;
+                int files = 0, folders = 0;
+                foreach (string path in paths)
+                {
+                    SizeMeasurement m = LinuxPropertiesVmFactory.MeasureTree(path, ct);
+                    bytes += m.Bytes;
+                    onDisk += m.BytesOnDisk ?? 0;
+                    files += m.Files;
+                    folders += m.Folders;
+                }
+                // The selected folders count too, as in Explorer.
+                return new SizeMeasurement(bytes, onDisk, files, folders + entries.Count(e => e.IsDirectory));
+            },
+            DateCreated = DateTime.Now,
+            DateAccessed = DateTime.Now,
+            DateModified = DateTime.Now,
+            Owner = string.Empty,
+        };
+        vm.Show();
+        return SimpleResult.Ok();
+    }
+
     private IResult ShowWithTab(FileSystemEntryViewModel entry, string? tab)
     {
         ValueResult<FileSystemInfo> infoResult = GetFileSystemInfo(entry);
