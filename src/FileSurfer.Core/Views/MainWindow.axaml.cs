@@ -482,6 +482,31 @@ public partial class MainWindow : Window
             _viewModel.ColumnWidths.Resize(column, e.Vector.X);
     }
 
+    // Double-clicking a header's divider fits that column to its widest text, as in Explorer.
+    private void ColumnResizeDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is not Thumb { Tag: string column } || _viewModel is not { } vm)
+            return;
+        (double name, double modified, double type, double size) = MeasureColumns();
+        double width = column switch
+        {
+            "Name" => name,
+            "Modified" => modified,
+            "Type" => type,
+            "Size" => size,
+            _ => double.NaN,
+        };
+        if (!double.IsNaN(width))
+            vm.ColumnWidths.Resize(column, width + 16 - column switch
+            {
+                "Name" => vm.ColumnWidths.Name,
+                "Modified" => vm.ColumnWidths.Modified,
+                "Type" => vm.ColumnWidths.Type,
+                _ => vm.ColumnWidths.Size,
+            });
+        e.Handled = true;
+    }
+
     // ---- Group header rows: never selectable or focusable.
     private void SetupGroupHeaders()
     {
@@ -2665,8 +2690,17 @@ public partial class MainWindow : Window
     // Measures every row's texts in the Details fonts (and the headers) and fits the columns.
     private void SizeAllColumnsToFit()
     {
-        if (_viewModel is not { } vm)
+        if (_viewModel is null)
             return;
+        (double name, double modified, double type, double size) = MeasureColumns();
+        _viewModel.ColumnWidths.SizeToFit(name, modified, type, size);
+    }
+
+    // The widest text of each Details column (headers included), in the rows' fonts.
+    private (double Name, double Modified, double Type, double Size) MeasureColumns()
+    {
+        if (_viewModel is not { } vm)
+            return (0, 0, 0, 0);
         FontFamily family = new("Arial, Segoe UI, sans-serif");
         Typeface regular = new(family, FontStyle.Normal, FontWeight.Regular);
         Typeface light = new(family, FontStyle.Normal, FontWeight.Light);
@@ -2688,7 +2722,7 @@ public partial class MainWindow : Window
             type = Math.Max(type, Measure(entry.Type, light, 13));
             size = Math.Max(size, Measure(entry.Size, light, 13));
         }
-        vm.ColumnWidths.SizeToFit(name, modified, type, size);
+        return (name, modified, type, size);
     }
 
     // F6 moves between the address bar, the navigation pane and the file list, as in Explorer.

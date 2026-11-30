@@ -1268,6 +1268,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             _session.ForgetFrequentFolder(entry.PathToEntry)
         );
 
+        // Details columns: restored from settings, saved whenever they change.
+        if (FileSurferSettings.DetailsColumns is { } savedColumns)
+            ColumnWidths.Restore(savedColumns);
+        ColumnWidths.PropertyChanged += (_, _) => FileSurferSettings.DetailsColumns = ColumnWidths.Snapshot();
+
         _recordVisits = true;
         LoadDrives();
         if (_localFs.VolumeManager is { } volumeManager)

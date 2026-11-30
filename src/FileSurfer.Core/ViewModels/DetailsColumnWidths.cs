@@ -114,4 +114,35 @@ public sealed class DetailsColumnWidths : ReactiveObject
     }
 
     private static double Clamp(double width) => Math.Max(MinWidth, width);
+
+    /// <summary>
+    /// The widths and shown columns, as saved in settings.
+    /// </summary>
+    public Models.DetailsColumns Snapshot() =>
+        new()
+        {
+            Name = Name,
+            Modified = Modified,
+            Type = Type,
+            Size = Size,
+            Original = Original,
+            ShowModified = ShowModified,
+            ShowType = ShowType,
+            ShowSize = ShowSize,
+        };
+
+    /// <summary>
+    /// Applies saved widths and shown columns.
+    /// </summary>
+    public void Restore(Models.DetailsColumns saved)
+    {
+        Name = saved.Name;
+        Modified = saved.Modified;
+        Type = saved.Type;
+        Size = saved.Size;
+        Original = saved.Original;
+        ShowModified = saved.ShowModified;
+        ShowType = saved.ShowType;
+        ShowSize = saved.ShowSize;
+    }
 }

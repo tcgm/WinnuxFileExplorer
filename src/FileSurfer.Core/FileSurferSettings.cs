@@ -226,6 +226,7 @@ public static class FileSurferSettings
             quickAccessToolbar = QuickAccessToolbar,
             quickAccessToolbarBelowRibbon = QuickAccessToolbarBelowRibbon,
             windowPlacement = WindowPlacement,
+            detailsColumns = DetailsColumns,
         };
 
     private static string _previousSettingsJson = string.Empty;
@@ -431,6 +432,11 @@ public static class FileSurferSettings
     public static Models.WindowPlacement? WindowPlacement { get; set; }
 
     /// <summary>
+    /// Gets or sets the Details view's column widths and shown columns.
+    /// </summary>
+    public static Models.DetailsColumns? DetailsColumns { get; set; }
+
+    /// <summary>
     /// List of SFTP connections defined by the user.
     /// </summary>
     public static List<SftpConnection> SftpConnections { get; set; }
@@ -570,6 +576,7 @@ public static class FileSurferSettings
         QuickAccessToolbar = settings.quickAccessToolbar ?? Models.QuickAccessToolbar.Default;
         QuickAccessToolbarBelowRibbon = settings.quickAccessToolbarBelowRibbon;
         WindowPlacement = settings.windowPlacement;
+        DetailsColumns = settings.detailsColumns;
 
         SettingsChanged?.Invoke();
     }

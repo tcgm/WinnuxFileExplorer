@@ -2127,13 +2127,13 @@
                                         <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Name}}" />
                                     </Grid>
                                 </Button>
-                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Name" ToolTip.Tip="Drag to resize" />
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" DoubleTapped="ColumnResizeDoubleTapped" Tag="Name" ToolTip.Tip="Drag to resize" />
                             </Panel>
                         </Border>
                         <Border IsVisible="{Binding IsRecycleBin}" Width="{Binding ColumnWidths.Original}" Classes="LabelBorder">
                             <Panel>
                                 <Label Classes="InfoLabel" Content="Original Location" VerticalAlignment="Center" />
-                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Original" ToolTip.Tip="Drag to resize" />
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" DoubleTapped="ColumnResizeDoubleTapped" Tag="Original" ToolTip.Tip="Drag to resize" />
                             </Panel>
                         </Border>
                         </StackPanel>
@@ -2145,7 +2145,7 @@
                                         <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Date}}" />
                                     </Grid>
                                 </Button>
-                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Modified" ToolTip.Tip="Drag to resize" />
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" DoubleTapped="ColumnResizeDoubleTapped" Tag="Modified" ToolTip.Tip="Drag to resize" />
                             </Panel>
                         </Border>
                         <Border Grid.Column="4" IsVisible="{Binding ColumnWidths.ShowType}" Width="{Binding ColumnWidths.Type}" Classes="LabelBorder">
@@ -2156,7 +2156,7 @@
                                         <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Type}}" />
                                     </Grid>
                                 </Button>
-                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Type" ToolTip.Tip="Drag to resize" />
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" DoubleTapped="ColumnResizeDoubleTapped" Tag="Type" ToolTip.Tip="Drag to resize" />
                             </Panel>
                         </Border>
                         <Border Grid.Column="5" IsVisible="{Binding ColumnWidths.ShowSize}" Width="{Binding ColumnWidths.Size}" Classes="LabelBorder">
@@ -2167,7 +2167,7 @@
                                         <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Size}}" />
                                     </Grid>
                                 </Button>
-                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" Tag="Size" ToolTip.Tip="Drag to resize" />
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" DoubleTapped="ColumnResizeDoubleTapped" Tag="Size" ToolTip.Tip="Drag to resize" />
                             </Panel>
                         </Border>
                         <Border Grid.Column="6" Classes="LabelBorder" IsVisible="{Binding IsVersionControlled}">

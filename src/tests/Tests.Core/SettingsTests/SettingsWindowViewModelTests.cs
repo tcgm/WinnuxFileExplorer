@@ -23,6 +23,7 @@ public class SettingsWindowViewModelTests
         nameof(SettingsRecord.quickAccessToolbar),
         nameof(SettingsRecord.quickAccessToolbarBelowRibbon),
         nameof(SettingsRecord.windowPlacement),
+        nameof(SettingsRecord.detailsColumns),
     ];
 
     [Fact]
