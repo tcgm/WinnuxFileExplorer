@@ -32,10 +32,12 @@ internal static class Program
             return;
         }
 
+        StartupTrace.Mark("Main");
         App.Bootstrap = new WindowsPlatformBootstrap();
         if (App.HandOffToRunningInstance(args))
             return; // the running instance opens the window
 
+        StartupTrace.Mark("no running instance; starting Avalonia");
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
