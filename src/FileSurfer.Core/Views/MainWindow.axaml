@@ -1969,6 +1969,10 @@
                                                           CommandParameter="{Binding}"
                                                           Header="Open" />
                                                 <MenuItem Classes="ContextMenuItem"
+                                                          Command="{Binding #DrivesListBox.((vm:MainWindowViewModel)DataContext).OpenInNewWindowCommand}"
+                                                          CommandParameter="{Binding PathToEntry}"
+                                                          Header="Open in new window" />
+                                                <MenuItem Classes="ContextMenuItem"
                                                           Command="{Binding #DrivesListBox.((vm:MainWindowViewModel)DataContext).EjectDriveCommand}"
                                                           CommandParameter="{Binding}"
                                                           Header="Eject"
@@ -2191,6 +2195,14 @@
                                         <!--  ReSharper disable Xaml.PossibleNullReferenceException  -->
                                         <ContextMenu x:DataType="vm:FileSystemEntryViewModel" Classes="FileContextMenu" Opening="ItemMenuOpening">
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenEntriesCommand}" Header="Open" />
+                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenInNewWindowCommand}" CommandParameter="{Binding PathToEntry}" Header="Open in new window">
+                                                <MenuItem.IsVisible>
+                                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                        <Binding Path="IsDirectory" />
+                                                        <Binding Path="#FileDisplay.((vm:MainWindowViewModel)DataContext).IsLocal" />
+                                                    </MultiBinding>
+                                                </MenuItem.IsVisible>
+                                            </MenuItem>
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenInNewTabCommand}" CommandParameter="{Binding}" Header="Open in new tab" IsVisible="{Binding IsDirectory}" Tag="OpenInNewTab" />
                                             <MenuItem Classes="ContextMenuItem"
                                                       Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenAsCommand}"

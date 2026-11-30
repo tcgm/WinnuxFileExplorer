@@ -792,6 +792,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<Unit, Unit> NewWindowCommand { get; }
 
     /// <summary>
+    /// Gets the command that opens a local folder in a new window (Explorer's "Open in new window").
+    /// </summary>
+    public ReactiveCommand<string, Unit> OpenInNewWindowCommand { get; }
+
+    /// <summary>
     /// Gets the command that opens This PC (user folders and drives).
     /// </summary>
     public ReactiveCommand<Unit, Unit> OpenThisPcCommand { get; }
@@ -1188,6 +1193,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         NewWindowCommand = ReactiveCommand.Create(
             () => OpenNewWindow?.Invoke(CurrentLocation.FileSystem.IsLocal() ? CurrentLocation.Path : null)
         );
+        OpenInNewWindowCommand = ReactiveCommand.Create<string>(path => OpenNewWindow?.Invoke(path));
         NewDirCommand = ReactiveCommand.CreateFromTask(NewDirAsync, notSearching);
         RenameCommand = ReactiveCommand.CreateFromTask<string>(RenameAsync, selection);
         CutCommand = ReactiveCommand.CreateFromTask(CutAsync, selection);

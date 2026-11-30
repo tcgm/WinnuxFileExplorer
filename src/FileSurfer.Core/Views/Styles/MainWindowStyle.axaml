@@ -521,7 +521,7 @@
     <Style Selector="ContextMenu.FileContextMenu">
         <Setter Property="Background" Value="{DynamicResource PrimaryColor}" />
         <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
-        <Setter Property="Width" Value="260" />
+        <Setter Property="MinWidth" Value="260" />
         <Setter Property="BorderBrush" Value="{DynamicResource TextBoxColor}" />
     </Style>
 
