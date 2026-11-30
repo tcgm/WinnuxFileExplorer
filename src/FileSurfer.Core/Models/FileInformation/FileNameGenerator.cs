@@ -12,6 +12,18 @@ namespace FileSurfer.Core.Models.FileInformation;
 public static class FileNameGenerator
 {
     /// <summary>
+    /// Gets whether renaming a file from <paramref name="oldName"/> to <paramref name="newName"/>
+    /// changes (adds, removes or replaces) its extension, which Explorer warns about. Case alone
+    /// doesn't count.
+    /// </summary>
+    public static bool ExtensionChanges(string oldName, string newName) =>
+        !string.Equals(
+            System.IO.Path.GetExtension(oldName),
+            System.IO.Path.GetExtension(newName),
+            System.StringComparison.OrdinalIgnoreCase
+        );
+
+    /// <summary>
     /// Finds a name available to use in <paramref name="directory"/> based on <paramref name="newName"/>.
     /// </summary>
     /// <param name="fileInfoProvider">The file info provider used to check path existence.</param>

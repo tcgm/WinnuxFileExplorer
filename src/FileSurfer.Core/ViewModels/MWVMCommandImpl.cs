@@ -1597,6 +1597,17 @@ public sealed partial class MainWindowViewModel
         if (entry is null || string.Equals(newName, entry.Name, StringComparison.Ordinal))
             return;
 
+        // Explorer warns before a file's extension changes.
+        if (
+            !entry.IsDirectory
+            && FileNameGenerator.ExtensionChanges(entry.Name, newName)
+            && !await _dialogService.ConfirmationDialogAsync(
+                "Rename",
+                "If you change a file name extension, the file might become unusable.\n\nAre you sure you want to change it?"
+            )
+        )
+            return;
+
         RenameOne op = new(pathTools, fs.FileIoHandler, entry.FileSystemEntry, newName);
 
         IResult result = await _dialogService.BackgroundDialogAsync(

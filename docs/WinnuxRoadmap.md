@@ -58,7 +58,7 @@ These come before any new features.
 | Home › Open | Partial | Open, Edit (notepad) and Properties work. "History" is just Undo. |
 | Home › Select | Done | Select all, select none, invert. |
 | Share tab | Done | Every button now does what it says, and failures are reported. Email attaches files (xdg-email on Linux; mailto lists the paths elsewhere). Zip. Print uses the shell print verb on Windows and CUPS `lp` on Linux, with a clear message when CUPS is missing. Advanced security opens the Security page on Windows and the Permissions tab of Properties on Linux. *Windows only*: Burn to disc (opens the burn staging folder), Fax (Windows Fax and Scan) and Share with / Remove access (the Sharing page). These are hidden on Linux, which has no counterpart. Still to do: Samba usershares for "Share with" on Linux. |
-| View › Panes | Partial | The toggles work, but their state isn't saved. The details pane is a bottom strip, not a right-hand pane. |
+| View › Panes | Partial | The preview, navigation and details pane toggles work and are remembered with the window placement. The details pane is a bottom strip, not a right-hand pane. |
 | View › Current view | Done | Sort by and Group by (Name / Date / Type / Size / None) work. Add columns drops down the column checklist (as right-clicking a header does). Size all columns to fit (also Ctrl+Numpad +) makes each Details column as wide as its widest text, header included. Checked under Xvfb. Only the four built-in columns exist; there is no "Choose columns…" for metadata columns. |
 | View › Show/hide | Done | Item check boxes, file name extensions, hidden items and Hide selected items all work. |
 | File menu | Partial | Has Open new window (Ctrl+N), Apply this view to all folders, Open terminal here, Options and Close. Missing: frequent places, Help, Delete history. |
@@ -146,7 +146,7 @@ These come before any new features.
 | Delete to trash / permanent delete | Partial | Permanent delete always asks first. Items that can't be trashed are offered a (elevated, if needed) permanent delete. Missing: the "Display delete confirmation" setting for the Recycle Bin, and a general "too big for the Recycle Bin" prompt. What Windows does with items too large for the bin is unverified. |
 | Undo/redo | Partial | Copy, move, rename, trash, new and flatten are undoable. Cross-filesystem paste, shortcut, archive create/extract and clipboard image paste are not. |
 | Batch rename ("name (1)", "name (2)") | Partial | Gives every item the typed extension instead of keeping each file's own. Refuses mixed file/folder selections. |
-| Extension-change warning | Missing | |
+| Extension-change warning | Done | Renaming a file so that its extension is added, removed or replaced asks Explorer's "If you change a file name extension, the file might become unusable. Are you sure you want to change it?" (in place, from the bar or F2). A change of case alone, folders and batch renames don't ask. |
 | "File in use" Try again / Skip / Cancel | Missing | *Linux: Missing / Windows: likely native.* |
 | Access denied → elevate and retry | Done | New folder, rename, delete, copy, move, paste and drop retry with administrator rights after asking: pkexec with fixed coreutils commands on Linux, UAC on Windows. The pkexec and UAC prompts haven't been run for real. |
 | Long paths | Partial | *Windows*: no `longPathAware` in the manifest, and SHFileOperation is limited to MAX_PATH. |

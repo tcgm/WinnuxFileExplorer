@@ -184,4 +184,14 @@ public class FileNameGeneratorTests
 
         Assert.Equal(["renamed (2).txt", "renamed (4).txt", "renamed (5).txt"], result);
     }
+
+    [Theory]
+    [InlineData("report.txt", "report.md", true)]
+    [InlineData("report.txt", "report", true)]
+    [InlineData("report", "report.txt", true)]
+    [InlineData("report.txt", "summary.txt", false)]
+    [InlineData("report.txt", "report.TXT", false)]
+    [InlineData("archive.tar.gz", "backup.tar.gz", false)]
+    public void ExtensionChanges_DetectsAddedRemovedAndReplacedExtensions(string oldName, string newName, bool expected) =>
+        Assert.Equal(expected, FileNameGenerator.ExtensionChanges(oldName, newName));
 }
