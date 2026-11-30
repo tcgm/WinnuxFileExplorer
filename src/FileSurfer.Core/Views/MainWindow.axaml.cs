@@ -2710,6 +2710,32 @@ public partial class MainWindow : Window
 
     private void SizeAllColumnsToFitClicked(object? sender, RoutedEventArgs e) => SizeAllColumnsToFit();
 
+    // ---- File menu: Frequent places, Delete history, Help.
+    private void FileMenuOpening(object? sender, EventArgs e)
+    {
+        FrequentPlacesMenu.Items.Clear();
+        if (_viewModel is not { } vm)
+            return;
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        foreach (SideBarEntryViewModel place in vm.QuickAccess.Concat(vm.FrequentFolders))
+        {
+            if (!seen.Add(place.PathToEntry))
+                continue;
+            string path = place.PathToEntry;
+            MenuItem item = new() { Header = place.Name, Classes = { "MenuOption" } };
+            ToolTip.SetTip(item, path);
+            item.Click += (_, _) => vm.SetNewLocationCommand.Execute(path).Subscribe();
+            FrequentPlacesMenu.Items.Add(item);
+        }
+        FrequentPlacesMenu.IsEnabled = FrequentPlacesMenu.Items.Count > 0;
+    }
+
+    private void DeleteRecentLocations(object? sender, RoutedEventArgs e) => FileSurferSettings.ClearHistory();
+
+    private void DeleteAddressBarHistory(object? sender, RoutedEventArgs e) => _viewModel?.ClearAddressHistory();
+
+    private void ShowAbout(object? sender, RoutedEventArgs e) => _viewModel?.ShowAbout();
+
     // Details view scrolls sideways when its columns are wider than the list, as in Explorer;
     // the header row follows. Other views wrap, so they never scroll sideways.
     private void SetupDetailsHorizontalScroll()

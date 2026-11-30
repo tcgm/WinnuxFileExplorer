@@ -442,12 +442,21 @@
                         <Button x:Name="FileTabButton" Classes="RibbonFileTabButton">
                             <Button.Content>File</Button.Content>
                             <Button.Flyout>
-                                <MenuFlyout>
+                                <MenuFlyout Opening="FileMenuOpening" Placement="BottomEdgeAlignedLeft">
                                     <MenuItem Classes="MenuOption" Command="{Binding NewWindowCommand}" Header="Open new window" InputGesture="Ctrl+N" />
                                     <MenuItem Classes="MenuOption" Command="{Binding ApplyViewToAllFoldersCommand}" Header="Apply this view to all folders" />
                                     <MenuItem Classes="MenuOption" Command="{Binding OpenTerminalCommand}" Header="Open terminal here" />
+                                    <!--  Explorer's "Frequent places" list, filled when the menu opens  -->
+                                    <MenuItem x:Name="FrequentPlacesMenu" Classes="MenuOption" Header="Frequent places" />
                                     <Separator />
                                     <MenuItem Classes="MenuOption" Click="OpenSettings" Header="Options" />
+                                    <MenuItem Classes="MenuOption" Header="Delete history">
+                                        <MenuItem Classes="MenuOption" Click="DeleteRecentLocations" Header="Recent locations" />
+                                        <MenuItem Classes="MenuOption" Click="DeleteAddressBarHistory" Header="Address bar history" />
+                                    </MenuItem>
+                                    <MenuItem Classes="MenuOption" Header="Help">
+                                        <MenuItem Classes="MenuOption" Click="ShowAbout" Header="About Winnux Explorer" />
+                                    </MenuItem>
                                     <Separator />
                                     <MenuItem Classes="MenuOption" Click="CloseWindow" Header="Close" />
                                 </MenuFlyout>

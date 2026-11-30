@@ -219,7 +219,7 @@
     </Style>
 
     <Style Selector="MenuItem.MenuOption">
-        <Setter Property="Width" Value="150" />
+        <Setter Property="MinWidth" Value="150" />
         <Setter Property="Height" Value="32" />
         <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
         <Setter Property="VerticalAlignment" Value="Center" />

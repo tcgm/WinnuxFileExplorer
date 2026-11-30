@@ -116,6 +116,32 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public IReadOnlyList<string> RecentLocalPaths => Enumerable.Reverse(_localPathsOrdered).ToList();
 
     /// <summary>
+    /// File › Delete history › Address bar history.
+    /// </summary>
+    public void ClearAddressHistory()
+    {
+        _localPathsOrdered.Clear();
+        _localPaths.Clear();
+    }
+
+    /// <summary>
+    /// File › Help › About.
+    /// </summary>
+    public void ShowAbout()
+    {
+        System.Reflection.Assembly app = System.Reflection.Assembly.GetEntryAssembly() ?? typeof(MainWindowViewModel).Assembly;
+        string version = app.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()
+            .FirstOrDefault()?.InformationalVersion.Split('+')[0]
+            ?? app.GetName().Version?.ToString()
+            ?? "unknown";
+        _dialogService.InfoDialog(
+            "About Winnux Explorer",
+            $"Winnux Explorer {version}\n\nA Windows 10 style file explorer for Linux and Windows.\n.NET {Environment.Version} on {System.Runtime.InteropServices.RuntimeInformation.OSDescription}"
+        );
+    }
+
+    /// <summary>
     /// Gets or initializes the factory used to create SFTP-backed file system instances.
     /// This is provided by the platform bootstrap during startup.
     /// </summary>
