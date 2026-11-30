@@ -196,4 +196,6 @@ public abstract class LocalFileInfoProvider : ILocalFileInfoProvider
     public abstract DriveEntryInfo[] GetDrives();
 
     public abstract IEnumerable<string> GetSpecialFolders();
+
+    public virtual IEnumerable<string> GetRecentFiles() => [];
 }

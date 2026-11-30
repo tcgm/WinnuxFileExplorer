@@ -139,6 +139,7 @@ public sealed partial class MainWindowViewModel
         ActiveTab.Title = location.FileSystem switch
         {
             ThisPcFileSystem => "This PC",
+            QuickAccessFileSystem => "Quick access",
             RecycleBinFileSystem => "Recycle Bin",
             _ => string.IsNullOrEmpty(name) ? location.Path : name,
         };

@@ -213,6 +213,8 @@ public class LinuxFileInfoProvider : LocalFileInfoProvider
         return mount == RootDir ? "File System" : Path.GetFileName(mount.TrimEnd('/'));
     }
 
+    public override IEnumerable<string> GetRecentFiles() => RecentlyUsed.Read();
+
     public override IEnumerable<string> GetSpecialFolders()
     {
         (Environment.SpecialFolder, string)[] folders =

@@ -32,6 +32,11 @@ public sealed class AppSession : IDisposable
     public ThisPcFileSystem ThisPc { get; }
 
     /// <summary>
+    /// Gets Explorer's Quick access page (pinned and frequent folders, recent files).
+    /// </summary>
+    public QuickAccessFileSystem QuickAccessPage { get; }
+
+    /// <summary>
     /// Gets the virtual Recycle Bin folder (the system trash).
     /// </summary>
     public RecycleBinFileSystem RecycleBin { get; }
@@ -85,6 +90,10 @@ public sealed class AppSession : IDisposable
     {
         LocalFs = localFs;
         ThisPc = new ThisPcFileSystem(localFs);
+        QuickAccessPage = new QuickAccessFileSystem(
+            localFs,
+            () => QuickAccess.Select(q => q.PathToEntry).Concat(FrequentFolders.Select(f => f.PathToEntry)).ToArray()
+        );
         RecycleBin = new RecycleBinFileSystem(localFs);
         ClipboardManager = clipboardManager;
         LoadQuickAccess();

@@ -654,7 +654,7 @@ public sealed partial class MainWindowViewModel
         // working directory.
         IsVersionControlled =
             FileSurferSettings.GitIntegration
-            && location.FileSystem is not ThisPcFileSystem and not RecycleBinFileSystem
+            && location.FileSystem is not ThisPcFileSystem and not RecycleBinFileSystem and not QuickAccessFileSystem
             && location.FileSystem.GitIntegration.InitIfGitRepository(location.Path);
 
         if (IsVersionControlled)
@@ -784,13 +784,15 @@ public sealed partial class MainWindowViewModel
     {
         if (NetworkUri.IsNetwork(path))
             return OpenNetworkLocationAsync(path.Trim());
+        if (QuickAccessFileSystem.IsRootPath(path))
+            return SetLocationAsync(new Location(_session.QuickAccessPage, QuickAccessFileSystem.RootPath));
         if (ThisPcFileSystem.IsRootPath(path))
             return SetLocationAsync(ThisPcLocation);
         if (RecycleBinFileSystem.IsRootPath(path) && _session.RecycleBin.IsSupported)
             return SetLocationAsync(RecycleBinLocation);
 
         // Paths reached from the virtual folders (This PC, Recycle Bin) are real local paths.
-        IFileSystem fs = CurrentLocation.FileSystem is ThisPcFileSystem or RecycleBinFileSystem
+        IFileSystem fs = CurrentLocation.FileSystem is ThisPcFileSystem or RecycleBinFileSystem or QuickAccessFileSystem
             ? _localFs
             : CurrentLocation.FileSystem;
         return SetLocationAsync(fs.GetLocation(path));

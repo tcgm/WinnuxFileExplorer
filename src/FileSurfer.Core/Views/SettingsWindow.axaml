@@ -61,7 +61,10 @@
                             <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="Default Location:" />
                             <TextBox Grid.Column="1" Margin="5 0 0 0" IsEnabled="{Binding !OpenInLastLocation}" Text="{Binding OpenIn}" Watermark="A folder, or This PC" />
                             <!--  Explorer's "Open File Explorer to: This PC"  -->
-                            <Button Grid.Column="2" Margin="5 0 0 0" Click="OpenInThisPcClicked" Content="This PC" IsEnabled="{Binding !OpenInLastLocation}" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <Button Margin="5 0 0 0" Click="OpenInQuickAccessClicked" Content="Quick access" IsEnabled="{Binding !OpenInLastLocation}" />
+                                <Button Margin="5 0 0 0" Click="OpenInThisPcClicked" Content="This PC" IsEnabled="{Binding !OpenInLastLocation}" />
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -141,6 +144,7 @@
                             <CheckBox Content="Launch folder windows in a separate process" IsChecked="{Binding LaunchWindowsInSeparateProcess}" />
                             <CheckBox Content="Show folder tabs (from Windows 11)" IsChecked="{Binding ShowTabs}" />
                             <CheckBox Content="Show frequently used folders in Quick Access" IsChecked="{Binding ShowFrequentFolders}" />
+                            <CheckBox Content="Show recently used files in Quick Access" IsChecked="{Binding ShowRecentFiles}" />
                             <CheckBox Content="Remember each folder's view settings" IsChecked="{Binding RememberFolderViews}" />
                         </StackPanel>
 

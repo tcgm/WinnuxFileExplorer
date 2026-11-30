@@ -246,6 +246,11 @@ public sealed class SettingsWindowViewModel : ReactiveObject
     public bool ShowFrequentFolders { get; set; }
 
     /// <summary>
+    /// Gets or sets whether Quick access lists recently used files.
+    /// </summary>
+    public bool ShowRecentFiles { get; set; }
+
+    /// <summary>
     /// Gets or sets whether each folder's view settings are remembered.
     /// </summary>
     public bool RememberFolderViews { get; set; }
@@ -322,6 +327,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
         LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
         ShowTabs = settings.showTabs;
         ShowFrequentFolders = settings.showFrequentFolders;
+        ShowRecentFiles = settings.showRecentFiles;
         RememberFolderViews = settings.rememberFolderViews;
         AutomaticRefreshInterval = settings.automaticRefreshInterval;
         SynchronizerPollingInterval = settings.synchronizerPollingInterval;
@@ -360,6 +366,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
             showTabs = ShowTabs,
             showFrequentFolders = ShowFrequentFolders,
+            showRecentFiles = ShowRecentFiles,
             rememberFolderViews = RememberFolderViews,
             automaticRefreshInterval =
                 AutomaticRefreshInterval ?? AutomaticRefreshIntervalLowerBound,

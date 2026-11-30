@@ -1873,7 +1873,13 @@
                 <ScrollViewer x:Name="NavigationPane" Padding="4 10 0 3">
                     <StackPanel Margin="0 0 0 40" Orientation="Vertical">
 
-                        <TextBlock Classes="SidebarLabel" Text="Quick Access" />
+                        <!--  Explorer's Quick access node: opens the Quick access page  -->
+                        <Button Classes="SideBarLinkButton" Command="{Binding OpenQuickAccessPageCommand}" ToolTip.Tip="Frequent folders and recent files">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="SideBarLinkIcon" Text="&#xF005;" />
+                                <TextBlock Classes="FileInfo" FontFamily="Arial" Text="Quick access" />
+                            </StackPanel>
+                        </Button>
                         <ListBox x:Name="QuickAccessListBox"
                                  Classes="SideBarListBox"
                                  ItemTemplate="{StaticResource SideBarTemplate}"

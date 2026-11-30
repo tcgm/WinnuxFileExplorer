@@ -80,6 +80,46 @@ public class WindowsFileInfoProvider : LocalFileInfoProvider
             .Select(driveInfo => new DriveEntryInfo(driveInfo))
             .ToArray();
 
+    // Explorer's own list: the shortcuts in the Recent folder, newest first, pointing at files
+    // that still exist.
+    public override IEnumerable<string> GetRecentFiles()
+    {
+        string recent = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
+        if (!Directory.Exists(recent))
+            yield break;
+
+        IEnumerable<FileInfo> links;
+        try
+        {
+            links = new DirectoryInfo(recent).GetFiles("*.lnk").OrderByDescending(f => f.LastWriteTimeUtc).Take(60).ToArray();
+        }
+        catch (Exception)
+        {
+            yield break;
+        }
+
+        dynamic? shell = null;
+        try
+        {
+            shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!);
+        }
+        catch (Exception) { }
+        if (shell is null)
+            yield break;
+
+        foreach (FileInfo link in links)
+        {
+            string? target = null;
+            try
+            {
+                target = (string)shell.CreateShortcut(link.FullName).TargetPath;
+            }
+            catch (Exception) { }
+            if (!string.IsNullOrEmpty(target) && File.Exists(target))
+                yield return target;
+        }
+    }
+
     public override IEnumerable<string> GetSpecialFolders()
     {
         (Environment.SpecialFolder, string)[] folders =

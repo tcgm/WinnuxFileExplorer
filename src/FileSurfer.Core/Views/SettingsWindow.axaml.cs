@@ -19,6 +19,12 @@ public partial class SettingsWindow : Window
         DataContext = new SettingsWindowViewModel(FileSurferSettings.CurrentSettings);
     }
 
+    private void OpenInQuickAccessClicked(object? sender, RoutedEventArgs args)
+    {
+        if (DataContext is SettingsWindowViewModel vm)
+            vm.OpenIn = Models.QuickAccessFileSystem.RootPath;
+    }
+
     private void OpenInThisPcClicked(object? sender, RoutedEventArgs args)
     {
         if (DataContext is SettingsWindowViewModel vm)

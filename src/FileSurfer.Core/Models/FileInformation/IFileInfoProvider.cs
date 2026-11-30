@@ -215,4 +215,9 @@ public interface ILocalFileInfoProvider : IFileInfoProvider
     /// </summary>
     /// <returns>A sequence of special folder paths.</returns>
     public IEnumerable<string> GetSpecialFolders();
+
+    /// <summary>
+    /// Gets the system's recently used files, most recent first (Quick access's Recent files).
+    /// </summary>
+    public IEnumerable<string> GetRecentFiles();
 }

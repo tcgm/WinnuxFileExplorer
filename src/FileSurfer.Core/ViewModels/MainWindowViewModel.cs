@@ -229,6 +229,12 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             return;
         }
 
+        if (QuickAccessFileSystem.IsRootPath(path))
+        {
+            BreadcrumbSegments = [new BreadcrumbSegment(QuickAccessFileSystem.RootPath, QuickAccessFileSystem.RootPath, 0, HasChevron: false)];
+            return;
+        }
+
         if (string.IsNullOrEmpty(path))
         {
             BreadcrumbSegments = [];
@@ -256,7 +262,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
     // This PC is always sectioned, as in Explorer ("Folders", "Devices and drives", "Network
     // locations"), unless another grouping is chosen.
-    private bool ThisPcSections => FileSurferSettings.GroupBy == GroupBy.None && IsThisPc;
+    private bool ThisPcSections => FileSurferSettings.GroupBy == GroupBy.None && (IsThisPc || IsQuickAccessPage);
 
     private bool GroupingActive => FileSurferSettings.GroupBy != GroupBy.None || ThisPcSections;
 
@@ -418,7 +424,9 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             .Select(entry =>
                 (
                     Entry: entry,
-                    Key: thisPc is not null
+                    Key: IsQuickAccessPage && ThisPcSections
+                        ? entry.IsDirectory ? new GroupKey(0, "Frequent folders") : new GroupKey(1, "Recent files")
+                        : thisPc is not null
                         ? FileGrouping.ThisPcSection(thisPc.DriveAt(entry.PathToEntry))
                         : FileGrouping.KeyOf(
                             groupBy,
@@ -527,7 +535,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             ApplyFolderView(value);
             PathBoxText = value.Path;
             CurrentFsLabel = value.FileSystem.GetLabel();
-            if (FileSurferSettings.OpenInLastLocation && (value.FileSystem.IsLocal() || value.FileSystem is ThisPcFileSystem))
+            if (FileSurferSettings.OpenInLastLocation && (value.FileSystem.IsLocal() || value.FileSystem is ThisPcFileSystem or QuickAccessFileSystem))
                 FileSurferSettings.OpenIn = value.Path;
 
             if (value.FileSystem.IsLocal() && _localPaths.Add(value.Path))
@@ -538,6 +546,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             this.RaisePropertyChanged(nameof(IsRecycleBin));
             this.RaisePropertyChanged(nameof(DateColumnHeader));
             this.RaisePropertyChanged(nameof(IsThisPc));
+            this.RaisePropertyChanged(nameof(IsQuickAccessPage));
             this.RaisePropertyChanged(nameof(DisplayItems));
             ScheduleRegroup();
             RaiseContextualTabsChanged();
@@ -818,6 +827,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<Unit, Unit> OpenThisPcCommand { get; }
 
     /// <summary>
+    /// Gets the command that opens the Quick access page.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> OpenQuickAccessPageCommand { get; }
+
+    /// <summary>
     /// Gets the command that opens the Recycle Bin.
     /// </summary>
     public ReactiveCommand<Unit, Unit> OpenRecycleBinCommand { get; }
@@ -851,6 +865,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// Gets whether This PC is open (its ribbon has Computer in place of Home and Share).
     /// </summary>
     public bool IsThisPc => _currentLocation?.FileSystem is ThisPcFileSystem;
+
+    /// <summary>
+    /// Gets whether the Quick access page is open.
+    /// </summary>
+    public bool IsQuickAccessPage => _currentLocation?.FileSystem is QuickAccessFileSystem;
 
     /// <summary>
     /// Gets whether This PC's Computer tab offers Map / Disconnect network drive (Windows).
@@ -1192,6 +1211,9 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         NewFileCommand = ReactiveCommand.CreateFromTask(NewFileAsync, notSearching);
         NewTextDocumentCommand = ReactiveCommand.CreateFromTask(NewTextDocumentAsync, notSearching);
         OpenThisPcCommand = ReactiveCommand.CreateFromTask(OpenThisPcAsync);
+        OpenQuickAccessPageCommand = ReactiveCommand.CreateFromTask(
+            () => SetLocationAsync(new Location(_session.QuickAccessPage, QuickAccessFileSystem.RootPath))
+        );
         GroupByCommand = ReactiveCommand.Create<GroupBy>(SetGroupBy);
         ApplyViewToAllFoldersCommand = ReactiveCommand.Create(ApplyViewToAllFolders);
         ToggleGroupCommand = ReactiveCommand.Create<GroupHeaderViewModel>(ToggleGroup);
@@ -1378,7 +1400,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     {
         // "This PC" and "Recycle Bin" are virtual folders (Explorer's "Open File Explorer to:
         // This PC").
-        if (ThisPcFileSystem.IsRootPath(localPath) || RecycleBinFileSystem.IsRootPath(localPath))
+        if (
+            ThisPcFileSystem.IsRootPath(localPath)
+            || RecycleBinFileSystem.IsRootPath(localPath)
+            || QuickAccessFileSystem.IsRootPath(localPath)
+        )
         {
             Location root = new(_localFs, _localFs.LocalFileInfoProvider.GetRoot());
             SetLocationAsync(root).ContinueWith(

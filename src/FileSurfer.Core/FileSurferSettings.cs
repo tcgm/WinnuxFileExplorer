@@ -215,6 +215,7 @@ public static class FileSurferSettings
             automaticRefresh = AutomaticRefresh,
             launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
             showFrequentFolders = ShowFrequentFolders,
+            showRecentFiles = ShowRecentFiles,
             rememberFolderViews = RememberFolderViews,
             showTabs = ShowTabs,
             automaticRefreshInterval = AutomaticRefreshInterval,
@@ -371,6 +372,11 @@ public static class FileSurferSettings
     /// Like Explorer's "Show frequently used folders in Quick access".
     /// </summary>
     public static bool ShowFrequentFolders { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether Quick access lists recently used files (Explorer's privacy option).
+    /// </summary>
+    public static bool ShowRecentFiles { get; set; } = true;
 
     /// <summary>
     /// Like Explorer's "Remember each folder's view settings".
@@ -555,6 +561,7 @@ public static class FileSurferSettings
         AutomaticRefresh = settings.automaticRefresh;
         LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
         ShowFrequentFolders = settings.showFrequentFolders;
+        ShowRecentFiles = settings.showRecentFiles;
         RememberFolderViews = settings.rememberFolderViews;
 
         AutomaticRefreshInterval = ClampValue(
