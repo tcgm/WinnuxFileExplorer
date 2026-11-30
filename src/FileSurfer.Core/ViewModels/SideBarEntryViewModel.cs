@@ -188,7 +188,8 @@ public class SideBarEntryViewModel : ReactiveObject
     )
     {
         _fileSystem = fileSystem;
-        Name = fileSystemEntry.Name;
+        // A root ("/") has no file name; show its path, as the address bar does.
+        Name = fileSystemEntry.Name is { Length: > 0 } name ? name : fileSystemEntry.PathToEntry;
         PathToEntry = fileSystemEntry.PathToEntry;
         IsDirectory = fileSystemEntry is DirectoryEntry;
 
