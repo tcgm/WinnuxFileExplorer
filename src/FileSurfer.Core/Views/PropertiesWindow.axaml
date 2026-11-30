@@ -66,8 +66,16 @@
                     <Grid Classes="property-grid" ColumnDefinitions="110 *" RowDefinitions="Auto Auto Auto">
                         <TextBlock Classes="label" Text="Type of file:" />
                         <TextBlock Grid.Column="1" Classes="value" Text="{Binding TypeText}" />
-                        <TextBlock Grid.Row="1" Classes="label" IsVisible="{Binding OpensWith, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="Opens with:" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" IsVisible="{Binding OpensWith, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding OpensWith}" />
+                        <TextBlock Grid.Row="1" Classes="label" IsVisible="{Binding ShowOpensWith}" Text="Opens with:" VerticalAlignment="Center" />
+                        <DockPanel Grid.Row="1" Grid.Column="1" IsVisible="{Binding ShowOpensWith}">
+                            <Button DockPanel.Dock="Right"
+                                    Margin="8 0 0 0"
+                                    Padding="10 2"
+                                    Click="ChangeOpensWithClicked"
+                                    Content="Change..."
+                                    IsVisible="{Binding CanChangeOpensWith}" />
+                            <TextBlock Classes="value" Text="{Binding OpensWith, TargetNullValue='Pick an app'}" VerticalAlignment="Center" />
+                        </DockPanel>
                     </Grid>
 
                     <Border Classes="separator" />

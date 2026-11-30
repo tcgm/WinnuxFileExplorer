@@ -37,11 +37,16 @@ public partial class OpenWithWindow : Window
     /// <param name="apps">Apps for the file's type, default first.</param>
     /// <param name="allApps">Every app, for "More apps".</param>
     /// <param name="onChosen">Called with the chosen app and whether to always use it.</param>
+    /// <param name="changeDefault">
+    /// Properties' "Change...": only picks the default app for the type ("How do you want to
+    /// open .txt files from now on?"), so there is no "Always use" choice and nothing is opened.
+    /// </param>
     public OpenWithWindow(
         string filePath,
         IReadOnlyList<OpenWithChoice> apps,
         Func<IReadOnlyList<OpenWithChoice>> allApps,
-        Action<OpenWithChoice, bool> onChosen
+        Action<OpenWithChoice, bool> onChosen,
+        bool changeDefault = false
     )
         : this()
     {
@@ -53,6 +58,14 @@ public partial class OpenWithWindow : Window
         AlwaysCheckBox.Content = string.IsNullOrEmpty(extension)
             ? "Always use this app to open files of this type"
             : $"Always use this app to open {extension} files";
+        if (changeDefault)
+        {
+            HeadingBlock.Text = string.IsNullOrEmpty(extension)
+                ? "How do you want to open files of this type from now on?"
+                : $"How do you want to open {extension} files from now on?";
+            AlwaysCheckBox.IsChecked = true;
+            AlwaysCheckBox.IsVisible = false;
+        }
 
         AppList.ItemsSource = apps;
         if (apps.Count > 0)

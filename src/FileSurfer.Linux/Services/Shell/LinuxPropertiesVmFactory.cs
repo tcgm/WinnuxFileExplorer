@@ -57,6 +57,9 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
             DateModified = details.Info.LastWriteTime,
             Owner = details.Owner,
             OpensWith = details.OpensWith,
+            ChangeOpensWith = entry.IsDirectory
+                ? null
+                : (vm, owner) => LinuxFileProperties.ShowChangeDefaultDialog(path, owner, name => vm.OpensWith = name),
             InitialTab = details.Tab,
             ApplyPermissions = details.CanChangePermissions ? perms => SetPermissions(path, perms) : null,
             ReadOnlyReason = details.CanChangePermissions

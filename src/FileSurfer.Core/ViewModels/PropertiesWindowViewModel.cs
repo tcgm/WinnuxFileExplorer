@@ -96,7 +96,27 @@ public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
     /// <summary>
     /// Gets the name of the app that opens the file, if known.
     /// </summary>
-    public string? OpensWith { get; init; }
+    public string? OpensWith
+    {
+        get => _opensWith;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _opensWith, value);
+            this.RaisePropertyChanged(nameof(ShowOpensWith));
+        }
+    }
+    private string? _opensWith;
+
+    /// <summary>
+    /// Explorer's "Change..." next to "Opens with": lets the user pick the type's default app
+    /// (a dialog owned by the given window), then updates <see cref="OpensWith"/>. Null hides
+    /// the button.
+    /// </summary>
+    public Action<PropertiesWindowViewModel, Avalonia.Controls.Window>? ChangeOpensWith { get; init; }
+
+    public bool CanChangeOpensWith => ChangeOpensWith is not null;
+
+    public bool ShowOpensWith => !string.IsNullOrEmpty(OpensWith) || CanChangeOpensWith;
 
     public string? DateCreatedStr { get; private set; }
 

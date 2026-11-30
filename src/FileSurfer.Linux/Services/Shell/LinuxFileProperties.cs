@@ -209,6 +209,33 @@ public class LinuxFileProperties : IFileProperties
         return SimpleResult.Ok();
     }
 
+    /// <summary>
+    /// Properties' "Change...": picks the default app for the file's type (<c>xdg-mime
+    /// default</c>) without opening the file, then reports the chosen app's name.
+    /// </summary>
+    public static void ShowChangeDefaultDialog(string path, Avalonia.Controls.Window owner, Action<string> changed)
+    {
+        string mime = QueryMimeType(path);
+        DesktopAppDatabase apps = DesktopAppDatabase.LoadFromSystem();
+        string? defaultId = apps.DefaultFor(mime)?.Id;
+
+        OpenWithChoice ToChoice(DesktopEntry app) => new(app.Id, app.Name, app.Id == defaultId, app.Icon);
+
+        new OpenWithWindow(
+            path,
+            apps.AppsFor(mime).Select(ToChoice).ToList(),
+            () => apps.AllApps().Select(ToChoice).ToList(),
+            (choice, _) =>
+            {
+                if (apps.Find(choice.Id) is not { } app)
+                    return;
+                RunQuietly("xdg-mime", "default", app.Id, mime);
+                changed(app.Name);
+            },
+            changeDefault: true
+        ).ShowDialog(owner);
+    }
+
     public IReadOnlyList<OpenWithChoice> GetOpenWithApps(IFileSystemEntry entry)
     {
         if (entry is not FileEntry)

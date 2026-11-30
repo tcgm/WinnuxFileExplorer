@@ -21,7 +21,7 @@
 
     <!--  Explorer's "How do you want to open this file?"  -->
     <Grid Classes="MainGrid" RowDefinitions="Auto Auto * Auto Auto 45">
-        <TextBlock Grid.Row="0" Margin="18 16 18 2" FontSize="18" Text="How do you want to open this file?" />
+        <TextBlock x:Name="HeadingBlock" Grid.Row="0" Margin="18 16 18 2" FontSize="18" Text="How do you want to open this file?" TextWrapping="Wrap" />
         <TextBlock x:Name="FileNameBlock" Grid.Row="1" Margin="18 0 18 10" Opacity="0.7" TextTrimming="CharacterEllipsis" />
 
         <ListBox x:Name="AppList"

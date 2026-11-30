@@ -56,6 +56,12 @@ public partial class PropertiesWindow : Window
 
     private void ApplyClicked(object? sender, RoutedEventArgs e) => Vm?.Apply();
 
+    private void ChangeOpensWithClicked(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is { ChangeOpensWith: { } change } vm)
+            change(vm, this);
+    }
+
     private void KeyPressed(object? sender, KeyEventArgs e)
     {
         if (e.Key is Key.Escape)
