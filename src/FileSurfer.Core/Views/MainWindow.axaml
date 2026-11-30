@@ -1393,9 +1393,16 @@
                                             Grid.Row="0"
                                             Grid.RowSpan="2"
                                             Classes="RibbonButton StateButton"
-                                            Command="{Binding SizeAllColumnsToFitCommand}"
                                             VerticalAlignment="Stretch"
                                             ToolTip.Tip="Add columns">
+                                        <Button.Flyout>
+                                            <MenuFlyout>
+                                                <MenuItem Header="Name" IsChecked="True" IsEnabled="False" ToggleType="CheckBox" />
+                                                <MenuItem Header="Date modified" IsChecked="{Binding ColumnWidths.ShowModified, Mode=TwoWay}" ToggleType="CheckBox" />
+                                                <MenuItem Header="Type" IsChecked="{Binding ColumnWidths.ShowType, Mode=TwoWay}" ToggleType="CheckBox" />
+                                                <MenuItem Header="Size" IsChecked="{Binding ColumnWidths.ShowSize, Mode=TwoWay}" ToggleType="CheckBox" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF0FE;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Add&#x0a;columns" />
@@ -1404,9 +1411,9 @@
                                     <Button Grid.Column="2"
                                             Grid.Row="2"
                                             Classes="RibbonSmallButton StateButton"
-                                            Command="{Binding SizeAllColumnsToFitCommand}"
+                                            Click="SizeAllColumnsToFitClicked"
                                             VerticalAlignment="Stretch"
-                                            ToolTip.Tip="Size all columns to fit">
+                                            ToolTip.Tip="Size all columns to fit (Ctrl+Numpad +)">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF07E;" />
                                             <TextBlock Classes="RibbonSmallButtonLabel" Text="Size all columns to fit" />

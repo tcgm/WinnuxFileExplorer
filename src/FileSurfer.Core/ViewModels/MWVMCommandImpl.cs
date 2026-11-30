@@ -391,7 +391,6 @@ public sealed partial class MainWindowViewModel
         ShowItemCheckboxes = FileSurferSettings.ShowItemCheckboxes;
     }
 
-    private void SizeAllColumnsToFit() { }
 
     // Explorer's Hide selected items toggles: when everything selected is hidden it shows them
     // again, otherwise it hides them all.

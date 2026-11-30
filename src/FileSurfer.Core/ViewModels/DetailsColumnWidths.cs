@@ -66,6 +66,18 @@ public sealed class DetailsColumnWidths : ReactiveObject
     }
 
     /// <summary>
+    /// Size all columns to fit: each column as wide as its widest text (including its header),
+    /// plus <paramref name="padding"/>.
+    /// </summary>
+    public void SizeToFit(double name, double modified, double type, double size, double padding = 16)
+    {
+        Name = name + padding;
+        Modified = modified + padding;
+        Type = type + padding;
+        Size = size + padding;
+    }
+
+    /// <summary>
     /// Widens or narrows the column named <paramref name="column"/> ("Name", "Modified", "Type"
     /// or "Size") by <paramref name="delta"/> pixels.
     /// </summary>

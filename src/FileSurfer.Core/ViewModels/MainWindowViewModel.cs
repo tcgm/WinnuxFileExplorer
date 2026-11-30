@@ -1054,7 +1054,6 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<Unit, Unit> ToggleHiddenItemsCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleExtensionsCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleItemCheckboxesCommand { get; }
-    public ReactiveCommand<Unit, Unit> SizeAllColumnsToFitCommand { get; }
     public ReactiveCommand<Unit, Unit> HideSelectedItemsCommand { get; }
 
     public bool ShowHiddenFiles
@@ -1182,7 +1181,6 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         ToggleHiddenItemsCommand = ReactiveCommand.Create(ToggleHiddenItems);
         ToggleExtensionsCommand = ReactiveCommand.Create(ToggleExtensions);
         ToggleItemCheckboxesCommand = ReactiveCommand.Create(ToggleItemCheckboxes);
-        SizeAllColumnsToFitCommand = ReactiveCommand.Create(SizeAllColumnsToFit);
         HideSelectedItemsCommand = ReactiveCommand.Create(HideSelectedItems, localSelection);
         ReloadCommand = ReactiveCommand.Create(HardReload, notSearching);
         OpenTerminalCommand = ReactiveCommand.Create(OpenTerminal, localNotSearching);

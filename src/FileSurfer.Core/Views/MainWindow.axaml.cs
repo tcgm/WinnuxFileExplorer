@@ -2607,6 +2607,11 @@ public partial class MainWindow : Window
                 OnPropertiesClicked(this, new RoutedEventArgs());
                 return true;
 
+            // Explorer: Ctrl+Numpad + sizes all Details columns to fit.
+            case (KeyModifiers.Control, Key.Add):
+                SizeAllColumnsToFit();
+                return true;
+
             case (KeyModifiers.Alt, Key.P):
                 TogglePreviewPane(this, new RoutedEventArgs());
                 return true;
@@ -2618,6 +2623,37 @@ public partial class MainWindow : Window
             default:
                 return false;
         }
+    }
+
+    private void SizeAllColumnsToFitClicked(object? sender, RoutedEventArgs e) => SizeAllColumnsToFit();
+
+    // Measures every row's texts in the Details fonts (and the headers) and fits the columns.
+    private void SizeAllColumnsToFit()
+    {
+        if (_viewModel is not { } vm)
+            return;
+        FontFamily family = new("Arial, Segoe UI, sans-serif");
+        Typeface regular = new(family, FontStyle.Normal, FontWeight.Regular);
+        Typeface light = new(family, FontStyle.Normal, FontWeight.Light);
+        double Measure(string? text, Typeface face, double size) =>
+            string.IsNullOrEmpty(text)
+                ? 0
+                : new FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, face, size, null).WidthIncludingTrailingWhitespace;
+
+        // Headers carry the sort arrow; leave room for it.
+        const double arrow = 24;
+        double name = Measure("Name", regular, 15) + arrow;
+        double modified = Measure("Modified", regular, 15) + arrow;
+        double type = Measure("Type", regular, 15) + arrow;
+        double size = Measure("Size", regular, 15) + arrow;
+        foreach (FileSystemEntryViewModel entry in vm.FileEntries)
+        {
+            name = Math.Max(name, Measure(entry.DisplayName, regular, 15));
+            modified = Math.Max(modified, Measure(entry.LastModified, light, 13));
+            type = Math.Max(type, Measure(entry.Type, light, 13));
+            size = Math.Max(size, Measure(entry.Size, light, 13));
+        }
+        vm.ColumnWidths.SizeToFit(name, modified, type, size);
     }
 
     // F6 moves between the address bar, the navigation pane and the file list, as in Explorer.
