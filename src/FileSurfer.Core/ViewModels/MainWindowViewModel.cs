@@ -235,35 +235,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             return;
         }
 
-        var segments = new List<BreadcrumbSegment>();
-
-        if (path.StartsWith('/'))
-        {
-            segments.Add(new BreadcrumbSegment("/", "/", 0));
-            string cumulative = "/";
-            int idx = 1;
-            foreach (string part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
-            {
-                cumulative += (cumulative == "/" ? "" : "/") + part;
-                segments.Add(new BreadcrumbSegment(part, cumulative, idx++));
-            }
-        }
-        else
-        {
-            string[] parts = path.Split('\\', StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 0) { BreadcrumbSegments = []; return; }
-
-            string root = parts[0] + "\\";
-            segments.Add(new BreadcrumbSegment(root, root, 0));
-            string cumulative = root;
-            for (int i = 1; i < parts.Length; i++)
-            {
-                cumulative = cumulative.TrimEnd('\\') + "\\" + parts[i];
-                segments.Add(new BreadcrumbSegment(parts[i], cumulative, i + 1));
-            }
-        }
-
-        BreadcrumbSegments = segments;
+        BreadcrumbSegments = BreadcrumbSegment.FromPath(path);
     }
 
     /// <summary>

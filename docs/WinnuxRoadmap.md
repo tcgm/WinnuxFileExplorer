@@ -70,7 +70,7 @@ These come before any new features.
 
 | Feature | Status | Notes |
 |---|---|---|
-| Breadcrumbs | Partial | Segments are clickable. UNC paths split badly on Windows. |
+| Breadcrumbs | Done | Segments are clickable, with chevron menus of subfolders. A network path starts with a `\server\share` segment, then its folders (a bare server can't be listed, so it isn't a segment of its own). Unit-tested; UNC paths not yet checked on a real share. |
 | Chevron (›) subfolder dropdowns | Done | Every segment, the last included, is followed by a chevron that lists that folder's subfolders (local or SFTP); picking one navigates. Checked on the Linux build under Xvfb. |
 | Click-to-edit text mode | Done | |
 | Autocomplete / F4 history dropdown | Done | As you type in the address bar, a list drops down with the subfolders of the folder typed so far that match, then matching recent locations (dot-folders only once a "." is typed). Up / Down pick one, Tab completes it, Enter or a click goes there, Esc closes the list. F4 (or Down) drops down the history of folders visited in the window, most recent first. Checked under Xvfb. The history is per window and isn't kept between sessions. |
@@ -150,7 +150,7 @@ These come before any new features.
 | "File in use" Try again / Skip / Cancel | Missing | *Linux: Missing / Windows: likely native.* |
 | Access denied → elevate and retry | Done | New folder, rename, delete, copy, move, paste and drop retry with administrator rights after asking: pkexec with fixed coreutils commands on Linux, UAC on Windows. The pkexec and UAC prompts haven't been run for real. |
 | Long paths | Partial | *Windows*: no `longPathAware` in the manifest, and SHFileOperation is limited to MAX_PATH. |
-| Create shortcut | Partial | *Linux*: symlink named "- link", no numbering if the name exists. *Windows*: a .lnk, matching Win10. |
+| Create shortcut | Done | *Linux*: a symlink named "x - link", then "x - link (2)", "(3)"... when the name is taken. *Windows*: a .lnk, matching Win10. |
 | Compressed folders: create | Done | ZIP, 7z, TAR, TAR.GZ and TAR.BZ2, keeping empty folders (Zip button and Send to › Compressed folder). tar.xz and tar.zst can't be written (SharpCompress). |
 | Compressed folders: Extract all… with a destination dialog | Done | "Extract all..." asks for a destination (default `./<name>/`; Browse...; "Show extracted files when complete" opens a new window). Extracting into an existing folder merges into it but never replaces a file: conflicting entries are skipped and reported. A failure only removes a folder the extraction created. Reading supports zip, 7z, rar, tar and gz/bz2/xz/zst. |
 | Browse into a zip as a folder | Missing | |

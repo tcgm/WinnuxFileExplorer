@@ -33,14 +33,12 @@ public class LinuxShellHandler : IShellCommandHandler
         try
         {
             FileEntry f = new(filePath, LocalPathTools.Instance);
-            string linkName = $"{f.NameWoExtension} - link{f.Extension}";
             string parentDir =
                 Path.GetDirectoryName(filePath)
                 ?? Path.GetPathRoot(filePath)
                 ?? throw new ArgumentNullException(filePath);
 
-            string linkPath = Path.Combine(parentDir, linkName);
-            File.CreateSymbolicLink(linkPath, filePath);
+            File.CreateSymbolicLink(FreeLinkPath(parentDir, $"{f.NameWoExtension} - link", f.Extension), filePath);
             return SimpleResult.Ok();
         }
         catch (Exception ex)
@@ -117,18 +115,28 @@ public class LinuxShellHandler : IShellCommandHandler
     // A dangling symlink reports neither File.Exists nor Directory.Exists.
     private static bool IsLink(string path) => new FileInfo(path).LinkTarget is not null;
 
+    /// <summary>
+    /// "name - link.ext", or "name - link (2).ext", "(3)"... when taken, as Explorer numbers
+    /// its shortcuts.
+    /// </summary>
+    public static string FreeLinkPath(string dir, string stem, string extension)
+    {
+        string path = Path.Combine(dir, stem + extension);
+        for (int n = 2; File.Exists(path) || Directory.Exists(path) || IsLink(path); n++)
+            path = Path.Combine(dir, $"{stem} ({n}){extension}");
+        return path;
+    }
+
     public IResult CreateDirectoryLink(string dirPath)
     {
         try
         {
-            string linkName = $"{Path.GetFileName(dirPath)} - link";
             string parentDir =
                 Path.GetDirectoryName(dirPath)
                 ?? Path.GetPathRoot(dirPath)
                 ?? throw new ArgumentNullException(dirPath);
 
-            string linkPath = Path.Combine(parentDir, linkName);
-            Directory.CreateSymbolicLink(linkPath, dirPath);
+            Directory.CreateSymbolicLink(FreeLinkPath(parentDir, $"{Path.GetFileName(dirPath)} - link", string.Empty), dirPath);
             return SimpleResult.Ok();
         }
         catch (Exception ex)
