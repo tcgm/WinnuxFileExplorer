@@ -797,6 +797,12 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<string, Unit> OpenInNewWindowCommand { get; }
 
     /// <summary>
+    /// Gets the command that opens a terminal in a given local folder (Shift+right-click
+    /// "Open terminal here").
+    /// </summary>
+    public ReactiveCommand<string, Unit> OpenTerminalAtCommand { get; }
+
+    /// <summary>
     /// Gets the command that opens This PC (user folders and drives).
     /// </summary>
     public ReactiveCommand<Unit, Unit> OpenThisPcCommand { get; }
@@ -1167,6 +1173,9 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         HideSelectedItemsCommand = ReactiveCommand.Create(HideSelectedItems, localSelection);
         ReloadCommand = ReactiveCommand.Create(HardReload, notSearching);
         OpenTerminalCommand = ReactiveCommand.Create(OpenTerminal, localNotSearching);
+        OpenTerminalAtCommand = ReactiveCommand.Create<string>(
+            path => ShowIfError(_localFs.LocalShellHandler.OpenTerminalAt(path))
+        );
         OpenElevatedTerminalCommand = ReactiveCommand.Create(OpenElevatedTerminal, localNotSearching);
         SearchCommand = ReactiveCommand.Create<string, Task>(SearchAsync);
         CancelSearchCommand = ReactiveCommand.CreateFromTask(CancelSearchAndGoBackAsync);

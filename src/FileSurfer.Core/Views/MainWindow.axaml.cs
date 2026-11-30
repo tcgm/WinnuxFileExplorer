@@ -848,8 +848,26 @@ public partial class MainWindow : Window
             _viewModel?.CloseTabCommand.Execute(tab).Subscribe();
     }
 
+    // Whether Shift was held for the right-click that opens a context menu (Explorer's
+    // extended menu items).
+    private bool _shiftContextMenu;
+
+    private void ShowShiftOnlyItems(ContextMenu menu, bool folder)
+    {
+        bool local = _viewModel?.IsLocal == true;
+        foreach (MenuItem item in menu.Items.OfType<MenuItem>())
+        {
+            if ("ShiftOnly".Equals(item.Tag))
+                item.IsVisible = _shiftContextMenu && local;
+            else if ("ShiftOnlyFolder".Equals(item.Tag))
+                item.IsVisible = _shiftContextMenu && local && folder;
+        }
+    }
+
     private void ItemMenuOpening(object? sender, CancelEventArgs e)
     {
+        if (sender is ContextMenu shiftMenu)
+            ShowShiftOnlyItems(shiftMenu, shiftMenu.DataContext is FileSystemEntryViewModel { IsDirectory: true });
         // "Open in new tab" only while tabs are on.
         if (sender is ContextMenu itemMenu && itemMenu.Items.OfType<MenuItem>().FirstOrDefault(i => "OpenInNewTab".Equals(i.Tag)) is { } openInTab)
             openInTab.IsVisible = _viewModel?.ShowTabs == true && itemMenu.DataContext is FileSystemEntryViewModel { IsDirectory: true };
@@ -908,6 +926,7 @@ public partial class MainWindow : Window
         if (sender is not ContextMenu menu)
             return;
 
+        ShowShiftOnlyItems(menu, folder: false);
         FillBackgroundSubmenus(menu);
 
         if (menu.Items.OfType<MenuItem>().FirstOrDefault(i => "NewSubmenu".Equals(i.Tag)) is not { } newMenu)
@@ -2488,6 +2507,9 @@ public partial class MainWindow : Window
 
     private void TunnelPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
+            _shiftContextMenu = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+
         if (!PathBox.IsVisible)
             return;
 

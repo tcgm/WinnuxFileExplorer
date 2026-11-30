@@ -2203,7 +2203,9 @@
                                                     </MultiBinding>
                                                 </MenuItem.IsVisible>
                                             </MenuItem>
-                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenInNewTabCommand}" CommandParameter="{Binding}" Header="Open in new tab" IsVisible="{Binding IsDirectory}" Tag="OpenInNewTab" />
+                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenInNewTabCommand}" CommandParameter="{Binding}" Header="Open in new tab" IsVisible="False" Tag="OpenInNewTab" />
+                                            <!--  Shift+right-click only, as Explorer's "Open PowerShell window here"  -->
+                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenTerminalAtCommand}" CommandParameter="{Binding PathToEntry}" Header="Open terminal here" IsVisible="False" Tag="ShiftOnlyFolder" />
                                             <MenuItem Classes="ContextMenuItem"
                                                       Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenAsCommand}"
                                                       CommandParameter="{Binding}"
@@ -2280,6 +2282,7 @@
                                             <MenuItem Classes="ContextMenuItem" Header="Sort by" Tag="SortSubmenu" />
                                             <MenuItem Classes="ContextMenuItem" Header="Group by" Tag="GroupSubmenu" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ReloadCommand}" Header="Refresh" InputGesture="F5" />
+                                            <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).OpenTerminalCommand}" Header="Open terminal here" IsVisible="False" Tag="ShiftOnly" />
                                             <Separator Classes="ContextMenuSeparator" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).PasteCommand}" Header="Paste" />
                                             <MenuItem Classes="ContextMenuItem" Command="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).PasteShortcutCommand}" Header="Paste shortcut" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).IsLocal}" />
