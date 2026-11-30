@@ -547,7 +547,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             ApplyFolderView(value);
             PathBoxText = value.Path;
             CurrentFsLabel = value.FileSystem.GetLabel();
-            if (FileSurferSettings.OpenInLastLocation && value.FileSystem.IsLocal())
+            if (FileSurferSettings.OpenInLastLocation && (value.FileSystem.IsLocal() || value.FileSystem is ThisPcFileSystem))
                 FileSurferSettings.OpenIn = value.Path;
 
             if (value.FileSystem.IsLocal() && _localPaths.Add(value.Path))
@@ -1364,6 +1364,18 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
     private void SetInitialLocation(string localPath)
     {
+        // "This PC" and "Recycle Bin" are virtual folders (Explorer's "Open File Explorer to:
+        // This PC").
+        if (ThisPcFileSystem.IsRootPath(localPath) || RecycleBinFileSystem.IsRootPath(localPath))
+        {
+            Location root = new(_localFs, _localFs.LocalFileInfoProvider.GetRoot());
+            SetLocationAsync(root).ContinueWith(
+                _ => SetNewLocationAsync(localPath),
+                TaskScheduler.FromCurrentSynchronizationContext()
+            );
+            return;
+        }
+
         Location requestedLocation = new(_localFs, localPath);
         Task t = Task.CompletedTask;
         if (!requestedLocation.Exists())

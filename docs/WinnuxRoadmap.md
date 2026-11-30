@@ -91,7 +91,7 @@ These come before any new features.
 | Network node | Missing | See §3. |
 | Libraries | Missing | Optional. Win10 hides them by default. |
 | Recycle Bin as a folder (restore, empty, Original location / Date deleted columns) | Partial | "Recycle Bin" in the navigation pane (or typed) opens a virtual folder (`RecycleBinFileSystem`) listing the trash on all drives, with the deletion time in the date column. A contextual **Manage** tab offers Empty Recycle Bin / Restore all items / Restore the selected items, and items have a Restore context menu entry. Delete inside the bin deletes permanently, after confirmation. Renaming, moving and creating there are refused, so the trash can't be corrupted. Checked on the Linux build (restore and empty verified on disk). Still to do: Original location column (needs the column chooser), restoring through undo history. |
-| "Open File Explorer to: Quick Access / This PC" | Partial | Options are last location or a typed path. |
+| "Open File Explorer to: Quick Access / This PC" | Partial | Options › Default Location takes a folder or **This PC** (a This PC button fills it in), and "Open in last location" also reopens This PC. Checked under Xvfb. There's no Quick access landing page to open to, and Back is enabled on a This PC start (startup passes through the root folder first). |
 | Expand to open folder / show all folders | Missing | |
 | Context menus on drives and special folders | Partial | Drives have Open, Eject / Unmount, Format… and Properties (see Drive menu). The Special Folders tree and the This PC / Recycle Bin entries have no menu (Open in new window, Pin, Properties, Empty Recycle Bin). |
 
