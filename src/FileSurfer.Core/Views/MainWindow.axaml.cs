@@ -1164,19 +1164,76 @@ public partial class MainWindow : Window
         if (e.Source is Visual sb && sb.FindAncestorOfType<Avalonia.Controls.Primitives.ScrollBar>(includeSelf: true) is not null)
             return;
 
-        _marqueeStart = point.Position;
+        // Kept in content coordinates (plus the scroll offset), so the rectangle stays anchored
+        // where the drag began while the list auto-scrolls.
+        _marqueeStart = point.Position + MarqueeScrollOffset();
         _marqueeAdditive = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         _marqueeBaseSelection = _marqueeAdditive
             ? FileDisplay.Selection.SelectedIndexes.ToHashSet()
             : [];
     }
 
+    private ScrollViewer? MarqueeScroller() => FileDisplay.FindDescendantOfType<ScrollViewer>();
+
+    private Vector MarqueeScrollOffset() => MarqueeScroller()?.Offset ?? default;
+
     private void MarqueeMoved(object? sender, PointerEventArgs e)
     {
-        if (_marqueeStart is not { } start)
+        if (_marqueeStart is null)
             return;
 
         Point now = e.GetPosition(FileDisplay);
+        if (UpdateMarquee(now))
+        {
+            e.Pointer.Capture(FileDisplay);
+            _marqueePointer = now;
+            _marqueeAutoScroll ??= new DispatcherTimer(TimeSpan.FromMilliseconds(40), DispatcherPriority.Input, MarqueeAutoScrollTick);
+            _marqueeAutoScroll.Start();
+            e.Handled = true;
+        }
+    }
+
+    private Point _marqueePointer;
+    private DispatcherTimer? _marqueeAutoScroll;
+
+    // Explorer scrolls the list while a marquee drag is held near or past an edge, faster the
+    // further out the pointer is.
+    private void MarqueeAutoScrollTick(object? sender, EventArgs e)
+    {
+        if (_marqueeStart is null || MarqueeScroller() is not { } scroller)
+        {
+            _marqueeAutoScroll?.Stop();
+            return;
+        }
+        const double edge = 24;
+        static double Speed(double pos, double length) =>
+            pos < edge ? -Math.Min(60, (edge - pos) / 2 + 4)
+            : pos > length - edge ? Math.Min(60, (pos - (length - edge)) / 2 + 4)
+            : 0;
+
+        Size view = scroller.Viewport;
+        Vector delta = new(Speed(_marqueePointer.X, view.Width), Speed(_marqueePointer.Y, view.Height));
+        if (delta == default)
+            return;
+        Vector max = new(Math.Max(0, scroller.Extent.Width - view.Width), Math.Max(0, scroller.Extent.Height - view.Height));
+        Vector before = scroller.Offset;
+        Vector after = new(Math.Clamp(before.X + delta.X, 0, max.X), Math.Clamp(before.Y + delta.Y, 0, max.Y));
+        if (after == before)
+            return;
+        scroller.Offset = after;
+        // Containers for the newly shown rows are made on the next layout pass.
+        Dispatcher.UIThread.Post(() => UpdateMarquee(_marqueePointer), DispatcherPriority.Background);
+    }
+
+    /// <summary>
+    /// Redraws the marquee from where the drag began to <paramref name="now"/> (list
+    /// coordinates) and selects what it touches; false while it is still just a click.
+    /// </summary>
+    private bool UpdateMarquee(Point now)
+    {
+        if (_marqueeStart is not { } startInContent)
+            return false;
+        Point start = startInContent - MarqueeScrollOffset();
         Rect rect = new(
             Math.Min(start.X, now.X),
             Math.Min(start.Y, now.Y),
@@ -1184,28 +1241,33 @@ public partial class MainWindow : Window
             Math.Abs(now.Y - start.Y)
         );
         if (!MarqueeRect.IsVisible && rect.Width < 4 && rect.Height < 4)
-            return; // a click, not a drag
+            return false; // a click, not a drag
 
-        e.Pointer.Capture(FileDisplay);
         Canvas.SetLeft(MarqueeRect, rect.X);
         Canvas.SetTop(MarqueeRect, rect.Y);
         MarqueeRect.Width = rect.Width;
         MarqueeRect.Height = rect.Height;
         MarqueeRect.IsVisible = true;
 
+        // Only rows on screen have containers to measure; rows scrolled out of view (the list
+        // virtualizes) keep the state the marquee last gave them.
+        HashSet<int> realized = [];
         HashSet<int> wanted = new(_marqueeBaseSelection);
         foreach (Control container in FileDisplay.GetRealizedContainers())
         {
-            if (container.TranslatePoint(new Point(0, 0), FileDisplay) is not { } origin)
+            int index = FileDisplay.IndexFromContainer(container);
+            if (index < 0 || container.TranslatePoint(new Point(0, 0), FileDisplay) is not { } origin)
                 continue;
-
+            realized.Add(index);
             if (
                 FileDisplay.ItemFromContainer(container) is FileSystemEntryViewModel
                 && new Rect(origin, container.Bounds.Size).Intersects(rect)
             )
-                wanted.Add(FileDisplay.IndexFromContainer(container));
+                wanted.Add(index);
         }
-        wanted.Remove(-1);
+        foreach (int index in FileDisplay.Selection.SelectedIndexes)
+            if (!realized.Contains(index))
+                wanted.Add(index);
 
         FileDisplay.Selection.BeginBatchUpdate();
         try
@@ -1220,7 +1282,7 @@ public partial class MainWindow : Window
         {
             FileDisplay.Selection.EndBatchUpdate();
         }
-        e.Handled = true;
+        return true;
     }
 
     private void MarqueeReleased(object? sender, PointerReleasedEventArgs e)
@@ -1229,6 +1291,7 @@ public partial class MainWindow : Window
             return;
 
         _marqueeStart = null;
+        _marqueeAutoScroll?.Stop();
         if (MarqueeRect.IsVisible)
         {
             MarqueeRect.IsVisible = false;
