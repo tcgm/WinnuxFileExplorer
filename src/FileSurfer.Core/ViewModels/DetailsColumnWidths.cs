@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using ReactiveUI;
 
 namespace FileSurfer.Core.ViewModels;
@@ -22,6 +24,62 @@ public sealed class DetailsColumnWidths : ReactiveObject
     private bool _showModified = true;
     private bool _showType = true;
     private bool _showSize = true;
+
+    /// <summary>
+    /// The columns that can be dragged into another order. Name (with the Recycle Bin's Original
+    /// Location) stays first.
+    /// </summary>
+    public static readonly string[] Movable = ["Modified", "Type", "Size"];
+
+    /// <summary>
+    /// The grid column of the first movable column, in the header and in every row.
+    /// </summary>
+    public const int FirstMovableGridColumn = 3;
+
+    private string[] _order = [.. Movable];
+
+    /// <summary>
+    /// Gets the movable columns in their current order.
+    /// </summary>
+    public IReadOnlyList<string> Order => _order;
+
+    public int ModifiedColumn => GridColumnOf("Modified");
+    public int TypeColumn => GridColumnOf("Type");
+    public int SizeColumn => GridColumnOf("Size");
+
+    /// <summary>
+    /// The grid column <paramref name="column"/> is shown in.
+    /// </summary>
+    public int GridColumnOf(string column) => FirstMovableGridColumn + Array.IndexOf(_order, column);
+
+    /// <summary>
+    /// Moves <paramref name="column"/> to <paramref name="index"/> among the movable columns, as
+    /// dragging a column header does in Explorer.
+    /// </summary>
+    public void MoveColumn(string column, int index)
+    {
+        if (!_order.Contains(column))
+            return;
+        List<string> order = _order.Where(c => c != column).ToList();
+        order.Insert(Math.Clamp(index, 0, order.Count), column);
+        SetOrder(order);
+    }
+
+    private void SetOrder(IEnumerable<string>? order)
+    {
+        string[] next = order?.ToArray() ?? [];
+        // Anything but a permutation of the movable columns (an old or edited settings file)
+        // falls back to the default order.
+        if (next.Length != Movable.Length || !Movable.All(next.Contains))
+            next = [.. Movable];
+        if (next.SequenceEqual(_order))
+            return;
+        _order = next;
+        this.RaisePropertyChanged(nameof(Order));
+        this.RaisePropertyChanged(nameof(ModifiedColumn));
+        this.RaisePropertyChanged(nameof(TypeColumn));
+        this.RaisePropertyChanged(nameof(SizeColumn));
+    }
 
     // Column chooser (right-click a column header). Name is always shown, as in Explorer.
     public bool ShowModified
@@ -129,6 +187,7 @@ public sealed class DetailsColumnWidths : ReactiveObject
             ShowModified = ShowModified,
             ShowType = ShowType,
             ShowSize = ShowSize,
+            Order = string.Join(',', _order),
         };
 
     /// <summary>
@@ -144,5 +203,6 @@ public sealed class DetailsColumnWidths : ReactiveObject
         ShowModified = saved.ShowModified;
         ShowType = saved.ShowType;
         ShowSize = saved.ShowSize;
+        SetOrder(saved.Order?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
     }
 }

@@ -62,6 +62,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         SetupMarqueeSelection();
         SetupRibbonDropDown();
+        SetupColumnHeaderDragging();
         SetupGroupHeaders();
         SetupDragAndDrop();
         BuildQuickAccessToolbar();
@@ -2830,6 +2831,75 @@ public partial class MainWindow : Window
     }
 
     private void SizeAllColumnsToFitClicked(object? sender, RoutedEventArgs e) => SizeAllColumnsToFit();
+
+    // ---- Dragging a column header sideways moves the column, as in Explorer; a plain click
+    // still sorts. Handled on the way down, before the header button sees the release.
+    private Border? _draggedHeader;
+    private Point _headerPressPoint;
+    private bool _headerDragging;
+
+    private void SetupColumnHeaderDragging()
+    {
+        foreach (Border header in ListViewLabelsPanel.Children.OfType<Border>())
+            if (header.Tag is string tag && DetailsColumnWidths.Movable.Contains(tag))
+            {
+                header.AddHandler(PointerPressedEvent, ColumnHeaderPointerPressed, RoutingStrategies.Tunnel);
+                header.AddHandler(PointerMovedEvent, ColumnHeaderPointerMoved, RoutingStrategies.Tunnel);
+                header.AddHandler(PointerReleasedEvent, ColumnHeaderPointerReleased, RoutingStrategies.Tunnel);
+            }
+    }
+
+    private void ColumnHeaderPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not Border header
+            || !e.GetCurrentPoint(header).Properties.IsLeftButtonPressed
+            || (e.Source as Visual)?.FindAncestorOfType<Thumb>(includeSelf: true) is not null)
+            return;
+        _draggedHeader = header;
+        _headerPressPoint = e.GetPosition(ListViewLabelsPanel);
+        _headerDragging = false;
+    }
+
+    private void ColumnHeaderPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_draggedHeader is null || _headerDragging)
+            return;
+        if (Math.Abs(e.GetPosition(ListViewLabelsPanel).X - _headerPressPoint.X) > 8)
+        {
+            _headerDragging = true;
+            _draggedHeader.Opacity = 0.5;
+        }
+    }
+
+    private void ColumnHeaderPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        Border? header = _draggedHeader;
+        bool dragging = _headerDragging;
+        _draggedHeader = null;
+        _headerDragging = false;
+        if (header is null || !dragging)
+            return;
+        header.Opacity = 1;
+        e.Handled = true; // not a click: don't sort
+
+        if (_viewModel is not { } vm || header.Tag is not string column)
+            return;
+        double x = e.GetPosition(ListViewLabelsPanel).X;
+        // The visible movable headers left to right; the drop lands on the one under the pointer
+        // (or the first / last when past either end).
+        List<(string Column, double Left, double Right)> headers = ListViewLabelsPanel.Children
+            .OfType<Border>()
+            .Where(b => b.IsVisible && b.Tag is string tag && DetailsColumnWidths.Movable.Contains(tag))
+            .Select(b => b.TranslatePoint(new Point(0, 0), ListViewLabelsPanel) is { } p ? ((string)b.Tag!, p.X, p.X + b.Bounds.Width) : default)
+            .Where(h => h.Item1 is not null)
+            .OrderBy(h => h.Item2)
+            .ToList();
+        if (headers.Count == 0)
+            return;
+        string target = headers.FirstOrDefault(h => x >= h.Left && x < h.Right).Column
+            ?? (x < headers[0].Left ? headers[0].Column : headers[^1].Column);
+        vm.ColumnWidths.MoveColumn(column, vm.ColumnWidths.Order.ToList().IndexOf(target));
+    }
 
     // Home › Move to / Copy to dropdowns.
     private void MoveToMenuOpening(object? sender, EventArgs e) => FillOrganizeMenu(sender as MenuFlyout, move: true);

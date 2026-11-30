@@ -13,4 +13,9 @@ public sealed record DetailsColumns
     public bool ShowModified { get; init; } = true;
     public bool ShowType { get; init; } = true;
     public bool ShowSize { get; init; } = true;
+
+    /// <summary>
+    /// The order of the movable columns after Name, comma-separated (e.g. "Type,Modified,Size").
+    /// </summary>
+    public string Order { get; init; } = "Modified,Type,Size";
 }
