@@ -43,6 +43,18 @@ public static class CopyFileExCopier
     );
 
     /// <summary>
+    /// Adds the <c>\\?\</c> prefix to a full path of 248 characters or more, so Win32 calls
+    /// accept it beyond MAX_PATH even where long paths aren't enabled system-wide.
+    /// </summary>
+    public static string LongPath(string path)
+    {
+        if (path.Length < 248 || path.StartsWith(@"\\?\", StringComparison.Ordinal))
+            return path;
+        string full = System.IO.Path.GetFullPath(path);
+        return full.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + full[2..] : @"\\?\" + full;
+    }
+
+    /// <summary>
     /// A <see cref="Core.Services.FileOperations.FileCopier"/> backed by CopyFileEx.
     /// </summary>
     public static void Copy(string source, string destination, ProgressReporter reporter, CancellationToken ct)
@@ -66,7 +78,7 @@ public static class CopyFileExCopier
             return ProgressCancel;
         };
 
-        bool ok = CopyFileEx(source, destination, progress, IntPtr.Zero, IntPtr.Zero, CopyFileFailIfExists);
+        bool ok = CopyFileEx(LongPath(source), LongPath(destination), progress, IntPtr.Zero, IntPtr.Zero, CopyFileFailIfExists);
         GC.KeepAlive(progress);
         if (ok)
             return;
