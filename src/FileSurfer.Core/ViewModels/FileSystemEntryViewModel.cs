@@ -101,6 +101,11 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
     public string? OriginalLocation { get; set; }
 
     /// <summary>
+    /// Gets whether this folder is pinned to Quick access (the Quick access page shows a pin).
+    /// </summary>
+    public bool IsPinned { get; set; }
+
+    /// <summary>
     /// Gets whether this entry is a drive in This PC (shown with a capacity bar).
     /// </summary>
     public bool IsDrive { get; }

@@ -550,6 +550,9 @@ public sealed partial class MainWindowViewModel
                 item.OriginalLocation = bin.Find(item.PathToEntry)?.OriginalPath is { } original
                     ? Path.GetDirectoryName(original)
                     : null;
+        if (fs is QuickAccessFileSystem)
+            foreach (FileSystemEntryViewModel dir in dirs)
+                dir.IsPinned = _session.QuickAccess.Any(q => LocalPathTools.PathsAreEqual(q.PathToEntry, dir.PathToEntry));
 
         AddEntries(dirs, files);
     }
