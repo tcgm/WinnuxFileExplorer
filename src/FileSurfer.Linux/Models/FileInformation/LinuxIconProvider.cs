@@ -219,7 +219,7 @@ public sealed class LinuxIconProvider : BaseIconProvider
     }
 
     // Files a thumbnailer failed on (by modification time), so they aren't retried on every
-    // scroll; the spec's fail/ directory plays this part for other apps.
+    // scroll. Failures are also recorded in the spec's fail/ directory, so they survive restarts.
     private static readonly ConcurrentDictionary<string, DateTime> ThumbnailerFailures = new(StringComparer.Ordinal);
 
     private async Task<Bitmap?> ExtractWithThumbnailerAsync(string path, string mime, int size)
@@ -235,6 +235,11 @@ public sealed class LinuxIconProvider : BaseIconProvider
         }
         if (ThumbnailerFailures.TryGetValue(path, out DateTime failed) && failed == modified)
             return null;
+        if (await Task.Run(() => Thumbnails.HasFailed(path)))
+        {
+            ThumbnailerFailures[path] = modified;
+            return null;
+        }
 
         int cacheSize = FreedesktopThumbnails.SizeClassFor(size).Size;
         string tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".png");
@@ -264,6 +269,9 @@ public sealed class LinuxIconProvider : BaseIconProvider
             if (!process.HasExited || process.ExitCode != 0 || !File.Exists(tempPath))
             {
                 ThumbnailerFailures[path] = modified;
+                // A timeout may be the machine being busy; only a real failure is recorded on disk.
+                if (process.HasExited)
+                    Thumbnails.WriteFailure(path);
                 return null;
             }
 

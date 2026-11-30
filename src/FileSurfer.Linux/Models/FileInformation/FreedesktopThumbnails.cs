@@ -95,14 +95,7 @@ public sealed class FreedesktopThumbnails
                     continue;
 
                 byte[] png = File.ReadAllBytes(cached);
-                Dictionary<string, string> text = ReadTextChunks(png);
-                if (
-                    text.TryGetValue("Thumb::URI", out string? thumbUri)
-                    && thumbUri == uri
-                    && text.TryGetValue("Thumb::MTime", out string? thumbMTime)
-                    && long.TryParse(thumbMTime, NumberStyles.Integer, CultureInfo.InvariantCulture, out long cachedMTime)
-                    && cachedMTime == mtime
-                )
+                if (Matches(png, uri, mtime))
                     return png;
             }
         }
@@ -118,7 +111,9 @@ public sealed class FreedesktopThumbnails
     /// <paramref name="filePath"/>, tagged as the spec requires. Written to a temporary file and
     /// renamed, readable only by the user. Failures are ignored: the cache is an optimization.
     /// </summary>
-    public void Write(string filePath, int size, byte[] png)
+    public void Write(string filePath, int size, byte[] png) => Store(filePath, SizeClassFor(size).Dir, png);
+
+    private void Store(string filePath, string subDir, byte[] png)
     {
         try
         {
@@ -129,12 +124,19 @@ public sealed class FreedesktopThumbnails
                 [("Thumb::URI", uri), ("Thumb::MTime", mtime.ToString(CultureInfo.InvariantCulture)), ("Software", "Winnux Explorer")]
             );
 
-            string target = CachePath(uri, SizeClassFor(size).Dir);
+            string target = CachePath(uri, subDir);
             string dir = Path.GetDirectoryName(target)!;
             if (!Directory.Exists(dir))
             {
-                Directory.CreateDirectory(dir);
-                File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                // fail/ and fail/<app>/ are private too, as the spec asks of every cache directory.
+                Stack<string> missing = new();
+                for (string? d = dir; d is not null && d.Length > _cacheRoot.Length && !Directory.Exists(d); d = Path.GetDirectoryName(d))
+                    missing.Push(d);
+                foreach (string d in missing)
+                {
+                    Directory.CreateDirectory(d);
+                    File.SetUnixFileMode(d, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                }
             }
 
             string temp = Path.Combine(dir, $".winnux-{Guid.NewGuid():N}.png");
@@ -146,6 +148,59 @@ public sealed class FreedesktopThumbnails
         {
             // Not cached; it will be generated again next time.
         }
+    }
+
+    /// <summary>
+    /// The app directory under <c>fail/</c> where this app records files it couldn't thumbnail.
+    /// </summary>
+    public const string FailAppDir = "winnux-explorer";
+
+    // GNOME's failures come from the same desktop thumbnailers we run, so they're honoured too.
+    private static readonly string[] FailDirsRead = [FailAppDir, "gnome-thumbnail-factory"];
+
+    // A 1x1 transparent PNG: the spec's failure marker only needs to carry the tags.
+    private static readonly byte[] EmptyPng = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    );
+
+    /// <summary>
+    /// Whether thumbnailing <paramref name="filePath"/> already failed at its current
+    /// modification time (the spec's <c>fail/</c> directory), so it isn't tried again.
+    /// </summary>
+    public bool HasFailed(string filePath)
+    {
+        try
+        {
+            string uri = FileUri(filePath);
+            long mtime = UnixMTime(filePath);
+            foreach (string app in FailDirsRead)
+            {
+                string marker = CachePath(uri, Path.Combine("fail", app));
+                if (File.Exists(marker) && Matches(File.ReadAllBytes(marker), uri, mtime))
+                    return true;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Treated as not failed.
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Records that thumbnailing <paramref name="filePath"/> failed, in
+    /// <c>fail/winnux-explorer/</c>; a later change to the file makes it eligible again.
+    /// </summary>
+    public void WriteFailure(string filePath) => Store(filePath, Path.Combine("fail", FailAppDir), EmptyPng);
+
+    private static bool Matches(byte[] png, string uri, long mtime)
+    {
+        Dictionary<string, string> text = ReadTextChunks(png);
+        return text.TryGetValue("Thumb::URI", out string? thumbUri)
+            && thumbUri == uri
+            && text.TryGetValue("Thumb::MTime", out string? thumbMTime)
+            && long.TryParse(thumbMTime, NumberStyles.Integer, CultureInfo.InvariantCulture, out long cachedMTime)
+            && cachedMTime == mtime;
     }
 
     private static long UnixMTime(string path) =>
