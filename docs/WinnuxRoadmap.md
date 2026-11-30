@@ -75,7 +75,7 @@ These come before any new features.
 | Click-to-edit text mode | Done | |
 | Autocomplete / F4 history dropdown | Done | As you type in the address bar, a list drops down with the subfolders of the folder typed so far that match, then matching recent locations (dot-folders only once a "." is typed). Up / Down pick one, Tab completes it, Enter or a click goes there, Esc closes the list. F4 (or Down) drops down the history of folders visited in the window, most recent first. Checked under Xvfb. The history is per window and isn't kept between sessions. |
 | Back / Forward / Up / Refresh | Done | Mouse X1/X2 buttons also work. |
-| Recent-locations ▾ dropdown | Partial | History is only reachable by right-clicking Back or Forward. |
+| Recent-locations ▾ dropdown | Done | A ▾ between Forward and Up lists up to nine forward places, the current one (marked) and up to nine back places, as in Explorer; choosing one jumps there in the history. Right-clicking Back or Forward still shows each direction. Checked under Xvfb. |
 | Search current folder + subfolders | Partial | Recursive, streamed and cancellable. Every name word must match, in any order, plus `datemodified:` / `kind:` / `size:` / `type:` filters. It starts on Enter instead of as you type, and there's no content search. |
 | Search filters (kind / date / size), content search, Search Tools tab | Partial | The Search Tools tab has Refine › Date modified / Kind / Size, Open file location and Close search (see Contextual tabs). Missing: content search, the Location group (This PC / Current folder / All subfolders), Recent searches, Advanced options, Save search, and the Type and Other properties menus. |
 | Search index | Missing | No Windows Search; no locate, tracker or baloo. |

@@ -157,6 +157,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         _locationHistory.EnumerateFromCurrentBack().Select(l => new LocationDisplay(l));
 
     /// <summary>
+    /// Gets the current location, as the history menus show it.
+    /// </summary>
+    public LocationDisplay CurrentLocationDisplay => new(CurrentLocation);
+
+    /// <summary>
     /// Represents locations ahead of the current one in location history.
     /// </summary>
     public IEnumerable<LocationDisplay> LocationsForward =>

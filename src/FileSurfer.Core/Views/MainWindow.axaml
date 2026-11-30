@@ -1721,6 +1721,15 @@
                     </Flyout>
                 </Button.ContextFlyout>
             </Button>
+            <!--  Explorer's Recent locations ▾: forward and back history around the current folder  -->
+            <Button x:Name="RecentLocationsButton"
+                    Width="16"
+                    Padding="0"
+                    Classes="StateButton TopLeftButton"
+                    Click="RecentLocationsClicked"
+                    Content="&#xF078;"
+                    FontSize="9"
+                    ToolTip.Tip="Recent locations" />
             <Button Classes="StateButton TopLeftButton"
                     Command="{Binding GoUpCommand}"
                     Content="&#xF062;"

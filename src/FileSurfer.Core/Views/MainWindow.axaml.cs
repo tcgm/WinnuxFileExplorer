@@ -338,6 +338,42 @@ public partial class MainWindow : Window
     /// <summary>
     /// Navigates to the selected location from the forward history flyout.
     /// </summary>
+    // Explorer shows up to nine places each way, newest forward place at the top.
+    private const int RecentLocationsEachWay = 9;
+
+    private void RecentLocationsClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not { } vm)
+            return;
+
+        MenuFlyout menu = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
+        foreach (LocationDisplay place in vm.LocationsForward.Take(RecentLocationsEachWay).Reverse())
+            menu.Items.Add(HistoryItem(place, () => vm.GoForwardCommand.Execute(place).Subscribe()));
+
+        MenuItem current = HistoryItem(vm.CurrentLocationDisplay, () => { });
+        current.ToggleType = MenuItemToggleType.Radio;
+        current.IsChecked = true;
+        menu.Items.Add(current);
+
+        foreach (LocationDisplay place in vm.LocationsBack.Take(RecentLocationsEachWay))
+            menu.Items.Add(HistoryItem(place, () => vm.GoBackCommand.Execute(place).Subscribe()));
+
+        menu.ShowAt(RecentLocationsButton);
+    }
+
+    private static MenuItem HistoryItem(LocationDisplay place, Action go)
+    {
+        string name = System.IO.Path.GetFileName(place.Path.TrimEnd('/', '\\'));
+        MenuItem item = new()
+        {
+            Header = string.IsNullOrEmpty(name) ? place.Path : name,
+            Classes = { "ContextMenuItem" },
+        };
+        ToolTip.SetTip(item, place.Path);
+        item.Click += (_, _) => go();
+        return item;
+    }
+
     private void GoForwardTapped(object? sender, SelectionChangedEventArgs e)
     {
         GoBackButton.ContextFlyout?.Hide();
