@@ -615,8 +615,13 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             if (FileSurferSettings.OpenInLastLocation && (value.FileSystem.IsLocal() || value.FileSystem is ThisPcFileSystem or QuickAccessFileSystem))
                 FileSurferSettings.OpenIn = value.Path;
 
-            if (value.FileSystem.IsLocal() && _localPaths.Add(value.Path))
+            if (value.FileSystem.IsLocal())
+            {
+                // Most recent last: a revisited folder moves back to the top of the history.
+                if (!_localPaths.Add(value.Path))
+                    _localPathsOrdered.Remove(value.Path);
                 _localPathsOrdered.Add(value.Path);
+            }
 
             SetSearchWaterMark(value);
             this.RaisePropertyChanged(nameof(IsLocal));
@@ -1235,7 +1240,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     {
         _session = session;
         _localFs = session.LocalFs;
-        CurrentLocation = new Location(_localFs, _localFs.LocalFileInfoProvider.GetRoot()); // Placeholder
+        // Placeholder until SetInitialLocation; set directly so it isn't recorded as visited.
+        _currentLocation = new Location(_localFs, _localFs.LocalFileInfoProvider.GetRoot());
         _dialogService = dialogService;
         _setTheme = setTheme;
 
