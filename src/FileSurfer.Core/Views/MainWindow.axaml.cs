@@ -2375,6 +2375,19 @@ public partial class MainWindow : Window
             DetailsPaneType.Text = string.Empty;
             DetailsPaneSize.Text = string.Empty;
             DetailsPaneDate.Text = string.Empty;
+            if (selected > 1)
+            {
+                // Explorer's summary: the files' total size and the range of modification dates.
+                FileSystemEntryViewModel[] items = _viewModel.SelectedFiles.ToArray();
+                long total = items.Where(i => !i.IsDirectory).Sum(i => i.SizeB ?? 0);
+                if (items.Any(i => !i.IsDirectory))
+                    DetailsPaneSize.Text = "Total size: " + FileSystemEntryViewModel.GetSizeString(total);
+                DateTime first = items.Min(i => i.LastModTime);
+                DateTime last = items.Max(i => i.LastModTime);
+                DetailsPaneDate.Text = first == last
+                    ? $"Date modified: {first:g}"
+                    : $"Date modified: {first:g} - {last:g}";
+            }
             return;
         }
 
