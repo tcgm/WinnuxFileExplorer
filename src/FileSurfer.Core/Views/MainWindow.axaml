@@ -356,6 +356,27 @@
             </Grid>
         </DataTemplate>
 
+        <!--  Pinned Quick access folders: as SideBarTemplate, with Explorer's pin after the name  -->
+        <DataTemplate x:Key="PinnedSideBarTemplate" x:DataType="{x:Type vm:SideBarEntryViewModel}">
+            <Grid Height="27" ColumnDefinitions="Auto * Auto">
+                <Image Grid.Column="0"
+                       Width="20"
+                       Height="20"
+                       Margin="20 0 12 0"
+                       Opacity="{Binding Opacity}"
+                       Source="{Binding Icon}" />
+                <TextBlock Grid.Column="1" Classes="FileInfo" FontFamily="Arial" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2"
+                           Margin="8 0 4 0"
+                           VerticalAlignment="Center"
+                           FontFamily="{DynamicResource IconFont}"
+                           FontSize="12"
+                           Foreground="{DynamicResource SecondaryColor}"
+                           Text="&#xF08D;"
+                           ToolTip.Tip="Pinned" />
+            </Grid>
+        </DataTemplate>
+
         <!--  Navigation pane folder tree (Explorer-style: expand a folder to see its subfolders)  -->
         <TreeDataTemplate x:Key="SideBarTreeTemplate" x:DataType="{x:Type vm:SideBarEntryViewModel}" ItemsSource="{Binding Children}">
             <Grid Height="27" ColumnDefinitions="Auto *">
@@ -1914,7 +1935,7 @@
                         </Button>
                         <ListBox x:Name="QuickAccessListBox"
                                  Classes="SideBarListBox"
-                                 ItemTemplate="{StaticResource SideBarTemplate}"
+                                 ItemTemplate="{StaticResource PinnedSideBarTemplate}"
                                  ItemsSource="{Binding QuickAccess}"
                                  Tapped="SideBarEntryClicked">
                             <ListBox.Styles>
