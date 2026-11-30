@@ -36,6 +36,32 @@
 
                     <Border Classes="separator" />
 
+                    <!--  A drive: Explorer's Type / File system, Used / Free / Capacity and the pie  -->
+                    <StackPanel IsVisible="{Binding IsDrive}" Spacing="8">
+                        <Grid Classes="property-grid" ColumnDefinitions="110 *" RowDefinitions="Auto Auto">
+                            <TextBlock Classes="label" Text="Type:" />
+                            <TextBlock Grid.Column="1" Classes="value" Text="{Binding Drive.Type}" />
+                            <TextBlock Grid.Row="1" Classes="label" Text="File system:" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" Text="{Binding Drive.FileSystem}" />
+                        </Grid>
+                        <Border Classes="separator" />
+                        <Grid Classes="property-grid" ColumnDefinitions="20 90 *" RowDefinitions="Auto Auto Auto">
+                            <Rectangle Width="14" Height="14" Fill="#2675BF" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="label" Text="Used space:" />
+                            <TextBlock Grid.Column="2" Classes="value" Text="{Binding DriveUsed}" />
+                            <Rectangle Grid.Row="1" Width="14" Height="14" Fill="#BEBEBE" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Classes="label" Text="Free space:" />
+                            <TextBlock Grid.Row="1" Grid.Column="2" Classes="value" Text="{Binding DriveFree}" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Classes="label" Text="Capacity:" />
+                            <TextBlock Grid.Row="2" Grid.Column="2" Classes="value" Text="{Binding DriveCapacity}" />
+                        </Grid>
+                        <Panel Width="120" Height="120" Margin="0 8 0 0" HorizontalAlignment="Center">
+                            <Ellipse Fill="#BEBEBE" />
+                            <Path Data="{Binding DriveUsedSlice}" Fill="#2675BF" />
+                        </Panel>
+                    </StackPanel>
+
+                    <StackPanel IsVisible="{Binding IsNotDrive}" Spacing="8">
                     <Grid Classes="property-grid" ColumnDefinitions="110 *" RowDefinitions="Auto Auto Auto">
                         <TextBlock Classes="label" Text="Type of file:" />
                         <TextBlock Grid.Column="1" Classes="value" Text="{Binding EntryVm.Type}" />
@@ -66,6 +92,7 @@
                         <TextBlock Grid.Row="2" Classes="label" Text="Accessed:" />
                         <TextBlock Grid.Row="2" Grid.Column="1" Classes="value" Text="{Binding DateAccessedStr}" />
                     </Grid>
+                    </StackPanel>
                 </StackPanel>
             </TabItem>
 

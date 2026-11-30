@@ -183,6 +183,40 @@ public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
     /// </summary>
     /// <param name="entry">The entry shown.</param>
     /// <param name="permissions">Its permissions in <c>rwxrwxrwx</c> form.</param>
+    /// <summary>
+    /// Gets the drive this sheet describes, when it is a drive's root: the General tab then
+    /// shows used / free space and capacity instead of a folder's size.
+    /// </summary>
+    public DriveSpace? Drive
+    {
+        get => _drive;
+        init
+        {
+            _drive = value;
+            if (value is null)
+                return;
+            DriveUsed = FormatSize(value.Used);
+            DriveFree = FormatSize(value.Free);
+            DriveCapacity = FormatSize(value.Capacity);
+            DriveUsedSlice = string.IsNullOrEmpty(value.UsedSlice(PieSize)) ? null : Avalonia.Media.Geometry.Parse(value.UsedSlice(PieSize));
+        }
+    }
+    private readonly DriveSpace? _drive;
+
+    public const double PieSize = 120;
+
+    public bool IsDrive => Drive is not null;
+
+    public bool IsNotDrive => Drive is null;
+
+    public string? DriveUsed { get; private set; }
+
+    public string? DriveFree { get; private set; }
+
+    public string? DriveCapacity { get; private set; }
+
+    public Avalonia.Media.Geometry? DriveUsedSlice { get; private set; }
+
     public PropertiesWindowViewModel(FileSystemEntryViewModel entry, string permissions)
     {
         EntryVm = entry;

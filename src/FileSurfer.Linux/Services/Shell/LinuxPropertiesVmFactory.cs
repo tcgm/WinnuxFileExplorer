@@ -44,10 +44,13 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
     public IDisplayable GetPropertiesVm(FileSystemEntryViewModel entry, LinuxEntryDetails details)
     {
         string path = entry.PathToEntry;
+        DriveSpace? drive = entry.IsDirectory ? DriveAt(path) : null;
         return new PropertiesWindowViewModel(entry, details.Permissions)
         {
+            Drive = drive,
             Size = entry.IsDirectory ? "Calculating..." : PropertiesWindowViewModel.FormatSize(entry.SizeB ?? 0),
-            Measure = ct => MeasureTree(path, ct),
+            // A drive's size comes from the file system, not from adding up every file.
+            Measure = drive is null ? ct => MeasureTree(path, ct) : null,
             DateCreated = details.Info.CreationTime,
             DateAccessed = details.Info.LastAccessTime,
             DateModified = details.Info.LastWriteTime,
@@ -60,6 +63,41 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
                 : "Only the owner of this item (or an administrator) can change its permissions.",
         };
     }
+
+    /// <summary>
+    /// The drive whose mount point is <paramref name="path"/>; null for any other folder.
+    /// </summary>
+    public static DriveSpace? DriveAt(string path)
+    {
+        string target = path.Length > 1 ? path.TrimEnd('/') : path;
+        try
+        {
+            foreach (DriveInfo d in DriveInfo.GetDrives())
+            {
+                string root = d.RootDirectory.FullName;
+                if ((root.Length > 1 ? root.TrimEnd('/') : root) != target || !d.IsReady)
+                    continue;
+                return new DriveSpace(DriveTypeName(d.DriveType), d.DriveFormat, d.TotalSize, d.AvailableFreeSpace);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Explorer's name for a drive type.
+    /// </summary>
+    public static string DriveTypeName(DriveType type) =>
+        type switch
+        {
+            DriveType.Removable => "Removable Disk",
+            DriveType.Network => "Network location",
+            DriveType.CDRom => "CD Drive",
+            DriveType.Ram => "RAM Disk",
+            _ => "Local Disk",
+        };
 
     /// <summary>
     /// Replaces the rwx bits of <paramref name="path"/>, keeping setuid, setgid and sticky.
