@@ -252,8 +252,13 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// Gets what the file list shows: <see cref="FileEntries"/> itself, or, when grouping, header
     /// rows interleaved with the entries.
     /// </summary>
-    public System.Collections.IEnumerable DisplayItems =>
-        FileSurferSettings.GroupBy == GroupBy.None ? FileEntries : _groupedItems;
+    public System.Collections.IEnumerable DisplayItems => GroupingActive ? _groupedItems : FileEntries;
+
+    // This PC is always sectioned, as in Explorer ("Folders", "Devices and drives", "Network
+    // locations"), unless another grouping is chosen.
+    private bool ThisPcSections => FileSurferSettings.GroupBy == GroupBy.None && IsThisPc;
+
+    private bool GroupingActive => FileSurferSettings.GroupBy != GroupBy.None || ThisPcSections;
 
     /// <summary>
     /// Gets the current grouping.
@@ -393,7 +398,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     // FileEntries changes one item at a time while loading; rebuild the grouped view once after.
     private void ScheduleRegroup()
     {
-        if (FileSurferSettings.GroupBy == GroupBy.None || _regroupPending)
+        if (!GroupingActive || _regroupPending)
             return;
 
         _regroupPending = true;
@@ -404,23 +409,26 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     {
         _regroupPending = false;
         GroupBy groupBy = FileSurferSettings.GroupBy;
-        if (groupBy == GroupBy.None)
+        if (!GroupingActive)
             return;
 
         DateTime now = DateTime.Now;
+        ThisPcFileSystem? thisPc = ThisPcSections ? _currentLocation?.FileSystem as ThisPcFileSystem : null;
         var groups = FileEntries
             .Select(entry =>
                 (
                     Entry: entry,
-                    Key: FileGrouping.KeyOf(
-                        groupBy,
-                        entry.Name,
-                        entry.IsDirectory,
-                        entry.Type,
-                        entry.SizeB,
-                        entry.LastModTime,
-                        now
-                    )
+                    Key: thisPc is not null
+                        ? FileGrouping.ThisPcSection(thisPc.DriveAt(entry.PathToEntry))
+                        : FileGrouping.KeyOf(
+                            groupBy,
+                            entry.Name,
+                            entry.IsDirectory,
+                            entry.Type,
+                            entry.SizeB,
+                            entry.LastModTime,
+                            now
+                        )
                 )
             )
             .GroupBy(x => x.Key)
@@ -530,6 +538,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             this.RaisePropertyChanged(nameof(IsRecycleBin));
             this.RaisePropertyChanged(nameof(DateColumnHeader));
             this.RaisePropertyChanged(nameof(IsThisPc));
+            this.RaisePropertyChanged(nameof(DisplayItems));
+            ScheduleRegroup();
             RaiseContextualTabsChanged();
             UpdateActiveTabTitle(value);
             UpdateDirWatcher();

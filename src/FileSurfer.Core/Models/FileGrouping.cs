@@ -57,6 +57,17 @@ public static class FileGrouping
             _ => new GroupKey(0, string.Empty),
         };
 
+    /// <summary>
+    /// This PC's sections: user folders, then drives, then network locations.
+    /// </summary>
+    public static GroupKey ThisPcSection(DriveEntryInfo? drive) =>
+        drive switch
+        {
+            null => new GroupKey(0, "Folders"),
+            { IsNetwork: true } => new GroupKey(2, "Network locations"),
+            _ => new GroupKey(1, "Devices and drives"),
+        };
+
     private static GroupKey ByName(string name)
     {
         char first = name.Length > 0 ? char.ToUpperInvariant(name[0]) : '\0';
