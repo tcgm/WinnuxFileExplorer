@@ -35,4 +35,21 @@ public static class DeleteConfirmation
             $"Are you sure you want to permanently delete these {entries.Count} items?"
         );
     }
+
+    /// <summary>
+    /// Explorer's question before moving items to the Recycle Bin (when "Show recycle
+    /// confirmation" is on).
+    /// </summary>
+    public static (string Title, string Question) ForRecycle(IReadOnlyList<IFileSystemEntry> entries)
+    {
+        if (entries.Count == 1)
+        {
+            IFileSystemEntry entry = entries[0];
+            string kind = entry is DirectoryEntry ? "folder" : "file";
+            string title = entry is DirectoryEntry ? "Delete Folder" : "Delete File";
+            return (title, $"Are you sure you want to move this {kind} to the Recycle Bin?\n\n{entry.Name}");
+        }
+
+        return ("Delete Multiple Items", $"Are you sure you want to move these {entries.Count} items to the Recycle Bin?");
+    }
 }

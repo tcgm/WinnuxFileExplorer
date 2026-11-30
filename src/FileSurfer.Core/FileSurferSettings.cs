@@ -217,6 +217,7 @@ public static class FileSurferSettings
             showFrequentFolders = ShowFrequentFolders,
             showRecentFiles = ShowRecentFiles,
             expandToOpenFolder = ExpandToOpenFolder,
+            showRecycleConfirmation = ShowRecycleConfirmation,
             rememberFolderViews = RememberFolderViews,
             showTabs = ShowTabs,
             automaticRefreshInterval = AutomaticRefreshInterval,
@@ -384,6 +385,12 @@ public static class FileSurferSettings
     /// open folder").
     /// </summary>
     public static bool ExpandToOpenFolder { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether moving to the Recycle Bin asks first (Explorer's "Show recycle
+    /// confirmation", off by default).
+    /// </summary>
+    public static bool ShowRecycleConfirmation { get; set; }
 
     /// <summary>
     /// Raised by Options › "Clear File Explorer history".
@@ -581,6 +588,7 @@ public static class FileSurferSettings
         ShowFrequentFolders = settings.showFrequentFolders;
         ShowRecentFiles = settings.showRecentFiles;
         ExpandToOpenFolder = settings.expandToOpenFolder;
+        ShowRecycleConfirmation = settings.showRecycleConfirmation;
         RememberFolderViews = settings.rememberFolderViews;
 
         AutomaticRefreshInterval = ClampValue(

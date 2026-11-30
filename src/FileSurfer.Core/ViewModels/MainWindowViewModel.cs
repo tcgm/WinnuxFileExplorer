@@ -866,6 +866,19 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public ReactiveCommand<Unit, Unit> OpenThisPcCommand { get; }
 
     /// <summary>
+    /// Gets or sets Home › Delete › "Show recycle confirmation".
+    /// </summary>
+    public bool ShowRecycleConfirmation
+    {
+        get => FileSurferSettings.ShowRecycleConfirmation;
+        set
+        {
+            FileSurferSettings.ShowRecycleConfirmation = value;
+            this.RaisePropertyChanged();
+        }
+    }
+
+    /// <summary>
     /// Gets the command that opens the Quick access page.
     /// </summary>
     public ReactiveCommand<Unit, Unit> OpenQuickAccessPageCommand { get; }

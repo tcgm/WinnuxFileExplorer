@@ -53,7 +53,7 @@ These come before any new features.
 | Feature | Status | Notes |
 |---|---|---|
 | Home › Clipboard | Done | Pin to Quick access, Copy, Cut, Paste, Copy path and Paste shortcut all work. |
-| Home › Organize | Partial | Rename edits the name in place. Move to and Copy to still open a text dialog with recent locations, not Win10's dropdown with "Choose location…". There is no Delete dropdown (Recycle / Permanently delete / Show recycle confirmation). |
+| Home › Organize | Partial | Rename edits the name in place. Move to and Copy to still open a text dialog with recent locations, not Win10's dropdown with "Choose location…". The Delete button's options (Recycle / Permanently delete / Show recycle confirmation) open with a right-click, where Explorer has a small arrow under the button. |
 | Home › New | Partial | New folder, and New item lists Folder, Text Document and the platform's templates. Easy access only offers Add to Quick access. |
 | Home › Open | Partial | Open, Edit (notepad) and Properties work. "History" is just Undo. |
 | Home › Select | Done | Select all, select none, invert. |
@@ -143,7 +143,7 @@ These come before any new features.
 | Replace / Skip / Compare conflict dialog, "Do this for all" | Partial | See §0. Done for local copies and moves; the old file goes to the Recycle Bin (a deliberate difference from Win10, so Undo can restore it). Missing: Win10's "Let me decide for each file" list (several conflicts side by side, with thumbnails), and conflicts on SFTP or across file systems. |
 | Folder merge confirmation | Done | "This destination already contains a folder named X" → Merge / Skip / Cancel, with "Do this for all conflicts". A moved folder whose contents all went across is removed; anything skipped stays behind in it. |
 | "- Copy" naming when pasting into the same folder | Done | "x - Copy.ext", then "x - Copy (2).ext", as in Win10. |
-| Delete to trash / permanent delete | Partial | Permanent delete always asks first. Items that can't be trashed are offered a (elevated, if needed) permanent delete. Missing: the "Display delete confirmation" setting for the Recycle Bin, and a general "too big for the Recycle Bin" prompt. What Windows does with items too large for the bin is unverified. |
+| Delete to trash / permanent delete | Partial | Permanent delete always asks first. Items that can't be trashed are offered a (elevated, if needed) permanent delete. Home › Delete › "Show recycle confirmation" (off by default, as in Win10) asks "Are you sure you want to move this file to the Recycle Bin?" first. Missing: a general "too big for the Recycle Bin" prompt. What Windows does with items too large for the bin is unverified. |
 | Undo/redo | Partial | Copy, move, rename, trash, new and flatten are undoable. Cross-filesystem paste, shortcut, archive create/extract and clipboard image paste are not. |
 | Batch rename ("name (1)", "name (2)") | Done | Renaming several items numbers them in one sequence, each keeping its own extension: "Vacation (1).jpg", "Vacation (2).png", "Vacation (3)" for a folder. Files and folders can be mixed. A typed extension that one of the selected files has is dropped from the base name; numbers already taken are skipped. Unit-tested. |
 | Extension-change warning | Done | Renaming a file so that its extension is added, removed or replaced asks Explorer's "If you change a file name extension, the file might become unusable. Are you sure you want to change it?" (in place, from the bar or F2). A change of case alone, folders and batch renames don't ask. |

@@ -641,7 +641,16 @@
                                             Command="{Binding MoveToTrashCommand}"
                                             HotKey="Delete"
                                             VerticalAlignment="Stretch"
-                                            ToolTip.Tip="Delete">
+                                            ToolTip.Tip="Delete (right-click for options)">
+                                        <!--  Explorer's Delete dropdown  -->
+                                        <Button.ContextFlyout>
+                                            <MenuFlyout>
+                                                <MenuItem Command="{Binding MoveToTrashCommand}" Header="Recycle" />
+                                                <MenuItem Command="{Binding DeleteCommand}" Header="Permanently delete" InputGesture="Shift+Delete" />
+                                                <Separator />
+                                                <MenuItem Header="Show recycle confirmation" IsChecked="{Binding ShowRecycleConfirmation, Mode=TwoWay}" ToggleType="CheckBox" />
+                                            </MenuFlyout>
+                                        </Button.ContextFlyout>
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF014;" />
                                             <TextBlock Classes="RibbonButtonLabel" Text="Delete" />

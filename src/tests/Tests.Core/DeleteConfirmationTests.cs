@@ -46,4 +46,23 @@ public class DeleteConfirmationTests
         Assert.Equal("Delete Multiple Items", title);
         Assert.Contains("these 3 items", question);
     }
+
+    [Fact]
+    public void Recycle_questions_name_the_recycle_bin()
+    {
+        (string title, string question) = DeleteConfirmation.ForRecycle(
+            [new FileEntry(Path.Combine(Dir, "a.txt"), LocalPathTools.Instance)]
+        );
+        Assert.Equal("Delete File", title);
+        Assert.StartsWith("Are you sure you want to move this file to the Recycle Bin?", question);
+
+        (title, question) = DeleteConfirmation.ForRecycle(
+            [
+                new FileEntry(Path.Combine(Dir, "a.txt"), LocalPathTools.Instance),
+                new DirectoryEntry(Path.Combine(Dir, "c"), LocalPathTools.Instance),
+            ]
+        );
+        Assert.Equal("Delete Multiple Items", title);
+        Assert.Equal("Are you sure you want to move these 2 items to the Recycle Bin?", question);
+    }
 }

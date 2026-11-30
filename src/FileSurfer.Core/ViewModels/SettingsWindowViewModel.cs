@@ -391,6 +391,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             quickAccessToolbarBelowRibbon = FileSurferSettings.QuickAccessToolbarBelowRibbon,
             windowPlacement = FileSurferSettings.WindowPlacement,
             detailsColumns = FileSurferSettings.DetailsColumns,
+            showRecycleConfirmation = FileSurferSettings.ShowRecycleConfirmation,
         };
 
     /// <summary>

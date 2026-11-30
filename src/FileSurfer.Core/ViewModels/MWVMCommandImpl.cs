@@ -1711,6 +1711,12 @@ public sealed partial class MainWindowViewModel
         IFileSystem fs = CurrentLocation.FileSystem;
 
         IFileSystemEntry[] entries = SelectedFiles.ConvertToArray(entry => entry.FileSystemEntry);
+        if (FileSurferSettings.ShowRecycleConfirmation && entries.Length > 0)
+        {
+            (string title, string question) = DeleteConfirmation.ForRecycle(entries);
+            if (!await _dialogService.ConfirmationDialogAsync(title, question))
+                return;
+        }
         MoveFilesToTrash op = new(fs.BinInteraction, fs.FileIoHandler, entries);
 
         IResult result = await _dialogService.BackgroundDialogAsync(

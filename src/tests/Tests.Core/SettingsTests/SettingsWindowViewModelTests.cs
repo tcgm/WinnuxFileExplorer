@@ -24,6 +24,7 @@ public class SettingsWindowViewModelTests
         nameof(SettingsRecord.quickAccessToolbarBelowRibbon),
         nameof(SettingsRecord.windowPlacement),
         nameof(SettingsRecord.detailsColumns),
+        nameof(SettingsRecord.showRecycleConfirmation),
     ];
 
     [Fact]
