@@ -1649,12 +1649,6 @@ public sealed partial class MainWindowViewModel
         IPathTools pathTools = current.PathTools();
 
         IFileSystemEntry[] entries = SelectedFiles.ConvertToArray(entry => entry.FileSystemEntry);
-        int dirCount = entries.OfType<DirectoryEntry>().Count();
-        if (dirCount != 0 && dirCount != entries.Length)
-        {
-            ShowError("Selected entries are not of the same type.");
-            return;
-        }
 
         string[] availableNames = FileNameGenerator.GetAvailableNames(
             fs.FileInfoProvider,

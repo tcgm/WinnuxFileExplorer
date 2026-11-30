@@ -157,24 +157,31 @@ public static class FileNameGenerator
             return Array.Empty<string>();
 
         string[] newNames = new string[entries.Count];
-        string extension = Path.GetExtension(namingPattern);
-        string nameWithoutExtension = Path.GetFileNameWithoutExtension(namingPattern);
         string directory = pathTools.GetParentDir(entries.First().PathToEntry);
 
         if (string.IsNullOrEmpty(directory))
             throw new ArgumentException(entries.First().PathToEntry);
 
-        int lastIndex = 1;
+        // As in Explorer, every item keeps its own extension (folders have none): "Vacation (1).jpg",
+        // "Vacation (2).png", "Vacation (3)". A typed extension that one of the files has is the
+        // extension shown while renaming, not part of the new name.
+        string typedExtension = Path.GetExtension(namingPattern);
+        bool typedIsAnExtension =
+            typedExtension.Length > 0
+            && entries.Any(e => e is not DirectoryEntry && string.Equals(Path.GetExtension(e.Name), typedExtension, StringComparison.OrdinalIgnoreCase));
+        string baseName = typedIsAnExtension ? Path.GetFileNameWithoutExtension(namingPattern) : namingPattern;
+
+        int next = 1;
         for (int i = 0; i < newNames.Length; i++)
         {
-            for (int index = lastIndex; ; index++)
+            string extension = entries[i] is DirectoryEntry ? string.Empty : Path.GetExtension(entries[i].Name);
+            for (; ; next++)
             {
-                string newFileName = $"{nameWithoutExtension} ({index}){extension}";
-                lastIndex++;
-
-                if (!fileInfoProvider.Exists(pathTools.Combine(directory, newFileName)).AsPath)
+                string newName = $"{baseName} ({next}){extension}";
+                if (!fileInfoProvider.Exists(pathTools.Combine(directory, newName)).AsPath)
                 {
-                    newNames[i] = newFileName;
+                    newNames[i] = newName;
+                    next++;
                     break;
                 }
             }

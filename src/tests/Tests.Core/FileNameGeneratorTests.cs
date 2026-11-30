@@ -194,4 +194,37 @@ public class FileNameGeneratorTests
     [InlineData("archive.tar.gz", "backup.tar.gz", false)]
     public void ExtensionChanges_DetectsAddedRemovedAndReplacedExtensions(string oldName, string newName, bool expected) =>
         Assert.Equal(expected, FileNameGenerator.ExtensionChanges(oldName, newName));
+
+    [Theory]
+    [InlineData("Vacation.jpg")]
+    [InlineData("Vacation")]
+    public void GetAvailableNames_KeepsEachItemsOwnExtension(string typed)
+    {
+        InMemoryExistsFileInfoProvider provider = new();
+        IPathTools pathTools = provider.PathTools;
+        List<IFileSystemEntry> entries =
+        [
+            new FileEntry("/work/IMG_1.jpg", pathTools),
+            new FileEntry("/work/IMG_2.png", pathTools),
+            new DirectoryEntry("/work/Raw", pathTools),
+        ];
+
+        Assert.Equal(
+            ["Vacation (1).jpg", "Vacation (2).png", "Vacation (3)"],
+            FileNameGenerator.GetAvailableNames(provider, entries, typed)
+        );
+    }
+
+    [Fact]
+    public void GetAvailableNames_KeepsADotThatIsNotAnExtensionOfTheSelection()
+    {
+        InMemoryExistsFileInfoProvider provider = new();
+        IPathTools pathTools = provider.PathTools;
+        List<IFileSystemEntry> entries = [new FileEntry("/work/a.txt", pathTools), new FileEntry("/work/b.txt", pathTools)];
+
+        Assert.Equal(
+            ["Report v1.2 (1).txt", "Report v1.2 (2).txt"],
+            FileNameGenerator.GetAvailableNames(provider, entries, "Report v1.2")
+        );
+    }
 }
