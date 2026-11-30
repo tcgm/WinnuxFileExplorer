@@ -233,8 +233,8 @@ public sealed partial class MainWindowViewModel
 
         IFileSystemEntry[] items = entries.ToArray();
         IUndoableFileOperation op = move
-            ? new MoveFilesTo(_localFs.LocalFileInfoProvider, _localFs.FileIoHandler, items, dest)
-            : new CopyFilesTo(_localFs.LocalFileInfoProvider, _localFs.FileIoHandler, items, dest);
+            ? new MoveFilesTo(_localFs.LocalFileInfoProvider, _localFs.FileIoHandler, items, dest, Conflicts(), _localFs.BinInteraction)
+            : new CopyFilesTo(_localFs.LocalFileInfoProvider, _localFs.FileIoHandler, items, dest, Conflicts(), _localFs.BinInteraction);
 
         IResult result = await _dialogService.BackgroundDialogAsync(
             move ? "Moving files" : "Copying files",
@@ -415,7 +415,7 @@ public sealed partial class MainWindowViewModel
         IPathTools pathTools = current.PathTools();
 
         IFileSystemEntry[] entries = SelectedFiles.ConvertToArray(e => e.FileSystemEntry);
-        MoveFilesTo op = new(fs.FileInfoProvider, fs.FileIoHandler, entries, destPath);
+        MoveFilesTo op = new(fs.FileInfoProvider, fs.FileIoHandler, entries, destPath, Conflicts(), fs.BinInteraction);
 
         IResult result = await _dialogService.BackgroundDialogAsync("Moving files", op.InvokeAsync);
         ShowIfError(result);
@@ -445,7 +445,7 @@ public sealed partial class MainWindowViewModel
         IPathTools pathTools = current.PathTools();
 
         IFileSystemEntry[] entries = SelectedFiles.ConvertToArray(e => e.FileSystemEntry);
-        CopyFilesTo op = new(fs.FileInfoProvider, fs.FileIoHandler, entries, destPath);
+        CopyFilesTo op = new(fs.FileInfoProvider, fs.FileIoHandler, entries, destPath, Conflicts(), fs.BinInteraction);
 
         IResult result = await _dialogService.BackgroundDialogAsync("Copying files", op.InvokeAsync);
         ShowIfError(result);
@@ -454,6 +454,9 @@ public sealed partial class MainWindowViewModel
 
         HardReload();
     }
+
+    // Explorer's Replace or Skip Files / Confirm Folder Replace, one per operation.
+    private DialogConflictResolver Conflicts() => new(_dialogService);
 
     private Task GoHomeAsync() =>
         SetNewLocationAsync(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
@@ -1400,7 +1403,7 @@ public sealed partial class MainWindowViewModel
     {
         ValueResult<IUndoableFileOperation?> r = await _dialogService.BackgroundDialogAsync(
             "Pasting...",
-            (r, ct) => ClipboardManager.PasteAsync(CurrentLocation, r, ct)
+            (r, ct) => ClipboardManager.PasteAsync(CurrentLocation, r, ct, new DialogConflictResolver(_dialogService))
         );
 
         if (!r.IsOk && CurrentLocation.FileSystem.IsLocal())

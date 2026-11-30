@@ -1,0 +1,70 @@
+<Window x:Class="FileSurfer.Core.Views.Dialogs.ConflictDialogWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        Width="480"
+        d:DesignHeight="380"
+        d:DesignWidth="480"
+        CanResize="False"
+        Classes="DialogWindow"
+        SizeToContent="Height"
+        Title="Replace or Skip Files"
+        mc:Ignorable="d">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://FileSurfer.Core/Views/Dialogs/DialogWindowStyle.axaml" />
+        <!--  Explorer's big command-link choices  -->
+        <Style Selector="Button.Choice">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Padding" Value="10 8" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        </Style>
+        <Style Selector="Button.Choice:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#1A0078D7" />
+            <Setter Property="BorderBrush" Value="#660078D7" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Classes="MainGrid" RowDefinitions="Auto 45">
+        <StackPanel Margin="20 16 20 14" Spacing="6">
+            <TextBlock x:Name="OperationBlock" FontSize="12" Foreground="{DynamicResource TextColor}" TextWrapping="Wrap" />
+            <TextBlock x:Name="HeadlineBlock" FontSize="15" Foreground="#003399" TextWrapping="Wrap" />
+
+            <Button x:Name="FirstChoice" Margin="0 6 0 0" Classes="Choice" Click="FirstClicked">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock FontSize="16" Foreground="#2E8B57" Text="✓" VerticalAlignment="Center" />
+                    <TextBlock x:Name="FirstText" FontSize="13" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="SecondChoice" Classes="Choice" Click="SecondClicked">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock FontSize="16" Foreground="#0063B1" Text="↷" VerticalAlignment="Center" />
+                    <TextBlock x:Name="SecondText" FontSize="13" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <!--  Compare info for both files  -->
+            <Grid x:Name="CompareGrid" Margin="0 8 0 0" ColumnDefinitions="* 16 *" RowDefinitions="Auto Auto Auto">
+                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Text="File being copied" x:Name="SourceHeader" />
+                <TextBlock Grid.Column="2" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Text="File already there" />
+                <TextBlock x:Name="SourceSize" Grid.Row="1" FontSize="12" Foreground="{DynamicResource TextColor}" />
+                <TextBlock x:Name="DestSize" Grid.Row="1" Grid.Column="2" FontSize="12" Foreground="{DynamicResource TextColor}" />
+                <TextBlock x:Name="SourceDate" Grid.Row="2" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextColor}" />
+                <TextBlock x:Name="DestDate" Grid.Row="2" Grid.Column="2" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextColor}" />
+            </Grid>
+
+            <CheckBox x:Name="ForAllBox" Margin="0 8 0 0" Content="Do this for all conflicts" FontSize="12" />
+        </StackPanel>
+
+        <Rectangle Grid.Row="1" Classes="BottomRectangle" />
+        <Grid Grid.Row="1" HorizontalAlignment="Right" ColumnDefinitions="Auto">
+            <Button Classes="BottomButton" Click="CancelClicked" Content="Cancel" />
+        </Grid>
+    </Grid>
+
+</Window>

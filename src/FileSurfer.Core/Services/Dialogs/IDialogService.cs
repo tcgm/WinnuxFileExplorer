@@ -244,6 +244,20 @@ public interface IDialogService
     public Task<Shell.NetworkCredentials?> CredentialsDialogAsync(Shell.NetworkAuthRequest request);
 
     /// <summary>
+    /// Shows "Replace or Skip Files" for one file conflict.
+    /// </summary>
+    public Task<FileOperations.ConflictAnswer<FileOperations.FileConflictChoice>> FileConflictDialogAsync(
+        FileOperations.FileConflict conflict
+    );
+
+    /// <summary>
+    /// Shows "Confirm Folder Replace" (merge?) for one folder conflict.
+    /// </summary>
+    public Task<FileOperations.ConflictAnswer<FileOperations.FolderConflictChoice>> FolderConflictDialogAsync(
+        FileOperations.FolderConflict conflict
+    );
+
+    /// <summary>
     /// Shows an input dialog with suggested options and returns user-entered or selected text.
     /// </summary>
     /// <param name="title">

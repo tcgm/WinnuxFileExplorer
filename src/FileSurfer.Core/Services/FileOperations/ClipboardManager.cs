@@ -234,10 +234,15 @@ public class ClipboardManager : IClipboardManager
         return true;
     }
 
+    /// <param name="conflicts">
+    /// Decides name conflicts (Replace / Skip, merge folders) for local copies and moves; without
+    /// it, conflicting entries are skipped.
+    /// </param>
     public async Task<OpResult> PasteAsync(
         Location destination,
         ProgressReporter reporter,
-        CancellationToken ct
+        CancellationToken ct,
+        IConflictResolver? conflicts = null
     )
     {
         // Files first: other file managers (Nautilus, Dolphin, Explorer) put the copied paths on
@@ -281,14 +286,15 @@ public class ClipboardManager : IClipboardManager
         if (snapshot is null)
             return OpResult.Error("Clipboard is empty.");
 
-        return await PasteInternalAsync(snapshot, destination, reporter, ct);
+        return await PasteInternalAsync(snapshot, destination, reporter, ct, conflicts);
     }
 
     private async Task<OpResult> PasteInternalAsync(
         ClipboardSnapshot clip,
         Location destination,
         ProgressReporter reporter,
-        CancellationToken ct
+        CancellationToken ct,
+        IConflictResolver? conflicts
     )
     {
         bool fsIsSame = destination.FileSystem.IsSame(clip.OriginFs);
@@ -303,10 +309,10 @@ public class ClipboardManager : IClipboardManager
         OpResult result = clip.PasteType switch
         {
             PasteType.Copy when destIsSame => await DuplicateSameFs(clip, destination, reporter, ct),
-            PasteType.Copy when fsIsSame => await CopySameFs(clip, destination, reporter, ct),
+            PasteType.Copy when fsIsSame => await CopySameFs(clip, destination, reporter, ct, conflicts),
             PasteType.Copy => await UploadFiles(clip, destination, reporter, ct),
             PasteType.Cut when destIsSame => CutSameDirectoryResult,
-            PasteType.Cut when fsIsSame => await MoveSameFs(clip, destination, reporter, ct),
+            PasteType.Cut when fsIsSame => await MoveSameFs(clip, destination, reporter, ct, conflicts),
             PasteType.Cut => await UploadAndDelete(clip, destination, reporter, ct),
             _ => throw new UnreachableException(),
         };
@@ -460,14 +466,17 @@ public class ClipboardManager : IClipboardManager
         ClipboardSnapshot clip,
         Location destination,
         ProgressReporter reporter,
-        CancellationToken ct
+        CancellationToken ct,
+        IConflictResolver? conflicts
     )
     {
         CopyFilesTo op = new(
             destination.FileSystem.FileInfoProvider,
             destination.FileSystem.FileIoHandler,
             clip.Entries,
-            destination.Path
+            destination.Path,
+            destination.FileSystem.IsLocal() ? conflicts : null,
+            destination.FileSystem.BinInteraction
         );
 
         IResult result = await op.InvokeAsync(reporter, ct);
@@ -478,14 +487,17 @@ public class ClipboardManager : IClipboardManager
         ClipboardSnapshot clip,
         Location destination,
         ProgressReporter reporter,
-        CancellationToken ct
+        CancellationToken ct,
+        IConflictResolver? conflicts
     )
     {
         MoveFilesTo op = new(
             destination.FileSystem.FileInfoProvider,
             destination.FileSystem.FileIoHandler,
             clip.Entries,
-            destination.Path
+            destination.Path,
+            destination.FileSystem.IsLocal() ? conflicts : null,
+            destination.FileSystem.BinInteraction
         );
 
         IResult result = await op.InvokeAsync(reporter, ct);

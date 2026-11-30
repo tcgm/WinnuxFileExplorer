@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,7 +32,7 @@ public sealed class AvaloniaDialogService : IDialogService
             new InfoDialogWindow { Title = title, Message = info }.ShowDialog(_parentWindow);
         });
 
-    private static async Task<T> ProgressDialogInternal<T>(
+    private async Task<T> ProgressDialogInternal<T>(
         string title,
         Task<T> opTask,
         ProgressReporter reporter,
@@ -46,6 +47,16 @@ public sealed class AvaloniaDialogService : IDialogService
             return await opTask;
         }
 
+        // A conflict question asked before the progress window appeared stays in front: the
+        // progress window waits until it's answered.
+        while (_questionsOpen > 0 && !opTask.IsCompleted)
+            await Task.WhenAny(opTask, Task.Delay(100));
+        if (opTask.IsCompleted)
+        {
+            cts?.Dispose();
+            return await opTask;
+        }
+
         bool dialogClosedByUser = false;
         ProgressDialogWindow dialog = new()
         {
@@ -53,9 +64,15 @@ public sealed class AvaloniaDialogService : IDialogService
             Reporter = reporter,
             Cts = cts,
         };
-        dialog.Closed += (_, _) => dialogClosedByUser = true;
+        dialog.Closed += (_, _) =>
+        {
+            dialogClosedByUser = true;
+            if (ReferenceEquals(_openProgress, dialog))
+                _openProgress = null;
+        };
 
         await Dispatcher.UIThread.InvokeAsync(dialog.Show);
+        _openProgress = dialog;
 
         try
         {
@@ -63,6 +80,8 @@ public sealed class AvaloniaDialogService : IDialogService
         }
         finally
         {
+            if (ReferenceEquals(_openProgress, dialog))
+                _openProgress = null;
             if (!dialogClosedByUser)
                 await Dispatcher.UIThread.InvokeAsync(dialog.Close);
             cts?.Dispose();
@@ -185,6 +204,58 @@ public sealed class AvaloniaDialogService : IDialogService
         Dispatcher.UIThread.InvokeAsync(async () =>
             await new CredentialsWindow { Request = request }.ShowDialog<Shell.NetworkCredentials?>(_parentWindow)
         );
+
+    // The progress window of the operation in progress, which conflict questions sit on top of.
+    private volatile ProgressDialogWindow? _openProgress;
+
+    private int _questionsOpen;
+
+    private async Task<T> AskConflict<T>(Func<Window, Task<T>> show)
+    {
+        Interlocked.Increment(ref _questionsOpen);
+        try
+        {
+            return await show(ConflictOwner);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _questionsOpen);
+        }
+    }
+
+    private Window ConflictOwner => _openProgress is { IsVisible: true } progress ? progress : _parentWindow;
+
+    public Task<FileOperations.ConflictAnswer<FileOperations.FileConflictChoice>> FileConflictDialogAsync(
+        FileOperations.FileConflict conflict
+    ) =>
+        Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            ConflictDialogWindow dialog = new() { Topmost = true };
+            dialog.ShowFile(conflict);
+            (int Choice, bool ForAll)? answer = await AskConflict(owner => dialog.ShowDialog<(int, bool)?>(owner));
+            return answer switch
+            {
+                null => new FileOperations.ConflictAnswer<FileOperations.FileConflictChoice>(FileOperations.FileConflictChoice.Cancel, false),
+                { Choice: 0 } a => new(FileOperations.FileConflictChoice.Replace, a.ForAll),
+                { } a => new(FileOperations.FileConflictChoice.Skip, a.ForAll),
+            };
+        });
+
+    public Task<FileOperations.ConflictAnswer<FileOperations.FolderConflictChoice>> FolderConflictDialogAsync(
+        FileOperations.FolderConflict conflict
+    ) =>
+        Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            ConflictDialogWindow dialog = new() { Topmost = true };
+            dialog.ShowFolder(conflict);
+            (int Choice, bool ForAll)? answer = await AskConflict(owner => dialog.ShowDialog<(int, bool)?>(owner));
+            return answer switch
+            {
+                null => new FileOperations.ConflictAnswer<FileOperations.FolderConflictChoice>(FileOperations.FolderConflictChoice.Cancel, false),
+                { Choice: 0 } a => new(FileOperations.FolderConflictChoice.Merge, a.ForAll),
+                { } a => new(FileOperations.FolderConflictChoice.Skip, a.ForAll),
+            };
+        });
 
     public Task<string?> SuggestInputDialogAsync(
         string title,

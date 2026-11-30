@@ -59,7 +59,8 @@ public interface IClipboardManager
     public Task<ValueResult<IUndoableFileOperation?>> PasteAsync(
         Location destination,
         ProgressReporter reporter,
-        CancellationToken ct
+        CancellationToken ct,
+        IConflictResolver? conflicts = null
     );
 
     /// <summary>

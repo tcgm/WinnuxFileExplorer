@@ -13,9 +13,7 @@ namespace FileSurfer.Core.Services.FileOperations.Undoable;
 /// Guards copy and move operations against name conflicts at their destination.
 /// </summary>
 /// <remarks>
-/// Until a Replace / Skip conflict dialog exists, conflicting entries are refused rather than
-/// merged or overwritten. This keeps undo safe: anything an operation placed at its destination
-/// was created by that operation, so undoing it cannot remove pre-existing data.
+/// Used where no conflict dialog applies (and by undo), so nothing is merged or overwritten.
 /// </remarks>
 internal static class DestinationConflict
 {
@@ -73,146 +71,35 @@ public sealed class MoveFilesToTrash : UndoableFileOperation
 }
 
 /// <summary>
-/// Represents the action of moving files and directories to a specific directory.
+/// Moves files and directories into a folder (see <see cref="TransferFilesTo"/> for conflicts).
 /// </summary>
-public sealed class MoveFilesTo : UndoableFileOperation
+public sealed class MoveFilesTo(
+    IFileInfoProvider infoProvider,
+    IFileIoHandler fileIoHandler,
+    IFileSystemEntry[] entries,
+    string destinationDir,
+    IConflictResolver? conflicts = null,
+    IBinInteraction? bin = null
+) : TransferFilesTo(infoProvider, fileIoHandler, entries, destinationDir, move: true, conflicts, bin)
 {
-    private readonly IFileInfoProvider _infoProvider;
-    private readonly IPathTools _pathTools;
-    private readonly string _destinationDir;
-
     protected override string InvokeVerb => "Moving";
     protected override string UndoVerb => "Moving back";
-
-    /// <summary>
-    /// Initializes an undoable move operation for a batch of entries.
-    /// </summary>
-    /// <param name="infoProvider">
-    /// File info provider used to compose paths and detect name conflicts at the destination.
-    /// </param>
-    /// <param name="fileIoHandler">
-    /// File I/O handler used to execute move operations.
-    /// </param>
-    /// <param name="entries">
-    /// Entries to move.
-    /// </param>
-    /// <param name="destinationDir">
-    /// Destination directory path.
-    /// </param>
-    public MoveFilesTo(
-        IFileInfoProvider infoProvider,
-        IFileIoHandler fileIoHandler,
-        IFileSystemEntry[] entries,
-        string destinationDir
-    )
-        : base(fileIoHandler, entries)
-    {
-        _infoProvider = infoProvider;
-        _pathTools = infoProvider.PathTools;
-        _destinationDir = destinationDir;
-    }
-
-    // Only moves across volumes transfer bytes; same-volume moves are renames.
-    protected override long MeasureInvokeBytes(CancellationToken ct) =>
-        FileIoHandler is IProgressFileIo io
-            ? io.MeasureBytes(
-                Entries.Select(e => e.PathToEntry).Where(p => !io.IsRenameMove(p, _destinationDir)),
-                ct
-            )
-            : 0;
-
-    protected override IResult InvokeAction(IFileSystemEntry entry, int index)
-    {
-        if (DestinationConflict.Check(_infoProvider, _destinationDir, entry.Name) is { } conflict)
-            return conflict;
-
-        return Move(entry is DirectoryEntry, entry.PathToEntry, _destinationDir);
-    }
-
-    protected override IResult UndoAction(IFileSystemEntry entry, int index)
-    {
-        string newPath = _pathTools.Combine(_destinationDir, entry.Name);
-        string oldParentDir = _pathTools.GetParentDir(entry.PathToEntry);
-        if (DestinationConflict.Check(_infoProvider, oldParentDir, entry.Name) is { } conflict)
-            return conflict;
-
-        return Move(entry is DirectoryEntry, newPath, oldParentDir);
-    }
-
-    private IResult Move(bool isDir, string path, string destinationDir) =>
-        (FileIoHandler, isDir) switch
-        {
-            (IProgressFileIo io, true) => io.MoveDirTo(path, destinationDir, Reporter, Token),
-            (IProgressFileIo io, false) => io.MoveFileTo(path, destinationDir, Reporter, Token),
-            (_, true) => FileIoHandler.MoveDirTo(path, destinationDir),
-            _ => FileIoHandler.MoveFileTo(path, destinationDir),
-        };
 }
 
 /// <summary>
-/// Represents the action of copying files and directories to a specific directory.
+/// Copies files and directories into a folder (see <see cref="TransferFilesTo"/> for conflicts).
 /// </summary>
-public sealed class CopyFilesTo : UndoableFileOperation
+public sealed class CopyFilesTo(
+    IFileInfoProvider infoProvider,
+    IFileIoHandler fileIoHandler,
+    IFileSystemEntry[] entries,
+    string destinationDir,
+    IConflictResolver? conflicts = null,
+    IBinInteraction? bin = null
+) : TransferFilesTo(infoProvider, fileIoHandler, entries, destinationDir, move: false, conflicts, bin)
 {
-    private readonly IFileInfoProvider _infoProvider;
-    private readonly IPathTools _pathTools;
-    private readonly string _destinationDir;
-
     protected override string InvokeVerb => "Copying";
     protected override string UndoVerb => "Deleting";
-
-    /// <summary>
-    /// Initializes an undoable copy operation for a batch of entries.
-    /// </summary>
-    /// <param name="infoProvider">
-    /// File info provider used to compose paths and detect name conflicts at the destination.
-    /// </param>
-    /// <param name="fileIoHandler">
-    /// File I/O handler used to execute copy and undo-delete operations.
-    /// </param>
-    /// <param name="entries">
-    /// Entries to copy.
-    /// </param>
-    /// <param name="destinationDir">
-    /// Destination directory path.
-    /// </param>
-    public CopyFilesTo(
-        IFileInfoProvider infoProvider,
-        IFileIoHandler fileIoHandler,
-        IFileSystemEntry[] entries,
-        string destinationDir
-    )
-        : base(fileIoHandler, entries)
-    {
-        _infoProvider = infoProvider;
-        _pathTools = infoProvider.PathTools;
-        _destinationDir = destinationDir;
-    }
-
-    protected override IResult InvokeAction(IFileSystemEntry entry, int index)
-    {
-        if (DestinationConflict.Check(_infoProvider, _destinationDir, entry.Name) is { } conflict)
-            return conflict;
-
-        return (FileIoHandler, entry is DirectoryEntry) switch
-        {
-            (IProgressFileIo io, true) => io.CopyDirTo(entry.PathToEntry, _destinationDir, Reporter, Token),
-            (IProgressFileIo io, false) => io.CopyFileTo(entry.PathToEntry, _destinationDir, Reporter, Token),
-            (_, true) => FileIoHandler.CopyDirTo(entry.PathToEntry, _destinationDir),
-            _ => FileIoHandler.CopyFileTo(entry.PathToEntry, _destinationDir),
-        };
-    }
-
-    protected override long MeasureInvokeBytes(CancellationToken ct) =>
-        FileIoHandler is IProgressFileIo io ? io.MeasureBytes(Entries.Select(e => e.PathToEntry), ct) : 0;
-
-    protected override IResult UndoAction(IFileSystemEntry entry, int index)
-    {
-        string newPath = _pathTools.Combine(_destinationDir, entry.Name);
-        return entry is DirectoryEntry
-            ? FileIoHandler.DeleteDir(newPath)
-            : FileIoHandler.DeleteFile(newPath);
-    }
 }
 
 /// <summary>
