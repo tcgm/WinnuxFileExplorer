@@ -207,6 +207,16 @@ public sealed class LinuxIconProvider : BaseIconProvider
 
     private static readonly Lazy<Thumbnailers> DesktopThumbnailers = new(() => Thumbnailers.Load());
 
+    // The preview pane: the same thumbnailers, rendered large.
+    public override async Task<Bitmap?> GetPreviewAsync(string filePath, int size)
+    {
+        string mimeType = await GetMimeTypeAsync(filePath);
+        if (!DesktopThumbnailers.Value.Handles(mimeType))
+            return null;
+        return await Task.Run(() => FromCache(filePath, size))
+            ?? await ExtractWithThumbnailerAsync(filePath, mimeType, size);
+    }
+
     // Files a thumbnailer failed on (by modification time), so they aren't retried on every
     // scroll; the spec's fail/ directory plays this part for other apps.
     private static readonly ConcurrentDictionary<string, DateTime> ThumbnailerFailures = new(StringComparer.Ordinal);

@@ -28,6 +28,12 @@ public interface IIconProvider : IDisposable
     /// </summary>
     /// <param name="driveEntryInfo">The drive information used to determine the icon.</param>
     public Task<Bitmap> GetDriveIconAsync(DriveEntryInfo driveEntryInfo);
+
+    /// <summary>
+    /// Renders a large preview of a document (PDF, office files, SVG...) for the preview pane;
+    /// null when the platform can't.
+    /// </summary>
+    public Task<Bitmap?> GetPreviewAsync(string filePath, int size) => Task.FromResult<Bitmap?>(null);
 }
 
 /// <summary>
@@ -53,6 +59,8 @@ public class BaseIconProvider : IIconProvider
 
     public virtual Task<Bitmap> GetDriveIconAsync(DriveEntryInfo driveEntryInfo) =>
         Task.FromResult(DriveIcon);
+
+    public virtual Task<Bitmap?> GetPreviewAsync(string filePath, int size) => Task.FromResult<Bitmap?>(null);
 
     public virtual void Dispose() { }
 }

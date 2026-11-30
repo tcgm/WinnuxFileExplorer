@@ -924,6 +924,12 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public bool IsQuickAccessPage => _currentLocation?.FileSystem is QuickAccessFileSystem;
 
     /// <summary>
+    /// Renders a local document's preview (PDF, office files, SVG...) for the preview pane.
+    /// </summary>
+    public Task<Avalonia.Media.Imaging.Bitmap?> RenderPreviewAsync(string path, int size) =>
+        _localFs.IconProvider.GetPreviewAsync(path, size);
+
+    /// <summary>
     /// Gets whether This PC's Computer tab offers Map / Disconnect network drive (Windows).
     /// </summary>
     public bool CanMapNetworkDrives => _localFs.NetworkMounter?.CanMapDrives == true;

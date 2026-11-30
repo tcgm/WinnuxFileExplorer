@@ -2386,6 +2386,18 @@ public partial class MainWindow : Window
             PreviewText.Text = text;
             PreviewText.IsVisible = true;
         }
+        else
+        {
+            // PDFs, office documents, SVGs...: a large rendering when the platform can make one.
+            if (!IsSafeLocalFile(path, long.MaxValue))
+                return;
+            Avalonia.Media.Imaging.Bitmap? preview = await _viewModel.RenderPreviewAsync(path, 512);
+            if (_previewingPath != path || preview is null)
+                return;
+            PreviewImage.Source = preview;
+            PreviewImage.IsVisible = true;
+            PreviewPaneIcon.IsVisible = false;
+        }
     }
 
     private void UpdateDetailsContent()
