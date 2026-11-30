@@ -137,6 +137,11 @@ public sealed class LocalFileSystem : IFileSystem
     /// </summary>
     public Services.Shell.INetworkMounter? NetworkMounter { get; init; }
 
+    /// <summary>
+    /// Gets Drive Tools' Optimize / Cleanup / Format (the system's own tools), if any.
+    /// </summary>
+    public Services.Shell.IDriveTools? DriveTools { get; init; }
+
     public bool IsReady() => true;
 
     public bool IsLocal() => true;

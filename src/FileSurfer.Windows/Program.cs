@@ -74,6 +74,7 @@ public class WindowsPlatformBootstrap : IPlatformBootstrap
             TemplateProvider = new ShellNewTemplates(),
             Elevation = new UacElevation(),
             NetworkMounter = new WNetMounter(),
+            DriveTools = new WindowsDriveTools(),
         };
         return localFileSystem;
     }

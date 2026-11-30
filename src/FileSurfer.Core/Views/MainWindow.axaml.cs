@@ -1626,6 +1626,12 @@ public partial class MainWindow : Window
 
     private void OnEjectContextDriveClicked(object? sender, RoutedEventArgs e) => _viewModel?.EjectContextDrive();
 
+    private void OnDriveToolClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: string tool })
+            _viewModel?.RunDriveTool(tool, OwnerHandle);
+    }
+
     private nint OwnerHandle => TryGetPlatformHandle()?.Handle ?? 0;
 
     private void OnMapNetworkDriveClicked(object? sender, RoutedEventArgs e) => _viewModel?.MapNetworkDrive(OwnerHandle);

@@ -1129,6 +1129,31 @@
                     </StackPanel>
 
                     <StackPanel x:Name="RibbonDriveTab" IsVisible="False" Orientation="Horizontal">
+                        <Border Classes="RibbonGroup">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Manage" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Classes="RibbonButton StateButton" Click="OnDriveToolClicked" Tag="optimize" IsVisible="{Binding CanOptimizeDrive}" VerticalAlignment="Stretch" ToolTip.Tip="Optimize this drive">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0E4;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Optimize" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="RibbonButton StateButton" Click="OnDriveToolClicked" Tag="cleanup" IsVisible="{Binding CanCleanupDrive}" VerticalAlignment="Stretch" ToolTip.Tip="Free up space on this drive">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0D0;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Cleanup" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="RibbonButton StateButton" Click="OnDriveToolClicked" Tag="format" IsVisible="{Binding CanFormatDrive}" VerticalAlignment="Stretch" ToolTip.Tip="Format this drive (opens the system's format tool)">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0A0;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Format" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
                         <Border Classes="RibbonGroup" BorderThickness="0">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Media" />

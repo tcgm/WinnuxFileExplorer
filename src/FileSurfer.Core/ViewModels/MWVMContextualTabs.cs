@@ -113,6 +113,28 @@ public sealed partial class MainWindowViewModel
         this.RaisePropertyChanged(nameof(HasContextDrive));
     }
 
+    public bool CanOptimizeDrive => _localFs.DriveTools?.CanOptimize == true;
+
+    public bool CanCleanupDrive => _localFs.DriveTools?.CanCleanup == true;
+
+    public bool CanFormatDrive => _localFs.DriveTools?.CanFormat == true;
+
+    /// <summary>
+    /// Drive Tools › Optimize, Cleanup or Format: hands the drive to the system's tool.
+    /// </summary>
+    public void RunDriveTool(string tool, nint owner)
+    {
+        if (ContextDrive is not { } drive || _localFs.DriveTools is not { } tools)
+            return;
+        string path = drive.PathToEntry;
+        ShowIfError(tool switch
+        {
+            "optimize" => tools.Optimize(path, owner),
+            "cleanup" => tools.Cleanup(path, owner),
+            _ => tools.Format(path, owner),
+        });
+    }
+
     /// <summary>
     /// Ejects (or, when it can't be ejected, unmounts) the Drive Tools tab's drive.
     /// </summary>
