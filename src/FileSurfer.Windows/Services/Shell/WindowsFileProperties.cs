@@ -163,6 +163,26 @@ public class WindowsFileProperties : IFileProperties
     [SuppressMessage("Interoperability", "SYSLIB1054", Justification = "Matches the file's other imports.")]
     private static extern int SHMultiFileProperties(nint dataObject, uint flags);
 
+    // Explorer's "Open with" submenu: the apps Windows recommends for the type.
+    public System.Collections.Generic.IReadOnlyList<FileSurfer.Core.Views.Dialogs.OpenWithChoice> GetOpenWithApps(IFileSystemEntry entry)
+    {
+        if (entry is not FileEntry)
+            return [];
+        try
+        {
+            return [.. System.Linq.Enumerable.Select(AssocHandlers.For(entry.PathToEntry), h => new FileSurfer.Core.Views.Dialogs.OpenWithChoice(h.Id, h.Name, h.IsDefault))];
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException)
+        {
+            return [];
+        }
+    }
+
+    public IResult OpenWithApp(IFileSystemEntry entry, FileSurfer.Core.Views.Dialogs.OpenWithChoice app) =>
+        AssocHandlers.Open(entry.PathToEntry, app.Id, out string? error)
+            ? SimpleResult.Ok()
+            : SimpleResult.Error(error ?? $"\"{entry.Name}\" couldn't be opened with {app.Name}.");
+
     public IResult ShowFileProperties(FileSystemEntryViewModel entry)
     {
         ShellExecuteInfo info = new();
