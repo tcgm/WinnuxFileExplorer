@@ -184,6 +184,29 @@ public abstract class TransferFilesTo : UndoableFileOperation
 
     private IResult Place(string source, bool isDir, string destinationDir, string target, List<Step> log)
     {
+        while (true)
+        {
+            IResult result = PlaceOnce(source, isDir, destinationDir, target, log);
+            // Explorer's "File In Use": a file another program holds open can be retried once
+            // it's closed, skipped, or the whole operation cancelled.
+            if (result.IsOk || isDir || _conflicts is null || Token.IsCancellationRequested
+                || !(FileInUse.IsLocked(source) || FileInUse.IsLocked(target)))
+                return result;
+            switch (_conflicts.ResolveInUse(source, _move))
+            {
+                case InUseChoice.TryAgain:
+                    continue;
+                case InUseChoice.Cancel:
+                    _cancelled = true;
+                    return SimpleResult.Ok();
+                default:
+                    return SimpleResult.Ok();
+            }
+        }
+    }
+
+    private IResult PlaceOnce(string source, bool isDir, string destinationDir, string target, List<Step> log)
+    {
         IResult result = (_move, FileIoHandler, isDir) switch
         {
             (true, IProgressFileIo io, true) => io.MoveDirTo(source, destinationDir, Reporter, Token),

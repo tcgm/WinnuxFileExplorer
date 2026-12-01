@@ -218,7 +218,11 @@ public interface IDialogService
     /// </summary>
     public Task<ExtractAllChoice?> ExtractAllDialogAsync(string suggestedDestination);
 
-    public Task<bool?> ChoiceDialogAsync(string title, string question, string yesText, string noText);
+    /// <summary>
+    /// Asks a question with two answers (true / false), and optionally a third
+    /// <paramref name="cancelText"/> button; Cancel, Esc or closing the window give null.
+    /// </summary>
+    public Task<bool?> ChoiceDialogAsync(string title, string question, string yesText, string noText, string? cancelText = null);
 
     /// <summary>
     /// Shows an input dialog and returns user-entered text.

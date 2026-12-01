@@ -26,6 +26,11 @@ public partial class ConfirmationDialogWindow : Window
     public string NoText { get; init; } = "No";
 
     /// <summary>
+    /// Gets the label of an optional third button that answers null; null hides it.
+    /// </summary>
+    public string? CancelText { get; init; }
+
+    /// <summary>
     /// Initializes the confirmation dialog window and loads its XAML components.
     /// </summary>
     public ConfirmationDialogWindow() => InitializeComponent();
@@ -35,12 +40,16 @@ public partial class ConfirmationDialogWindow : Window
         QuestionBlock.Text = Question;
         YesButton.Content = YesText;
         NoButton.Content = NoText;
+        CancelButton.Content = CancelText;
+        CancelButton.IsVisible = CancelText is not null;
         base.OnOpened(e);
     }
 
     private void OnYesClicked(object? sender, RoutedEventArgs e) => Close(true);
 
     private void OnNoClicked(object? sender, RoutedEventArgs e) => Close(false);
+
+    private void OnCancelClicked(object? sender, RoutedEventArgs e) => Close(null);
 
     // Keyboard shortcuts never confirm: Escape cancels (null), and Enter answers "No" as a safe
     // default (callers include permanent deletion, trusting a changed SSH host key and running a

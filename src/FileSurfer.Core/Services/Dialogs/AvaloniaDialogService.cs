@@ -171,7 +171,8 @@ public sealed class AvaloniaDialogService : IDialogService
         string title,
         string question,
         string yesText,
-        string noText
+        string noText,
+        string? cancelText = null
     ) =>
         Dispatcher.UIThread.InvokeAsync(async () =>
             await new ConfirmationDialogWindow
@@ -180,6 +181,7 @@ public sealed class AvaloniaDialogService : IDialogService
                 Question = question,
                 YesText = yesText,
                 NoText = noText,
+                CancelText = cancelText,
             }.ShowDialog<bool?>(_parentWindow)
         );
 

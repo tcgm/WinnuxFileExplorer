@@ -77,6 +77,22 @@ public interface IConflictResolver
     /// The replaced file couldn't go to the Recycle Bin: may it be deleted permanently?
     /// </summary>
     public bool ConfirmPermanentReplace(string path);
+
+    /// <summary>
+    /// Explorer's "File In Use": <paramref name="path"/> is open in another program. Try again,
+    /// skip it, or cancel the operation.
+    /// </summary>
+    public InUseChoice ResolveInUse(string path, bool move) => InUseChoice.Skip;
+}
+
+/// <summary>
+/// The answers to Explorer's "File In Use" dialog.
+/// </summary>
+public enum InUseChoice
+{
+    TryAgain,
+    Skip,
+    Cancel,
 }
 
 /// <summary>
@@ -122,6 +138,21 @@ public sealed class DialogConflictResolver(IDialogService dialogs) : IConflictRe
         _allPermanent = yes;
         return yes;
     }
+
+    public InUseChoice ResolveInUse(string path, bool move) =>
+        Ask(() => dialogs.ChoiceDialogAsync(
+            "File In Use",
+            $"The action can't be completed because \"{Path.GetFileName(path)}\" is open in another program.\n\n"
+                + "Close the file and try again.",
+            "Try Again",
+            "Skip",
+            cancelText: "Cancel"
+        )) switch
+        {
+            true => InUseChoice.TryAgain,
+            false => InUseChoice.Skip,
+            null => InUseChoice.Cancel,
+        };
 
     // The worker waits for the dialog on the UI thread. On the UI thread itself it can't wait,
     // so nothing is asked (the default answer is used).

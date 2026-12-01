@@ -23,9 +23,10 @@
         </Border>
 
         <Rectangle Grid.Row="1" Classes="BottomRectangle" />
-        <Grid Grid.Row="1" HorizontalAlignment="Right" ColumnDefinitions="Auto Auto">
-            <Button x:Name="NoButton" Margin="0 0 -2 0" Classes="BottomButton" Click="OnNoClicked" Content="No" />
-            <Button x:Name="YesButton" Grid.Column="1" Classes="BottomButton" Click="OnYesClicked" Content="Yes" />
+        <Grid Grid.Row="1" HorizontalAlignment="Right" ColumnDefinitions="Auto Auto Auto">
+            <Button x:Name="CancelButton" Margin="0 0 -2 0" Classes="BottomButton" Click="OnCancelClicked" IsVisible="False" />
+            <Button x:Name="NoButton" Grid.Column="1" Margin="0 0 -2 0" Classes="BottomButton" Click="OnNoClicked" Content="No" />
+            <Button x:Name="YesButton" Grid.Column="2" Classes="BottomButton" Click="OnYesClicked" Content="Yes" />
         </Grid>
     </Grid>
 
