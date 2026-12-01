@@ -1163,6 +1163,22 @@
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Options" />
                                 <StackPanel Orientation="Horizontal">
+                                    <!--  Explorer's Advanced options: File contents  -->
+                                    <Button Classes="RibbonButton StateButton" VerticalAlignment="Stretch" ToolTip.Tip="Advanced options">
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                                <MenuItem Classes="MenuOption"
+                                                          Click="SearchFileContentsClicked"
+                                                          Header="File contents"
+                                                          IsChecked="{Binding SearchFileContents}"
+                                                          ToggleType="CheckBox" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF013;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Advanced&#x0a;options" />
+                                        </StackPanel>
+                                    </Button>
                                     <Button Classes="RibbonButton StateButton" Click="OnOpenFileLocationClicked" IsEnabled="{Binding SelectionNotEmpty}" VerticalAlignment="Stretch" ToolTip.Tip="Open the folder that contains the selected result">
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
                                             <TextBlock Classes="RibbonButtonIcon" Text="&#xF07C;" />

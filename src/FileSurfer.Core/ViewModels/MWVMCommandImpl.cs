@@ -1022,6 +1022,23 @@ public sealed partial class MainWindowViewModel
     private string? _lastSearchQuery;
 
     /// <summary>
+    /// Gets whether name words also match inside files (Search tab › Advanced options › File
+    /// contents). Local files only.
+    /// </summary>
+    public bool SearchFileContents
+    {
+        get => _searchFileContents;
+        private set => this.RaiseAndSetIfChanged(ref _searchFileContents, value);
+    }
+    private bool _searchFileContents;
+
+    public Task ToggleSearchFileContentsAsync()
+    {
+        SearchFileContents = !SearchFileContents;
+        return RerunSearchAsync();
+    }
+
+    /// <summary>
     /// Search tab › Location: search the current folder again (This PC off).
     /// </summary>
     public Task SearchCurrentFolderAsync()
@@ -1096,7 +1113,7 @@ public sealed partial class MainWindowViewModel
         IconLoadScheduler.Shared.CancelPending();
         FileEntries.Clear();
 
-        int? foundEntries = await _searchManager.SearchAsync(fs, searchQuery, roots, SearchSubfolders);
+        int? foundEntries = await _searchManager.SearchAsync(fs, searchQuery, roots, SearchSubfolders, SearchFileContents);
         if (foundEntries is 0)
             CurrentInfoMessage = EmptySearchMessage;
     }

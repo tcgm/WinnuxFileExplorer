@@ -3047,6 +3047,8 @@ public partial class MainWindow : Window
 
     private void SearchSubfoldersClicked(object? sender, RoutedEventArgs e) => _ = _viewModel?.ToggleSearchSubfoldersAsync();
 
+    private void SearchFileContentsClicked(object? sender, RoutedEventArgs e) => _ = _viewModel?.ToggleSearchFileContentsAsync();
+
     // ---- Dragging a column header sideways moves the column, as in Explorer; a plain click
     // still sorts. Handled on the way down, before the header button sees the release.
     private Border? _draggedHeader;

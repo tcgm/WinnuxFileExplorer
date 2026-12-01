@@ -145,9 +145,12 @@ public class SearchManager : IDisposable
         IFileSystem fileSystem,
         string searchQuery,
         IReadOnlyList<string> roots,
-        bool recursive
+        bool recursive,
+        bool searchContents = false
     )
     {
+        _searchContents = searchContents;
+        _contentsReadable = fileSystem.IsLocal(); // contents are read from local files only
         await _searchLock.WaitAsync();
         try
         {
@@ -319,7 +322,7 @@ public class SearchManager : IDisposable
         return result.IsOk ? result.Value : new DirectoryContents { Files = [], Dirs = [] };
     }
 
-    private static List<FileSystemEntryViewModel> GetFiles(
+    private List<FileSystemEntryViewModel> GetFiles(
         IFileSystem fileSystem,
         IReadOnlyList<FileEntryInfo> files,
         string query
@@ -328,7 +331,7 @@ public class SearchManager : IDisposable
             .Select(fileInfo => new FileSystemEntryViewModel(fileSystem, fileInfo))
             .ToList();
 
-    private static List<FileSystemEntryViewModel> GetDirs(
+    private List<FileSystemEntryViewModel> GetDirs(
         IFileSystem fileSystem,
         IReadOnlyList<DirectoryEntryInfo> dirs,
         string query
@@ -337,21 +340,35 @@ public class SearchManager : IDisposable
             .Select(entry => new FileSystemEntryViewModel(fileSystem, entry))
             .ToList();
 
-    // Name words plus Explorer's Refine filters (datemodified:, kind:, size:, type:).
-    private static IEnumerable<T> FilterPaths<T>(IEnumerable<T> entries, string query)
+    // Name words plus Explorer's Refine filters (datemodified:, kind:, size:, type:), and for
+    // local files content: and Advanced options › File contents (words found in the file).
+    private IEnumerable<T> FilterPaths<T>(IEnumerable<T> entries, string query)
         where T : IFileSystemEntry
     {
         SearchQuery parsed = SearchQuery.Parse(query);
         DateTime now = DateTime.Now;
+        bool contents = _searchContents && _contentsReadable;
         return entries.Where(entry =>
-            entry switch
+        {
+            if (entry is FileEntryInfo file)
             {
-                FileEntryInfo file => parsed.Matches(file.Name, false, file.LastModified, file.SizeB, now),
-                DirectoryEntryInfo dir => parsed.Matches(dir.Name, true, dir.LastModified, null, now),
-                _ => parsed.Matches(entry.Name, entry is DirectoryEntry, DateTime.MinValue, null, now),
+                if (!parsed.FiltersMatch(file.Name, false, file.LastModified, file.SizeB, now))
+                    return false;
+                if (parsed.Content is { } needle && (!_contentsReadable || !SearchQuery.FileContains(file.PathToEntry, [needle])))
+                    return false;
+                return parsed.NameMatches(file.Name) || (contents && parsed.Words.Count > 0 && SearchQuery.FileContains(file.PathToEntry, parsed.Words));
             }
-        );
+            // A content: filter only ever matches files.
+            if (parsed.Content is not null)
+                return false;
+            return entry is DirectoryEntryInfo dir
+                ? parsed.Matches(dir.Name, true, dir.LastModified, null, now)
+                : parsed.Matches(entry.Name, entry is DirectoryEntry, DateTime.MinValue, null, now);
+        });
     }
+
+    private bool _searchContents;
+    private bool _contentsReadable;
 
     public void Dispose()
     {

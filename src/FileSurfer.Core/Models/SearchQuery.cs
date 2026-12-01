@@ -58,22 +58,28 @@ public sealed partial class SearchQuery
     public string? Size { get; }
     public string? Type { get; }
 
-    private SearchQuery(IReadOnlyList<string> words, string? date, string? kind, string? size, string? type)
+    /// <summary>
+    /// Gets the text a file must contain (<c>content:"..."</c>, lowercase).
+    /// </summary>
+    public string? Content { get; }
+
+    private SearchQuery(IReadOnlyList<string> words, string? date, string? kind, string? size, string? type, string? content)
     {
         Words = words;
         DateModified = date;
         Kind = kind;
         Size = size;
         Type = type;
+        Content = content;
     }
 
     // key:"quoted value" or key:value, where date phrases may span two words.
-    [GeneratedRegex(@"\b(datemodified|kind|size|type):(?:""([^""]*)""|((?:this|last)\s+(?:week|month|year)|\S+))", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(datemodified|kind|size|type|content):(?:""([^""]*)""|((?:this|last)\s+(?:week|month|year)|\S+))", RegexOptions.IgnoreCase)]
     private static partial Regex FilterPattern();
 
     public static SearchQuery Parse(string query)
     {
-        string? date = null, kind = null, size = null, type = null;
+        string? date = null, kind = null, size = null, type = null, content = null;
         string rest = FilterPattern().Replace(query, m =>
         {
             string value = (m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value).Trim().ToLowerInvariant();
@@ -83,6 +89,7 @@ public sealed partial class SearchQuery
                 case "datemodified": date = value; break;
                 case "kind": kind = value; break;
                 case "size": size = value; break;
+                case "content": content = value.Length > 0 ? value : null; break;
                 default: type = value.StartsWith('.') ? value : "." + value; break;
             }
             return " ";
@@ -90,13 +97,13 @@ public sealed partial class SearchQuery
         string[] words = rest.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(w => w.ToLowerInvariant())
             .ToArray();
-        return new SearchQuery(words, date, kind, size, type);
+        return new SearchQuery(words, date, kind, size, type, content);
     }
 
     /// <summary>
     /// Gets whether the query has anything to search for.
     /// </summary>
-    public bool IsEmpty => Words.Count == 0 && DateModified is null && Kind is null && Size is null && Type is null;
+    public bool IsEmpty => Words.Count == 0 && DateModified is null && Kind is null && Size is null && Type is null && Content is null;
 
     /// <summary>
     /// Returns <paramref name="query"/> with the filter <paramref name="key"/> set to
@@ -116,13 +123,27 @@ public sealed partial class SearchQuery
     /// <summary>
     /// Gets whether an entry matches. <paramref name="now"/> anchors the date filters.
     /// </summary>
-    public bool Matches(string name, bool isDirectory, DateTime lastModified, long? sizeB, DateTime now)
+    public bool Matches(string name, bool isDirectory, DateTime lastModified, long? sizeB, DateTime now) =>
+        NameMatches(name) && FiltersMatch(name, isDirectory, lastModified, sizeB, now);
+
+    /// <summary>
+    /// Gets whether every name word appears in <paramref name="name"/>.
+    /// </summary>
+    public bool NameMatches(string name)
     {
         string lowerName = name.ToLowerInvariant();
         foreach (string word in Words)
             if (!lowerName.Contains(word, StringComparison.Ordinal))
                 return false;
+        return true;
+    }
 
+    /// <summary>
+    /// Gets whether an entry passes the Refine filters (date, kind, size, type), ignoring the
+    /// name words and <see cref="Content"/>.
+    /// </summary>
+    public bool FiltersMatch(string name, bool isDirectory, DateTime lastModified, long? sizeB, DateTime now)
+    {
         string ext = isDirectory ? string.Empty : Path.GetExtension(name).ToLowerInvariant();
         if (Type is not null && (isDirectory || !string.Equals(ext, Type, StringComparison.OrdinalIgnoreCase)))
             return false;
@@ -146,6 +167,45 @@ public sealed partial class SearchQuery
             return false;
 
         return true;
+    }
+
+    /// <summary>
+    /// The largest file whose contents are searched; bigger files are skipped, as are files that
+    /// look binary.
+    /// </summary>
+    public const long MaxContentSearchBytes = 20 * 1024 * 1024;
+
+    /// <summary>
+    /// Gets whether the text file at <paramref name="path"/> contains every one of
+    /// <paramref name="needles"/> (lowercase), case-insensitively. Binary files (a NUL in the
+    /// first 8 KB), files over <see cref="MaxContentSearchBytes"/> and unreadable files don't.
+    /// </summary>
+    public static bool FileContains(string path, IReadOnlyCollection<string> needles)
+    {
+        if (needles.Count == 0)
+            return true;
+        try
+        {
+            FileInfo info = new(path);
+            if (!info.Exists || info.Length > MaxContentSearchBytes)
+                return false;
+            using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            byte[] head = new byte[(int)Math.Min(8192, info.Length)];
+            int read = stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+            if (Array.IndexOf(head, (byte)0, 0, read) >= 0)
+                return false;
+            stream.Position = 0;
+            using StreamReader reader = new(stream, detectEncodingFromByteOrderMarks: true);
+            string text = reader.ReadToEnd();
+            foreach (string needle in needles)
+                if (text.IndexOf(needle, StringComparison.OrdinalIgnoreCase) < 0)
+                    return false;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static bool InSize(string size, long b) =>

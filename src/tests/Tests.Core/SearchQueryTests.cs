@@ -71,4 +71,37 @@ public class SearchQueryTests
         Assert.Equal("report datemodified:\"this week\" kind:picture", q);
         Assert.Equal("this week", SearchQuery.Parse(q).DateModified);
     }
+
+    [Fact]
+    public void Content_filter_is_parsed_and_leaves_the_name_words()
+    {
+        SearchQuery q = SearchQuery.Parse("report content:\"Quarterly Totals\"");
+        Assert.Equal(["report"], q.Words);
+        Assert.Equal("quarterly totals", q.Content);
+        Assert.False(q.IsEmpty);
+        Assert.True(SearchQuery.Parse("content:budget").Words.Count == 0);
+    }
+
+    [Fact]
+    public void File_contents_are_matched_case_insensitively_and_binaries_skipped()
+    {
+        string dir = Directory.CreateTempSubdirectory("winnux-content-").FullName;
+        try
+        {
+            string text = Path.Combine(dir, "notes.txt");
+            File.WriteAllText(text, "Meeting about the Quarterly Totals and the budget.");
+            string binary = Path.Combine(dir, "data.bin");
+            File.WriteAllBytes(binary, [.. "budget"u8, 0, 1, 2]);
+
+            Assert.True(SearchQuery.FileContains(text, ["quarterly totals"]));
+            Assert.True(SearchQuery.FileContains(text, ["budget", "meeting"])); // every word
+            Assert.False(SearchQuery.FileContains(text, ["budget", "missing"]));
+            Assert.False(SearchQuery.FileContains(binary, ["budget"]));
+            Assert.False(SearchQuery.FileContains(Path.Combine(dir, "gone.txt"), ["x"]));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
 }
