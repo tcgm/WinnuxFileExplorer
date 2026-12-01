@@ -199,6 +199,41 @@ public sealed partial class MainWindowViewModel
         Tabs.Remove(tab);
     }
 
+    /// <summary>
+    /// Moves <paramref name="tab"/> to <paramref name="index"/> in the strip (dragging a tab).
+    /// </summary>
+    public void MoveTab(FolderTab tab, int index)
+    {
+        int from = Tabs.IndexOf(tab);
+        if (from < 0)
+            return;
+        int to = Math.Clamp(index, 0, Tabs.Count - 1);
+        if (to != from)
+            Tabs.Move(from, to);
+    }
+
+    /// <summary>
+    /// The tab menu's "Duplicate tab": a new tab on the folder <paramref name="tab"/> shows.
+    /// </summary>
+    public Task DuplicateTabAsync(FolderTab tab) =>
+        tab.History.Current is { } location ? OpenTabAsync(location) : Task.CompletedTask;
+
+    /// <summary>
+    /// The tab menu's "Close other tabs" (<paramref name="rightOnly"/> false) and "Close tabs to
+    /// the right" (true), as in Windows 11.
+    /// </summary>
+    public async Task CloseOtherTabsAsync(FolderTab keep, bool rightOnly)
+    {
+        int keepIndex = Tabs.IndexOf(keep);
+        if (keepIndex < 0)
+            return;
+        // Closing the active tab switches to a neighbour first; show the kept one instead.
+        if (!ReferenceEquals(ActiveTab, keep) && (!rightOnly || Tabs.IndexOf(ActiveTab) > keepIndex))
+            await SwitchToTabAsync(keep);
+        foreach (FolderTab tab in Tabs.Where((t, i) => !ReferenceEquals(t, keep) && (!rightOnly || i > keepIndex)).ToList())
+            Tabs.Remove(tab);
+    }
+
     private Task CycleTabAsync(int step)
     {
         if (Tabs.Count < 2)

@@ -1765,7 +1765,7 @@
                 DockPanel.Dock="Top"
                 IsVisible="{Binding ShowTabs}">
             <StackPanel Orientation="Horizontal" Spacing="2">
-                <ItemsControl ItemsSource="{Binding Tabs}">
+                <ItemsControl x:Name="FolderTabsBar" ItemsSource="{Binding Tabs}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel Orientation="Horizontal" Spacing="2" />
@@ -1774,6 +1774,20 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:FolderTab">
                             <Border Classes="FolderTab" Classes.Active="{Binding IsActive}" PointerReleased="FolderTabPointerReleased">
+                                <!--  Windows 11's tab menu  -->
+                                <Border.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Classes="ContextMenuItem" Click="DuplicateTabClicked" Header="Duplicate tab" />
+                                        <Separator />
+                                        <MenuItem Classes="ContextMenuItem"
+                                                  Command="{Binding #FolderTabsBar.((vm:MainWindowViewModel)DataContext).CloseTabCommand}"
+                                                  CommandParameter="{Binding}"
+                                                  Header="Close tab"
+                                                  InputGesture="Ctrl+W" />
+                                        <MenuItem Classes="ContextMenuItem" Click="CloseOtherTabsClicked" Header="Close other tabs" />
+                                        <MenuItem Classes="ContextMenuItem" Click="CloseTabsToRightClicked" Header="Close tabs to the right" />
+                                    </ContextMenu>
+                                </Border.ContextMenu>
                                 <StackPanel Orientation="Horizontal">
                                     <Button Classes="FolderTabTitle"
                                             Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).SwitchTabCommand}"

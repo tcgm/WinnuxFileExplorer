@@ -65,6 +65,7 @@ public partial class MainWindow : Window
         SetupMarqueeSelection();
         SetupRibbonDropDown();
         SetupColumnHeaderDragging();
+        SetupTabDragging();
         SetupGroupHeaders();
         SetupDragAndDrop();
         BuildQuickAccessToolbar();
@@ -878,6 +879,94 @@ public partial class MainWindow : Window
     }
 
     // Middle-click closes a tab, as in browsers and Windows 11.
+    // The tab a tab-menu item was clicked for: the items inherit it as their DataContext; the
+    // menu's placement target is the fallback.
+    private static FolderTab? MenuTab(object? sender) =>
+        (sender as Control)?.DataContext as FolderTab
+        ?? (sender is Control c ? Avalonia.LogicalTree.LogicalExtensions.FindLogicalAncestorOfType<ContextMenu>(c) : null)?.PlacementTarget?.DataContext as FolderTab;
+
+    private void DuplicateTabClicked(object? sender, RoutedEventArgs e)
+    {
+        if (MenuTab(sender) is { } tab && _viewModel is { } vm)
+            _ = vm.DuplicateTabAsync(tab);
+    }
+
+    private void CloseOtherTabsClicked(object? sender, RoutedEventArgs e)
+    {
+        if (MenuTab(sender) is { } tab && _viewModel is { } vm)
+            _ = vm.CloseOtherTabsAsync(tab, rightOnly: false);
+    }
+
+    private void CloseTabsToRightClicked(object? sender, RoutedEventArgs e)
+    {
+        if (MenuTab(sender) is { } tab && _viewModel is { } vm)
+            _ = vm.CloseOtherTabsAsync(tab, rightOnly: true);
+    }
+
+    // ---- Dragging a tab sideways moves it, as in Windows 11; a plain click still switches to
+    // it. Handled on the way down, before the tab's button sees the release.
+    private Border? _draggedTab;
+    private Point _tabPressPoint;
+    private bool _tabDragging;
+
+    private void SetupTabDragging()
+    {
+        FolderTabsBar.AddHandler(PointerPressedEvent, TabDragPressed, RoutingStrategies.Tunnel);
+        FolderTabsBar.AddHandler(PointerMovedEvent, TabDragMoved, RoutingStrategies.Tunnel);
+        FolderTabsBar.AddHandler(PointerReleasedEvent, TabDragReleased, RoutingStrategies.Tunnel);
+    }
+
+    private void TabDragPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(FolderTabsBar).Properties.IsLeftButtonPressed)
+            return;
+        _draggedTab = (e.Source as Visual)?.FindAncestorOfType<Border>(includeSelf: true) is { } b
+            ? (b.Classes.Contains("FolderTab") ? b : b.FindAncestorOfType<Border>() is { } outer && outer.Classes.Contains("FolderTab") ? outer : null)
+            : null;
+        _tabPressPoint = e.GetPosition(FolderTabsBar);
+        _tabDragging = false;
+    }
+
+    private void TabDragMoved(object? sender, PointerEventArgs e)
+    {
+        if (_draggedTab is null || _tabDragging)
+            return;
+        if (Math.Abs(e.GetPosition(FolderTabsBar).X - _tabPressPoint.X) > 8)
+        {
+            _tabDragging = true;
+            _draggedTab.Opacity = 0.6;
+        }
+    }
+
+    private void TabDragReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        Border? dragged = _draggedTab;
+        bool dragging = _tabDragging;
+        _draggedTab = null;
+        _tabDragging = false;
+        if (dragged is null || !dragging)
+            return;
+        dragged.Opacity = 1;
+        e.Handled = true; // a drag, not a click
+
+        if (_viewModel is not { } vm || dragged.DataContext is not FolderTab tab)
+            return;
+        double x = e.GetPosition(FolderTabsBar).X;
+        // The drop slot: how many tabs (other than the dragged one) start left of the pointer.
+        List<Border> tabs = FolderTabsBar.GetVisualDescendants().OfType<Border>()
+            .Where(b => b.Classes.Contains("FolderTab") && b.DataContext is FolderTab)
+            .ToList();
+        int index = 0;
+        foreach (Border b in tabs)
+        {
+            if (ReferenceEquals(b, dragged) || b.TranslatePoint(new Point(0, 0), FolderTabsBar) is not { } p)
+                continue;
+            if (x > p.X + b.Bounds.Width / 2)
+                index++;
+        }
+        vm.MoveTab(tab, index);
+    }
+
     private void FolderTabPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
         if (e.InitialPressMouseButton == MouseButton.Middle && sender is Control { DataContext: FolderTab tab })
