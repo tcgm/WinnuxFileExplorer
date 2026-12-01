@@ -386,6 +386,26 @@ public sealed class LinuxIconProvider : BaseIconProvider
 
     // The MIME icon across the whole theme chain first, then its generic fallbacks
     // (image-x-generic, text-x-generic...), as the icon theme spec does.
+    // Drives get the theme's device icons, as in a desktop file manager: optical discs, USB
+    // sticks and cards, network locations; other drives (and themes without them) keep the
+    // bundled drive icon.
+    public override async Task<Bitmap> GetDriveIconAsync(DriveEntryInfo driveEntryInfo)
+    {
+        string? name = DriveIconName(driveEntryInfo);
+        if (name is not null && await GetNamedIconAsync(name, 48) is { } themed)
+            return themed;
+        return await base.GetDriveIconAsync(driveEntryInfo);
+    }
+
+    /// <summary>
+    /// The icon-theme name for a drive, or null for an ordinary disk.
+    /// </summary>
+    public static string? DriveIconName(DriveEntryInfo drive) =>
+        drive.Volume is { IsOptical: true } ? "drive-optical"
+        : drive.IsRemovable || drive.Volume is { IsRemovable: true } ? "drive-removable-media"
+        : drive.IsNetwork ? "folder-remote"
+        : null;
+
     // App icons: an absolute path, or a name looked up in the theme's apps directories (the
     // mimetypes directories' siblings) and /usr/share/pixmaps.
     public override Task<Bitmap?> GetNamedIconAsync(string iconName, int size) =>
@@ -396,8 +416,9 @@ public sealed class LinuxIconProvider : BaseIconProvider
                 if (Path.IsPathRooted(iconName))
                     return File.Exists(iconName) ? LoadIconFile(iconName, size) : null;
 
+                // The mimetypes directories' siblings: apps (programs), devices (drives) and places.
                 IEnumerable<string> dirs = _searchPaths
-                    .Select(p => Path.Combine(Path.GetDirectoryName(p) ?? p, "apps"))
+                    .SelectMany(p => new[] { "apps", "devices", "places" }.Select(kind => Path.Combine(Path.GetDirectoryName(p) ?? p, kind)))
                     .Concat(_searchPaths)
                     .Append("/usr/share/pixmaps")
                     .Distinct();
