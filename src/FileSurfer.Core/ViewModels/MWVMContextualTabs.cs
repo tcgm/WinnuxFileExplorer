@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using FileSurfer.Core.Extensions;
 using FileSurfer.Core.Models;
 using FileSurfer.Core.Services.Dialogs;
+using FileSurfer.Core.Services.FileOperations.Undoable;
 using ReactiveUI;
 
 namespace FileSurfer.Core.ViewModels;
@@ -297,11 +298,15 @@ public sealed partial class MainWindowViewModel
         foreach (FileSystemEntryViewModel archive in SelectedFiles.Where(e => e.IsArchived).ToArray())
         {
             string target = Path.Combine(destinationDir, fs.ArchiveManager.ExtractFolderName(archive.PathToEntry));
-            IResult result = await _dialogService.BackgroundDialogAsync<IResult>(
-                $"Extracting \"{archive.Name}\"",
+            ExtractArchive op = new(
+                fs.BinInteraction,
+                target,
                 (r, ct) => fs.ArchiveManager.ExtractArchiveToAsync(archive.PathToEntry, target, r, ct)
             );
+            IResult result = await _dialogService.BackgroundDialogAsync<IResult>($"Extracting \"{archive.Name}\"", op.InvokeAsync);
             ShowIfError(result);
+            if (result.IsOk && op.Created.Count > 0)
+                _undoRedoHistory.AddNewNode(op);
         }
         HardReload();
     }

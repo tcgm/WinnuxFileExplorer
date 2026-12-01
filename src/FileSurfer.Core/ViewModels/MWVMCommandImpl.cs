@@ -1351,11 +1351,15 @@ public sealed partial class MainWindowViewModel
             string destination = Path.IsPathRooted(choice.Destination)
                 ? choice.Destination
                 : LocalPathTools.Combine(cd, choice.Destination);
-            IResult result = await _dialogService.BackgroundDialogAsync<IResult>(
-                $"Extracting \"{archive.Name}\"",
+            ExtractArchive op = new(
+                fs.BinInteraction,
+                destination,
                 (r, ct) => fs.ArchiveManager.ExtractArchiveToAsync(archive.PathToEntry, destination, r, ct)
             );
+            IResult result = await _dialogService.BackgroundDialogAsync<IResult>($"Extracting \"{archive.Name}\"", op.InvokeAsync);
             ShowIfError(result);
+            if (result.IsOk && op.Created.Count > 0)
+                _undoRedoHistory.AddNewNode(op);
             if (choice.ShowWhenDone && Directory.Exists(destination))
                 OpenNewWindow?.Invoke(destination);
         }
