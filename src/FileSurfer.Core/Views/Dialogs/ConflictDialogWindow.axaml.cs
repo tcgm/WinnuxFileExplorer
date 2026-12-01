@@ -38,6 +38,7 @@ public partial class ConflictDialogWindow : Window
         SourceDate.Text = Date(conflict.Source.Modified, conflict.Destination.Modified);
         DestDate.Text = Date(conflict.Destination.Modified, conflict.Source.Modified);
         ToolTip.SetTip(FirstChoice, "The file already there goes to the Recycle Bin");
+        ThirdChoice.IsVisible = true;
     }
 
     /// <summary>
@@ -76,6 +77,8 @@ public partial class ConflictDialogWindow : Window
     private void FirstClicked(object? sender, RoutedEventArgs? e) => Close((0, ForAllBox.IsChecked == true));
 
     private void SecondClicked(object? sender, RoutedEventArgs? e) => Close((1, ForAllBox.IsChecked == true));
+
+    private void ThirdClicked(object? sender, RoutedEventArgs? e) => Close((2, false));
 
     private void CancelClicked(object? sender, RoutedEventArgs? e) => Close(null);
 

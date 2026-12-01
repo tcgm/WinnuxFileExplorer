@@ -31,6 +31,9 @@ public abstract class TransferFilesTo : UndoableFileOperation
 
     private sealed record RemovedEmptyDir(string Path) : Step;
 
+    // "Keep both" on a move: the file was moved and renamed; undo moves it back and renames it.
+    private sealed record MovedAs(string From, string To) : Step;
+
     private readonly IFileInfoProvider _infoProvider;
     private readonly IPathTools _pathTools;
     private readonly string _destinationDir;
@@ -38,7 +41,13 @@ public abstract class TransferFilesTo : UndoableFileOperation
     private readonly IConflictResolver? _conflicts;
     private readonly IBinInteraction? _bin;
     private readonly List<Step>[] _journal;
+    private readonly IFileSystemEntry[] _entries;
     private bool _cancelled;
+
+    // "Let me decide for each file": the answers by destination path, and whether folder
+    // clashes are merged without asking (the decisions already cover their files).
+    private Dictionary<string, KeepChoice>? _decisions;
+    private readonly HashSet<string> _resolvedTargets = new(StringComparer.Ordinal);
 
     private protected TransferFilesTo(
         IFileInfoProvider infoProvider,
@@ -58,12 +67,17 @@ public abstract class TransferFilesTo : UndoableFileOperation
         _conflicts = conflicts;
         _bin = bin;
         _journal = entries.Select(_ => new List<Step>()).ToArray();
+        _entries = entries;
     }
 
     protected override IResult InvokeAction(IFileSystemEntry entry, int index)
     {
         if (index == 0)
+        {
             _cancelled = false;
+            _decisions = null;
+            _resolvedTargets.Clear();
+        }
         List<Step> log = _journal[index];
         log.Clear();
         if (_cancelled)
@@ -116,7 +130,7 @@ public abstract class TransferFilesTo : UndoableFileOperation
         if (_pathTools.PathsAreEqual(source, target))
             return SimpleResult.Ok();
 
-        switch (_conflicts!.ResolveFolder(new FolderConflict(name, source, target, _move)))
+        switch (_decisions is not null ? FolderConflictChoice.Merge : _conflicts!.ResolveFolder(new FolderConflict(name, source, target, _move)))
         {
             case FolderConflictChoice.Cancel:
                 _cancelled = true;
@@ -160,9 +174,38 @@ public abstract class TransferFilesTo : UndoableFileOperation
         if (_pathTools.PathsAreEqual(source, target))
             return SimpleResult.Ok();
 
-        FileConflictChoice choice = _conflicts!.ResolveFile(
-            new FileConflict(name, ConflictSide.Of(source), ConflictSide.Of(target), _move)
-        );
+        if (_decisions is null)
+        {
+            FileConflictChoice asked = _conflicts!.ResolveFile(
+                new FileConflict(name, ConflictSide.Of(source), ConflictSide.Of(target), _move)
+            );
+            if (asked == FileConflictChoice.DecideEach)
+            {
+                if (_conflicts.DecideEach(ScanConflicts()) is not { } decided)
+                {
+                    _cancelled = true;
+                    return SimpleResult.Ok();
+                }
+                _decisions = new Dictionary<string, KeepChoice>(decided, StringComparer.Ordinal);
+            }
+            else
+                return ApplyFileChoice(asked, source, name, destinationDir, target, log);
+        }
+
+        _resolvedTargets.Add(target);
+        return _decisions.TryGetValue(target, out KeepChoice keep)
+            ? keep switch
+            {
+                KeepChoice.Source => ApplyFileChoice(FileConflictChoice.Replace, source, name, destinationDir, target, log),
+                KeepChoice.Both => KeepBoth(source, name, destinationDir, log),
+                _ => SimpleResult.Ok(),
+            }
+            : SimpleResult.Ok(); // not in the list (appeared later): leave it
+    }
+
+    private IResult ApplyFileChoice(FileConflictChoice choice, string source, string name, string destinationDir, string target, List<Step> log)
+    {
+        _resolvedTargets.Add(target);
         if (choice == FileConflictChoice.Cancel)
         {
             _cancelled = true;
@@ -174,12 +217,84 @@ public abstract class TransferFilesTo : UndoableFileOperation
         // The replaced file goes to the Recycle Bin so that undo can put it back.
         if (_bin?.MoveFileToTrash(target) is { IsOk: true })
             log.Add(new Trashed(target, false));
-        else if (!_conflicts.ConfirmPermanentReplace(target))
+        else if (!_conflicts!.ConfirmPermanentReplace(target))
             return SimpleResult.Ok();
         else if (FileIoHandler.DeleteFile(target) is { IsOk: false } deleteError)
             return deleteError;
 
         return Place(source, false, destinationDir, target, log);
+    }
+
+    /// <summary>
+    /// Every file clash the operation will meet that isn't answered yet (for "Let me decide for
+    /// each file"), looking inside folders that will be merged.
+    /// </summary>
+    private List<FileConflict> ScanConflicts()
+    {
+        List<FileConflict> found = [];
+        void Visit(string source, bool isDir, string name, string destinationDir)
+        {
+            if (Token.IsCancellationRequested)
+                return;
+            string target = _pathTools.Combine(destinationDir, name);
+            ExistsInfo existing = _infoProvider.Exists(target);
+            if (!isDir && existing.AsFile && !_resolvedTargets.Contains(target) && !_pathTools.PathsAreEqual(source, target))
+                found.Add(new FileConflict(name, ConflictSide.Of(source), ConflictSide.Of(target), _move));
+            else if (isDir && existing.AsDir && _infoProvider.GetPathEntries(source, includeHidden: true, includeOs: true) is { IsOk: true } contents)
+            {
+                foreach (DirectoryEntryInfo dir in contents.Value.Dirs)
+                    Visit(dir.PathToEntry, true, dir.Name, target);
+                foreach (FileEntryInfo file in contents.Value.Files)
+                    Visit(file.PathToEntry, false, file.Name, target);
+            }
+        }
+        foreach (IFileSystemEntry entry in _entries)
+            Visit(entry.PathToEntry, entry is DirectoryEntry, entry.Name, _destinationDir);
+        return found;
+    }
+
+    /// <summary>
+    /// "Keep both": the incoming file lands next to the existing one as "name (2).ext" (the
+    /// first free number). It is placed in a scratch folder in the destination, renamed there and
+    /// moved in, so nothing is ever overwritten.
+    /// </summary>
+    private IResult KeepBoth(string source, string name, string destinationDir, List<Step> log)
+    {
+        string newName = NumberedName(destinationDir, name);
+        string scratchName = ".winnux-keepboth-" + Guid.NewGuid().ToString("N")[..8];
+        string scratch = _pathTools.Combine(destinationDir, scratchName);
+        if (FileIoHandler.NewDirAt(destinationDir, scratchName) is { IsOk: false } made)
+            return made;
+        try
+        {
+            IResult placed = _move ? FileIoHandler.MoveFileTo(source, scratch) : FileIoHandler.CopyFileTo(source, scratch);
+            if (!placed.IsOk)
+                return placed;
+            if (FileIoHandler.RenameFileAt(_pathTools.Combine(scratch, name), newName) is { IsOk: false } renamed)
+                return renamed;
+            IResult moved = FileIoHandler.MoveFileTo(_pathTools.Combine(scratch, newName), destinationDir);
+            if (!moved.IsOk)
+                return moved;
+            string final = _pathTools.Combine(destinationDir, newName);
+            log.Add(_move ? new MovedAs(source, final) : new Created(final, false));
+            return SimpleResult.Ok();
+        }
+        finally
+        {
+            FileIoHandler.DeleteDir(scratch);
+        }
+    }
+
+    private string NumberedName(string dir, string name)
+    {
+        string stem = System.IO.Path.GetFileNameWithoutExtension(name);
+        string ext = System.IO.Path.GetExtension(name);
+        for (int n = 2; ; n++)
+        {
+            string candidate = $"{stem} ({n}){ext}";
+            if (!_infoProvider.Exists(_pathTools.Combine(dir, candidate)).AsPath)
+                return candidate;
+        }
     }
 
     private IResult Place(string source, bool isDir, string destinationDir, string target, List<Step> log)
@@ -248,6 +363,17 @@ public abstract class TransferFilesTo : UndoableFileOperation
                 return _bin is null
                     ? SimpleResult.Error($"\"{t.Path}\" can't be restored.")
                     : t.IsDir ? _bin.RestoreDir(t.Path) : _bin.RestoreFile(t.Path);
+
+            case MovedAs ma:
+            {
+                string backDir = _pathTools.GetParentDir(ma.From);
+                string originalName = _pathTools.GetFileName(ma.From);
+                if (DestinationConflict.Check(_infoProvider, backDir, originalName) is { } conflict)
+                    return conflict;
+                if (FileIoHandler.MoveFileTo(ma.To, backDir) is { IsOk: false } back)
+                    return back;
+                return FileIoHandler.RenameFileAt(_pathTools.Combine(backDir, _pathTools.GetFileName(ma.To)), originalName);
+            }
 
             case RemovedEmptyDir r:
                 return _infoProvider.Exists(r.Path).AsDir

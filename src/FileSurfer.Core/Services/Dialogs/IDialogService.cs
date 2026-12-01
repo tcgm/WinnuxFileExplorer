@@ -257,6 +257,14 @@ public interface IDialogService
     /// <summary>
     /// Shows "Confirm Folder Replace" (merge?) for one folder conflict.
     /// </summary>
+    /// <summary>
+    /// Explorer's "Let me decide for each file" list: which version(s) of each clashing file to
+    /// keep (by destination path); null on Cancel.
+    /// </summary>
+    public Task<System.Collections.Generic.IReadOnlyDictionary<string, FileOperations.KeepChoice>?> DecideEachDialogAsync(
+        System.Collections.Generic.IReadOnlyList<FileOperations.FileConflict> conflicts
+    );
+
     public Task<FileOperations.ConflictAnswer<FileOperations.FolderConflictChoice>> FolderConflictDialogAsync(
         FileOperations.FolderConflict conflict
     );

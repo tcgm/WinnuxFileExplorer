@@ -48,6 +48,13 @@
                 </StackPanel>
             </Button>
 
+            <Button x:Name="ThirdChoice" Classes="Choice" Click="ThirdClicked" IsVisible="False">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock FontSize="16" Foreground="#0063B1" Text="☷" VerticalAlignment="Center" />
+                    <TextBlock FontSize="13" Text="Let me decide for each file" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
             <!--  Compare info for both files  -->
             <Grid x:Name="CompareGrid" Margin="0 8 0 0" ColumnDefinitions="* 16 *" RowDefinitions="Auto Auto Auto">
                 <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Text="File being copied" x:Name="SourceHeader" />

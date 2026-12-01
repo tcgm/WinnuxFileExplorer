@@ -239,8 +239,18 @@ public sealed class AvaloniaDialogService : IDialogService
             {
                 null => new FileOperations.ConflictAnswer<FileOperations.FileConflictChoice>(FileOperations.FileConflictChoice.Cancel, false),
                 { Choice: 0 } a => new(FileOperations.FileConflictChoice.Replace, a.ForAll),
+                { Choice: 2 } => new(FileOperations.FileConflictChoice.DecideEach, false),
                 { } a => new(FileOperations.FileConflictChoice.Skip, a.ForAll),
             };
+        });
+
+    public Task<System.Collections.Generic.IReadOnlyDictionary<string, FileOperations.KeepChoice>?> DecideEachDialogAsync(
+        System.Collections.Generic.IReadOnlyList<FileOperations.FileConflict> conflicts
+    ) =>
+        Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            DecideEachWindow dialog = new(conflicts) { Topmost = true };
+            return await AskConflict(owner => dialog.ShowDialog<System.Collections.Generic.IReadOnlyDictionary<string, FileOperations.KeepChoice>?>(owner));
         });
 
     public Task<FileOperations.ConflictAnswer<FileOperations.FolderConflictChoice>> FolderConflictDialogAsync(

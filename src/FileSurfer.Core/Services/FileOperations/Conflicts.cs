@@ -14,6 +14,26 @@ public enum FileConflictChoice
     Replace,
     Skip,
     Cancel,
+
+    /// <summary>
+    /// "Let me decide for each file": every clash of the operation is listed at once.
+    /// </summary>
+    DecideEach,
+}
+
+/// <summary>
+/// Which version(s) to keep, for one file in "Let me decide for each file".
+/// </summary>
+public enum KeepChoice
+{
+    /// <summary>The file being copied or moved (it replaces the one there).</summary>
+    Source,
+
+    /// <summary>The file already there (the incoming one is skipped).</summary>
+    Destination,
+
+    /// <summary>Both: the incoming file gets a numbered name ("a (2).txt").</summary>
+    Both,
 }
 
 /// <summary>
@@ -83,6 +103,14 @@ public interface IConflictResolver
     /// skip it, or cancel the operation.
     /// </summary>
     public InUseChoice ResolveInUse(string path, bool move) => InUseChoice.Skip;
+
+    /// <summary>
+    /// "Let me decide for each file": what to keep for each clash (by destination path), or
+    /// null to cancel the operation.
+    /// </summary>
+    public System.Collections.Generic.IReadOnlyDictionary<string, KeepChoice>? DecideEach(
+        System.Collections.Generic.IReadOnlyList<FileConflict> conflicts
+    ) => null;
 }
 
 /// <summary>
@@ -111,10 +139,14 @@ public sealed class DialogConflictResolver(IDialogService dialogs) : IConflictRe
             return all;
         if (Ask(() => dialogs.FileConflictDialogAsync(conflict)) is not { } answer)
             return FileConflictChoice.Skip;
-        if (answer.ForAll && answer.Choice != FileConflictChoice.Cancel)
+        if (answer.ForAll && answer.Choice is FileConflictChoice.Replace or FileConflictChoice.Skip)
             _allFiles = answer.Choice;
         return answer.Choice;
     }
+
+    public System.Collections.Generic.IReadOnlyDictionary<string, KeepChoice>? DecideEach(
+        System.Collections.Generic.IReadOnlyList<FileConflict> conflicts
+    ) => Ask(() => dialogs.DecideEachDialogAsync(conflicts));
 
     public FolderConflictChoice ResolveFolder(FolderConflict conflict)
     {

@@ -1,0 +1,72 @@
+<Window x:Class="FileSurfer.Core.Views.Dialogs.DecideEachWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:dlg="clr-namespace:FileSurfer.Core.Views.Dialogs"
+        Width="640"
+        Height="460"
+        MinWidth="480"
+        MinHeight="300"
+        d:DesignHeight="460"
+        d:DesignWidth="640"
+        x:DataType="dlg:DecideEachWindow"
+        Classes="DialogWindow"
+        Title="File Conflicts"
+        mc:Ignorable="d">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://FileSurfer.Core/Views/Dialogs/DialogWindowStyle.axaml" />
+    </Window.Styles>
+
+    <!--  Explorer's "Which files do you want to keep?": both versions side by side  -->
+    <Grid Classes="MainGrid" RowDefinitions="Auto Auto * Auto 45">
+        <StackPanel Margin="20 16 20 6" Spacing="4">
+            <TextBlock x:Name="HeadlineBlock" FontSize="15" Foreground="#003399" Text="Which files do you want to keep?" />
+            <TextBlock FontSize="12"
+                       Foreground="{DynamicResource TextColor}"
+                       Text="If you select both versions, the copied file will have a number added to its name."
+                       TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="20 6 20 4" ColumnDefinitions="* 12 *">
+            <CheckBox x:Name="AllSourceBox" Click="AllSourceClicked" FontSize="12" FontWeight="SemiBold" />
+            <CheckBox x:Name="AllDestinationBox" Grid.Column="2" Click="AllDestinationClicked" FontSize="12" FontWeight="SemiBold" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="2" Margin="20 0">
+            <ItemsControl x:Name="RowsList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="dlg:DecideEachRow">
+                        <StackPanel Margin="0 6" Spacing="2">
+                            <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <Grid ColumnDefinitions="* 12 *">
+                                <CheckBox IsChecked="{Binding KeepSource, Mode=TwoWay}">
+                                    <StackPanel>
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Text="{Binding SourceDate}" />
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Opacity="0.75" Text="{Binding SourceSize}" />
+                                    </StackPanel>
+                                </CheckBox>
+                                <CheckBox Grid.Column="2" IsChecked="{Binding KeepDestination, Mode=TwoWay}">
+                                    <StackPanel>
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Text="{Binding DestinationDate}" />
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Opacity="0.75" Text="{Binding DestinationSize}" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </Grid>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <TextBlock x:Name="SummaryBlock" Grid.Row="3" Margin="20 6" FontSize="12" Foreground="{DynamicResource TextColor}" Opacity="0.8" />
+
+        <Rectangle Grid.Row="4" Classes="BottomRectangle" />
+        <Grid Grid.Row="4" HorizontalAlignment="Right" ColumnDefinitions="Auto Auto">
+            <Button Margin="0 0 -2 0" Classes="BottomButton" Click="CancelClicked" Content="Cancel" />
+            <Button x:Name="ContinueButton" Grid.Column="1" Classes="BottomButton" Click="ContinueClicked" Content="Continue" />
+        </Grid>
+    </Grid>
+
+</Window>
