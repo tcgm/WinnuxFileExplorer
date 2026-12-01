@@ -9,6 +9,23 @@ public class FolderViewStoreTests
     private static readonly FolderView Details = new(DisplayMode.ListView, SortBy.Name, false, GroupBy.Type);
 
     [Fact]
+    public void Columns_round_trip_and_old_views_have_none()
+    {
+        FolderViewStore store = new();
+        DetailsColumns columns = new() { Name = 333, ShowCreated = true, Order = "Size,Type,Modified,Created" };
+        store.Set("local:/photos", Icons with { Columns = columns });
+
+        FolderViewStore loaded = FolderViewStore.FromJson(store.ToJson());
+        Assert.Equal(columns, loaded.Get("local:/photos")?.Columns);
+
+        FolderViewStore old = FolderViewStore.FromJson(
+            """{"folders":{"local:/a":{"View":"ListView","Sort":"Name","SortReversed":false,"Group":"None"}}}"""
+        );
+        Assert.Null(old.Get("local:/a")?.Columns);
+        Assert.Equal(DisplayMode.ListView, old.Get("local:/a")?.View);
+    }
+
+    [Fact]
     public void RemembersPerFolder()
     {
         FolderViewStore store = new();

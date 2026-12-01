@@ -180,7 +180,16 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// <summary>
     /// Gets the currently active sorting mode and direction.
     /// </summary>
-    public DetailsColumnWidths ColumnWidths { get; } = new();
+    public DetailsColumnWidths ColumnWidths { get; } = CreateColumnWidths();
+
+    // Restored from settings before any folder applies its own columns.
+    private static DetailsColumnWidths CreateColumnWidths()
+    {
+        DetailsColumnWidths columns = new();
+        if (FileSurferSettings.DetailsColumns is { } saved)
+            columns.Restore(saved);
+        return columns;
+    }
 
     /// <summary>
     /// Gets the currently active sorting mode and direction.
@@ -365,12 +374,13 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
     private bool _applyingFolderView;
 
-    private static FolderView CurrentFolderView =>
+    private FolderView CurrentFolderView =>
         new(
             FileSurferSettings.DisplayMode,
             FileSurferSettings.SortingMode,
             FileSurferSettings.SortReversed,
-            FileSurferSettings.GroupBy
+            FileSurferSettings.GroupBy,
+            ColumnWidths.Snapshot()
         );
 
     private static string FolderKey(Location location)
@@ -417,6 +427,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             FileSurferSettings.SortingMode = view.Sort;
             FileSurferSettings.SortReversed = view.SortReversed;
             this.RaisePropertyChanged(nameof(SortInfo));
+            if ((view.Columns ?? defaults?.Columns) is { } columns)
+                ColumnWidths.Restore(columns);
             if (FileSurferSettings.GroupBy != view.Group)
                 ApplyGroupBy(view.Group);
             if (FileSurferSettings.DisplayMode != view.View)
@@ -1456,10 +1468,12 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             _session.ForgetFrequentFolder(entry.PathToEntry)
         );
 
-        // Details columns: restored from settings, saved whenever they change.
-        if (FileSurferSettings.DetailsColumns is { } savedColumns)
-            ColumnWidths.Restore(savedColumns);
-        ColumnWidths.PropertyChanged += (_, _) => FileSurferSettings.DetailsColumns = ColumnWidths.Snapshot();
+        // Details columns: saved whenever they change, and remembered for the current folder.
+        ColumnWidths.PropertyChanged += (_, _) =>
+        {
+            FileSurferSettings.DetailsColumns = ColumnWidths.Snapshot();
+            RememberFolderView();
+        };
 
         _recordVisits = true;
         StartupTrace.Mark("view model: commands created");

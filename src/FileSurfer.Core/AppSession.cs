@@ -121,6 +121,12 @@ public sealed class AppSession : IDisposable
             FileSurferSettings.SortReversed,
             FileSurferSettings.GroupBy
         );
+        // Defaults saved before columns were kept per folder take the columns the user had.
+        if (FolderViews.Defaults.Columns is null)
+            FolderViews.Defaults = FolderViews.Defaults with
+            {
+                Columns = FileSurferSettings.DetailsColumns ?? new DetailsColumns(),
+            };
 
         // Pinning or unpinning changes which frequent folders are shown.
         QuickAccess.CollectionChanged += (_, _) => RefreshFrequentFolders();

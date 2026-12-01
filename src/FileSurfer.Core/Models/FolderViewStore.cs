@@ -7,13 +7,15 @@ using System.Text.Json.Serialization;
 namespace FileSurfer.Core.Models;
 
 /// <summary>
-/// How a folder is displayed: view mode, sort and grouping.
+/// How a folder is displayed: view mode, sort, grouping and the Details columns (shown
+/// columns, order and widths; <see langword="null"/> in views saved before they were kept).
 /// </summary>
 public sealed record FolderView(
     DisplayMode View,
     SortBy Sort,
     bool SortReversed,
-    GroupBy Group
+    GroupBy Group,
+    DetailsColumns? Columns = null
 );
 
 /// <summary>
