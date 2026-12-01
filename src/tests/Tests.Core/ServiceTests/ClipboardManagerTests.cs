@@ -327,7 +327,7 @@ public class ClipboardManagerTests
         );
 
         Assert.True(result.IsOk);
-        Assert.Null(result.Value);
+        Assert.IsType<TransferAcrossFileSystems>(result.Value); // undoable
     }
 
     [Fact]

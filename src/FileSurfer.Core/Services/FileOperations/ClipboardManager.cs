@@ -309,10 +309,10 @@ public class ClipboardManager : IClipboardManager
         {
             PasteType.Copy when destIsSame => await DuplicateSameFs(clip, destination, reporter, ct),
             PasteType.Copy when fsIsSame => await CopySameFs(clip, destination, reporter, ct, conflicts),
-            PasteType.Copy => await UploadFiles(clip, destination, reporter, ct),
+            PasteType.Copy => await TransferAcross(clip, destination, false, reporter, ct, conflicts),
             PasteType.Cut when destIsSame => CutSameDirectoryResult,
             PasteType.Cut when fsIsSame => await MoveSameFs(clip, destination, reporter, ct, conflicts),
-            PasteType.Cut => await UploadAndDelete(clip, destination, reporter, ct),
+            PasteType.Cut => await TransferAcross(clip, destination, true, reporter, ct, conflicts),
             _ => throw new UnreachableException(),
         };
 
@@ -335,130 +335,26 @@ public class ClipboardManager : IClipboardManager
         return result;
     }
 
-    private static ValueResult<FileTransferStream> ToFileTransferStream(
-        IFileSystemEntry e,
-        IFileInfoProvider infoProvider
-    ) => FileTransferStream.FromInfoProvider(infoProvider, e.PathToEntry);
-
-    private static ValueResult<DirTransferStream> ToDirTransferStream(
-        IFileSystemEntry e,
-        IFileInfoProvider infoProvider,
-        bool includeHidden,
-        bool includeOs
-    ) => DirTransferStream.FromInfoProvider(infoProvider, e.PathToEntry, includeHidden, includeOs);
-
-    private static ValueResult<(FileTransferStream[], DirTransferStream[])> GetStreams(
-        ClipboardSnapshot clip
-    )
-    {
-        bool includeHidden = FileSurferSettings.ShowHiddenFiles;
-        bool includeOs = FileSurferSettings.ShowProtectedFiles;
-        IFileInfoProvider infoProvider = clip.OriginFs.FileInfoProvider;
-
-        List<ValueResult<FileTransferStream>> fileResults = clip.Entries
-            .Where(e => e is FileEntry)
-            .Select(e => ToFileTransferStream(e, infoProvider))
-            .ToList();
-
-        List<ValueResult<DirTransferStream>> dirResults = clip.Entries
-            .Where(e => e is DirectoryEntry)
-            .Select(e => ToDirTransferStream(e, infoProvider, includeHidden, includeOs))
-            .ToList();
-
-        IResult? errResult = fileResults
-            .Cast<IResult>()
-            .Concat(dirResults)
-            .FirstOrDefault(r => !r.IsOk);
-
-        if (errResult is not null)
-        {
-            foreach (ValueResult<FileTransferStream> r in fileResults.Where(r => r.IsOk))
-                r.Value.Dispose();
-            foreach (ValueResult<DirTransferStream> r in dirResults.Where(r => r.IsOk))
-                r.Value.Dispose();
-
-            return ValueResult<(FileTransferStream[], DirTransferStream[])>.Error(errResult);
-        }
-        return (
-            fileResults.Select(r => r.Value).ToArray(),
-            dirResults.Select(r => r.Value).ToArray()
-        ).OkResult();
-    }
-
-    private static async Task<OpResult> UploadAndDelete(
+    // Between file systems (local and SFTP): undoable, with the conflict dialogs.
+    private static async Task<OpResult> TransferAcross(
         ClipboardSnapshot clip,
         Location destination,
+        bool move,
         ProgressReporter reporter,
-        CancellationToken ct
+        CancellationToken ct,
+        IConflictResolver? conflicts
     )
     {
-        OpResult result = await UploadFiles(clip, destination, reporter, ct);
-        if (!result.IsOk)
-            return result;
-
-        IFileIoHandler f = clip.OriginFs.FileIoHandler;
-        foreach (IFileSystemEntry e in clip.Entries)
-        {
-            IResult r = e is FileEntry ? f.DeleteFile(e.PathToEntry) : f.DeleteDir(e.PathToEntry);
-            if (!r.IsOk)
-                return OpResult.Error(r);
-        }
-
-        return OpResult.Ok(null);
-    }
-
-    private static async Task<OpResult> UploadFiles(
-        ClipboardSnapshot clip,
-        Location destination,
-        ProgressReporter reporter,
-        CancellationToken ct
-    )
-    {
-        var streamsR = await Task.Run(() => GetStreams(clip));
-        if (!streamsR.IsOk)
-            return OpResult.Error(streamsR);
-
-        (FileTransferStream[] files, DirTransferStream[] dirs) = streamsR.Value;
-
-        IResult result = await UploadAll(files, dirs, destination, reporter, ct);
-        foreach (IDisposable d in files.Cast<IDisposable>().Concat(dirs))
-            d.Dispose();
-
-        return result.IsOk ? OpResult.Ok(null) : OpResult.Error(result);
-    }
-
-    private static async Task<IResult> UploadAll(
-        FileTransferStream[] files,
-        DirTransferStream[] dirs,
-        Location destination,
-        ProgressReporter reporter,
-        CancellationToken ct
-    )
-    {
-        CountingReporter rep = new(reporter, files.Length + dirs.Length);
-        IFileIoHandler f = destination.FileSystem.FileIoHandler;
-
-        foreach (FileTransferStream file in files)
-        {
-            rep.ReportItem($"Transferring file: \"{file.Name}\"");
-            IResult r = await f.WriteFileStreamAsync(
-                file,
-                destination.Path,
-                ProgressReporter.None,
-                ct
-            );
-            if (!r.IsOk)
-                return r;
-        }
-        foreach (DirTransferStream dir in dirs)
-        {
-            rep.ReportItem($"Writing directory: \"{dir.Name}\"");
-            IResult r = await f.WriteDirStreamAsync(dir, destination.Path, reporter, ct);
-            if (!r.IsOk)
-                return r;
-        }
-
-        return SimpleResult.Ok();
+        TransferAcrossFileSystems op = new(
+            clip.OriginFs,
+            destination.FileSystem,
+            clip.Entries,
+            destination.Path,
+            move,
+            conflicts
+        );
+        IResult result = await op.InvokeAsync(reporter, ct);
+        return result.IsOk ? OpResult.Ok(op) : OpResult.Error(result);
     }
 
     private static async Task<OpResult> CopySameFs(
