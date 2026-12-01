@@ -66,6 +66,7 @@ public partial class MainWindow : Window
         SetupRibbonDropDown();
         SetupColumnHeaderDragging();
         SetupTabDragging();
+        SetupSearchAsYouType();
         SetupGroupHeaders();
         SetupDragAndDrop();
         BuildQuickAccessToolbar();
@@ -2198,12 +2199,49 @@ public partial class MainWindow : Window
         button.Flyout = flyout;
     }
 
+    // ---- Search as you type, as in Explorer: a pause in typing starts the search (local
+    // folders only; a remote search walks the server, so Enter starts it there).
+    private DispatcherTimer? _searchAsYouType;
+    private string? _lastTypedSearch;
+
+    private void SetupSearchAsYouType()
+    {
+        _searchAsYouType = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+        _searchAsYouType.Tick += (_, _) =>
+        {
+            _searchAsYouType.Stop();
+            if (_viewModel is not { } vm || !SearchBox.IsFocused)
+                return;
+            string text = SearchBox.Text ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                // Clearing the box goes back to the folder.
+                if (vm.Searching)
+                    vm.CancelSearchCommand.Execute().Subscribe();
+                _lastTypedSearch = null;
+                return;
+            }
+            if (text == _lastTypedSearch || !(vm.IsLocal || vm.SearchThisPc))
+                return;
+            _lastTypedSearch = text;
+            vm.SearchCommand.Execute(text).Subscribe();
+        };
+        SearchBox.TextChanged += (_, _) =>
+        {
+            if (!SearchBox.IsFocused)
+                return; // set by code (navigation, Refine)
+            _searchAsYouType.Stop();
+            _searchAsYouType.Start();
+        };
+    }
+
     private void RefineSearch(string key, string value)
     {
         if (_viewModel is null)
             return;
         string query = SearchQuery.WithFilter(SearchBox.Text ?? string.Empty, key, value);
         SearchBox.Text = query;
+        _lastTypedSearch = query;
         _viewModel.SearchCommand.Execute(query).Subscribe();
     }
 
@@ -3329,6 +3367,8 @@ public partial class MainWindow : Window
         {
             if (SearchBox.IsFocused && !string.IsNullOrWhiteSpace(SearchBox.Text))
             {
+                _searchAsYouType?.Stop();
+                _lastTypedSearch = SearchBox.Text;
                 _viewModel?.SearchCommand.Execute(SearchBox.Text).Subscribe();
                 ClearFocus();
             }
