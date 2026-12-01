@@ -2643,6 +2643,56 @@ public partial class MainWindow : Window
 
     private string _previewingPath = string.Empty;
 
+    // The most pages a preview renders; longer documents end with a note.
+    private const int MaxPreviewPages = 50;
+
+    /// <summary>
+    /// Shows a PDF's pages one under another in the preview pane, rendered one at a time so the
+    /// first appears quickly. Stops when the selection moves on.
+    /// </summary>
+    private async Task ShowPdfPagesAsync(string path)
+    {
+        int pages = await Services.FileInformation.PdfPageRenderer.PageCountAsync(path, CancellationToken.None);
+        if (_previewingPath != path || pages == 0)
+            return;
+
+        double scaling = RenderScaling;
+        int width = (int)(Math.Max(200, PreviewPane.Bounds.Width - 40) * scaling);
+        for (int page = 1; page <= Math.Min(pages, MaxPreviewPages); page++)
+        {
+            byte[]? png = await Services.FileInformation.PdfPageRenderer.RenderPageAsync(path, page, width, CancellationToken.None);
+            if (_previewingPath != path)
+                return;
+            if (png is null)
+                break;
+            using System.IO.MemoryStream stream = new(png);
+            Avalonia.Media.Imaging.Bitmap bitmap = new(stream);
+            PreviewPages.Children.Add(
+                new Border
+                {
+                    BorderBrush = Brushes.Gray,
+                    BorderThickness = new Thickness(1),
+                    Child = new Image { Source = bitmap, Stretch = Stretch.Uniform },
+                }
+            );
+            if (page == 1)
+            {
+                PreviewPagesScroll.IsVisible = true;
+                PreviewPaneIcon.IsVisible = false;
+            }
+        }
+        if (pages > MaxPreviewPages && _previewingPath == path)
+            PreviewPages.Children.Add(
+                new TextBlock
+                {
+                    Classes = { "FileInfo" },
+                    Opacity = 0.6,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                    Text = $"Open the file to see all {pages} pages.",
+                }
+            );
+    }
+
     private async void UpdatePreviewContent()
     {
         // Always stop first — covers deselect, folder navigation, pane clear
@@ -2669,6 +2719,9 @@ public partial class MainWindow : Window
         PreviewImage.IsVisible = false;
         PreviewText.Text = null;
         PreviewText.IsVisible = false;
+        PreviewPages.Children.Clear();
+        PreviewPagesScroll.IsVisible = false;
+        PreviewPagesScroll.Offset = default;
 
         PreviewFileName.Text = entry.DisplayName;
         PreviewFileType.Text = entry.Type;
@@ -2754,6 +2807,11 @@ public partial class MainWindow : Window
             // PDFs, office documents, SVGs...: a large rendering when the platform can make one.
             if (!IsSafeLocalFile(path, long.MaxValue))
                 return;
+            if (Services.FileInformation.PdfPageRenderer.IsPdf(path) && Services.FileInformation.PdfPageRenderer.IsAvailable)
+            {
+                await ShowPdfPagesAsync(path);
+                return;
+            }
             Avalonia.Media.Imaging.Bitmap? preview = await _viewModel.RenderPreviewAsync(path, 512);
             if (_previewingPath != path || preview is null)
                 return;

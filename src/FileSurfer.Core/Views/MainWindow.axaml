@@ -2834,6 +2834,12 @@
                                        Height="64"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
+                                <!--  PDF pages, scrolled through as in Explorer (Linux, with poppler-utils)  -->
+                                <ScrollViewer x:Name="PreviewPagesScroll"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              IsVisible="False">
+                                    <StackPanel x:Name="PreviewPages" Spacing="8" />
+                                </ScrollViewer>
                                 <!--  Text preview — scrollable, fills content area for text files  -->
                                 <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                                               IsVisible="{Binding #PreviewText.IsVisible}">
