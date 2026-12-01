@@ -233,7 +233,8 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         {
             // Like Explorer's "Search Results in ...": keep the searched folder's segments and
             // append the status, instead of turning the status text into a fake path segment.
-            BuildPathBreadcrumbs(CurrentLocation.Path);
+            // A This PC search shows "This PC" (Explorer's "Search Results in This PC").
+            BuildPathBreadcrumbs(SearchThisPc ? ThisPcFileSystem.RootPath : CurrentLocation.Path);
             BreadcrumbSegments =
             [
                 .. BreadcrumbSegments,
