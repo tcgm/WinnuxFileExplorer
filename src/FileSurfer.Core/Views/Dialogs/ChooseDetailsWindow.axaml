@@ -1,0 +1,50 @@
+<Window x:Class="FileSurfer.Core.Views.Dialogs.ChooseDetailsWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:FileSurfer.Core.ViewModels"
+        Width="420"
+        Height="400"
+        CanResize="False"
+        Classes="DialogWindow"
+        Title="Choose Details">
+
+    <Window.Styles>
+        <StyleInclude Source="avares://FileSurfer.Core/Views/Dialogs/DialogWindowStyle.axaml" />
+        <Style Selector="Button.Side">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0 0 0 6" />
+        </Style>
+    </Window.Styles>
+
+    <!--  Explorer's "Choose Details": the columns of the Details view, their order and width  -->
+    <Grid Classes="MainGrid" RowDefinitions="Auto * Auto 45">
+        <TextBlock Margin="16 14 16 8" FontSize="12" Foreground="{DynamicResource TextColor}" Text="Select the details you want to display for the files in this folder." TextWrapping="Wrap" />
+
+        <Grid Grid.Row="1" Margin="16 0" ColumnDefinitions="* 10 110">
+            <ListBox x:Name="RowsList" BorderBrush="#BCBCBC" BorderThickness="1" SelectionChanged="RowSelected">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ChooseDetailsRow">
+                        <CheckBox Content="{Binding Label}" IsChecked="{Binding Visible, Mode=TwoWay}" IsEnabled="{Binding CanToggle}" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Column="2">
+                <Button x:Name="UpButton" Classes="Side" Click="MoveUpClicked" Content="Move Up" />
+                <Button x:Name="DownButton" Classes="Side" Click="MoveDownClicked" Content="Move Down" />
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Margin="16 10" Orientation="Horizontal" Spacing="8">
+            <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Text="Width of selected column (in pixels):" VerticalAlignment="Center" />
+            <NumericUpDown x:Name="WidthBox" Width="110" FormatString="0" Increment="10" Maximum="2000" Minimum="50" ValueChanged="WidthChanged" />
+        </StackPanel>
+
+        <Rectangle Grid.Row="3" Classes="BottomRectangle" />
+        <Grid Grid.Row="3" HorizontalAlignment="Right" ColumnDefinitions="Auto Auto">
+            <Button Margin="0 0 -2 0" Classes="BottomButton" Click="OkClicked" Content="OK" />
+            <Button Grid.Column="1" Classes="BottomButton" Click="CancelClicked" Content="Cancel" />
+        </Grid>
+    </Grid>
+
+</Window>

@@ -1606,6 +1606,8 @@
                                                 <MenuItem Header="Type" IsChecked="{Binding ColumnWidths.ShowType, Mode=TwoWay}" ToggleType="CheckBox" />
                                                 <MenuItem Header="Size" IsChecked="{Binding ColumnWidths.ShowSize, Mode=TwoWay}" ToggleType="CheckBox" />
                                                 <MenuItem Header="Date created" IsChecked="{Binding ColumnWidths.ShowCreated, Mode=TwoWay}" ToggleType="CheckBox" />
+                                                <Separator />
+                                                <MenuItem Click="ChooseDetailsClicked" Header="More..." />
                                             </MenuFlyout>
                                         </Button.Flyout>
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
@@ -2371,6 +2373,8 @@
                                 <MenuItem Header="Type" IsChecked="{Binding ColumnWidths.ShowType, Mode=TwoWay}" ToggleType="CheckBox" />
                                 <MenuItem Header="Size" IsChecked="{Binding ColumnWidths.ShowSize, Mode=TwoWay}" ToggleType="CheckBox" />
                                 <MenuItem Header="Date created" IsChecked="{Binding ColumnWidths.ShowCreated, Mode=TwoWay}" ToggleType="CheckBox" />
+                                <Separator />
+                                <MenuItem Click="ChooseDetailsClicked" Header="More..." />
                             </ContextMenu>
                         </Grid.ContextMenu>
                         <Grid.ColumnDefinitions>

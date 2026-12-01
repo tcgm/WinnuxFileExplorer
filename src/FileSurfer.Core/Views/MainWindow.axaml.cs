@@ -3075,6 +3075,13 @@ public partial class MainWindow : Window
 
     private void SizeAllColumnsToFitClicked(object? sender, RoutedEventArgs e) => SizeAllColumnsToFit();
 
+    // Column header menu › More...: Explorer's "Choose Details".
+    private void ChooseDetailsClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is { } vm)
+            _ = new Dialogs.ChooseDetailsWindow(vm.ColumnWidths).ShowDialog(this);
+    }
+
     // The navigation tree's roots fold their children away, as in Explorer.
     private void QuickAccessChevronClicked(object? sender, RoutedEventArgs e)
     {
