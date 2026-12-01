@@ -10,7 +10,7 @@ public class ChooseDetailsModelTests
         DetailsColumnWidths columns = new();
         columns.MoveColumn("Size", 0);
         ChooseDetailsModel model = new(columns);
-        Assert.Equal(["Name", "Size", "Modified", "Type", "Created"], model.Rows.Select(r => r.Key));
+        Assert.Equal(["Name", "Size", "Modified", "Type", "Created", "Dimensions", "Length"], model.Rows.Select(r => r.Key));
         Assert.True(model.Rows[0].IsFixed);
         Assert.False(model.Rows.Single(r => r.Key == "Created").Visible);
     }
@@ -40,7 +40,7 @@ public class ChooseDetailsModelTests
 
         model.ApplyTo(columns);
 
-        Assert.Equal(["Created", "Modified", "Type", "Size"], columns.Order);
+        Assert.Equal(["Created", "Modified", "Type", "Size", "Dimensions", "Length"], columns.Order);
         Assert.True(columns.ShowCreated);
         Assert.Equal(210, columns.Created);
         Assert.False(columns.ShowType);

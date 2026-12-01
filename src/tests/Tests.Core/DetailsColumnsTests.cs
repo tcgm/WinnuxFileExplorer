@@ -20,12 +20,12 @@ public class DetailsColumnsTests
     {
         DetailsColumnWidths widths = new();
         widths.MoveColumn("Size", 0);
-        Assert.Equal(["Size", "Modified", "Type", "Created"], widths.Order);
+        Assert.Equal(["Size", "Modified", "Type", "Created", "Dimensions", "Length"], widths.Order);
         Assert.Equal(DetailsColumnWidths.FirstMovableGridColumn, widths.SizeColumn);
         Assert.Equal(DetailsColumnWidths.FirstMovableGridColumn + 2, widths.TypeColumn);
 
         widths.MoveColumn("Modified", 9); // past the end: last
-        Assert.Equal(["Size", "Type", "Created", "Modified"], widths.Order);
+        Assert.Equal(["Size", "Type", "Created", "Dimensions", "Length", "Modified"], widths.Order);
 
         DetailsColumnWidths restored = new();
         restored.Restore(widths.Snapshot());
@@ -33,11 +33,11 @@ public class DetailsColumnsTests
     }
 
     [Theory]
-    [InlineData("Size,Size,Type", "Size,Type,Modified,Created")]
-    [InlineData("Name,Type,Size", "Type,Size,Modified,Created")]
-    [InlineData("", "Modified,Type,Size,Created")]
+    [InlineData("Size,Size,Type", "Size,Type,Modified,Created,Dimensions,Length")]
+    [InlineData("Name,Type,Size", "Type,Size,Modified,Created,Dimensions,Length")]
+    [InlineData("", "Modified,Type,Size,Created,Dimensions,Length")]
     // Saved before Date created existed: the user's order is kept, the new column follows.
-    [InlineData("Size,Modified,Type", "Size,Modified,Type,Created")]
+    [InlineData("Size,Modified,Type", "Size,Modified,Type,Created,Dimensions,Length")]
     public void Saved_orders_keep_known_columns_and_add_missing_ones(string saved, string expected)
     {
         DetailsColumnWidths widths = new();

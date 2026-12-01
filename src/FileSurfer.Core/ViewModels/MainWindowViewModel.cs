@@ -1469,8 +1469,10 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         );
 
         // Details columns: saved whenever they change, and remembered for the current folder.
-        ColumnWidths.PropertyChanged += (_, _) =>
+        ColumnWidths.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName is nameof(DetailsColumnWidths.ShowDimensions) or nameof(DetailsColumnWidths.ShowLength))
+                StartMediaDetails();
             FileSurferSettings.DetailsColumns = ColumnWidths.Snapshot();
             RememberFolderView();
         };

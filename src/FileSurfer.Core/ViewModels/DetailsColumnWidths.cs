@@ -26,6 +26,40 @@ public sealed class DetailsColumnWidths : ReactiveObject
     private bool _showSize = true;
     private double _created = 160;
     private bool _showCreated;
+    private double _dimensions = 110;
+    private bool _showDimensions;
+    private double _length = 90;
+    private bool _showLength;
+
+    /// <summary>
+    /// The Dimensions column: picture or video size (off by default, as in Explorer).
+    /// </summary>
+    public double Dimensions
+    {
+        get => _dimensions;
+        set => this.RaiseAndSetIfChanged(ref _dimensions, Clamp(value));
+    }
+
+    public bool ShowDimensions
+    {
+        get => _showDimensions;
+        set => this.RaiseAndSetIfChanged(ref _showDimensions, value);
+    }
+
+    /// <summary>
+    /// The Length column: audio or video play time (off by default, as in Explorer).
+    /// </summary>
+    public double Length
+    {
+        get => _length;
+        set => this.RaiseAndSetIfChanged(ref _length, Clamp(value));
+    }
+
+    public bool ShowLength
+    {
+        get => _showLength;
+        set => this.RaiseAndSetIfChanged(ref _showLength, value);
+    }
 
     public bool ShowCreated
     {
@@ -46,7 +80,7 @@ public sealed class DetailsColumnWidths : ReactiveObject
     /// The columns that can be dragged into another order. Name (with the Recycle Bin's Original
     /// Location) stays first.
     /// </summary>
-    public static readonly string[] Movable = ["Modified", "Type", "Size", "Created"];
+    public static readonly string[] Movable = ["Modified", "Type", "Size", "Created", "Dimensions", "Length"];
 
     /// <summary>
     /// The grid column of the first movable column, in the header and in every row.
@@ -64,6 +98,8 @@ public sealed class DetailsColumnWidths : ReactiveObject
     public int TypeColumn => GridColumnOf("Type");
     public int SizeColumn => GridColumnOf("Size");
     public int CreatedColumn => GridColumnOf("Created");
+    public int DimensionsColumn => GridColumnOf("Dimensions");
+    public int LengthColumn => GridColumnOf("Length");
 
     /// <summary>
     /// The grid column <paramref name="column"/> is shown in.
@@ -98,6 +134,8 @@ public sealed class DetailsColumnWidths : ReactiveObject
         this.RaisePropertyChanged(nameof(TypeColumn));
         this.RaisePropertyChanged(nameof(SizeColumn));
         this.RaisePropertyChanged(nameof(CreatedColumn));
+        this.RaisePropertyChanged(nameof(DimensionsColumn));
+        this.RaisePropertyChanged(nameof(LengthColumn));
     }
 
     // Column chooser (right-click a column header). Name is always shown, as in Explorer.
@@ -190,6 +228,12 @@ public sealed class DetailsColumnWidths : ReactiveObject
             case nameof(Created):
                 Created += delta;
                 break;
+            case nameof(Dimensions):
+                Dimensions += delta;
+                break;
+            case nameof(Length):
+                Length += delta;
+                break;
         }
     }
 
@@ -211,6 +255,10 @@ public sealed class DetailsColumnWidths : ReactiveObject
             ShowSize = ShowSize,
             Created = Created,
             ShowCreated = ShowCreated,
+            Dimensions = Dimensions,
+            ShowDimensions = ShowDimensions,
+            Length = Length,
+            ShowLength = ShowLength,
             Order = string.Join(',', _order),
         };
 
@@ -229,6 +277,10 @@ public sealed class DetailsColumnWidths : ReactiveObject
         ShowSize = saved.ShowSize;
         Created = saved.Created;
         ShowCreated = saved.ShowCreated;
+        Dimensions = saved.Dimensions;
+        ShowDimensions = saved.ShowDimensions;
+        Length = saved.Length;
+        ShowLength = saved.ShowLength;
         SetOrder(saved.Order?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
     }
 }

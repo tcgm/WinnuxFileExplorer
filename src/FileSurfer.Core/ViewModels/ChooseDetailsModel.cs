@@ -57,6 +57,8 @@ public sealed class ChooseDetailsModel
         ["Type"] = "Type",
         ["Size"] = "Size",
         ["Created"] = "Date created",
+        ["Dimensions"] = "Dimensions",
+        ["Length"] = "Length",
     };
 
     /// <summary>
@@ -115,6 +117,14 @@ public sealed class ChooseDetailsModel
                     columns.Created = row.Width;
                     columns.ShowCreated = row.Visible;
                     break;
+                case "Dimensions":
+                    columns.Dimensions = row.Width;
+                    columns.ShowDimensions = row.Visible;
+                    break;
+                case "Length":
+                    columns.Length = row.Width;
+                    columns.ShowLength = row.Visible;
+                    break;
             }
         }
     }
@@ -126,6 +136,8 @@ public sealed class ChooseDetailsModel
             "Type" => c.ShowType,
             "Size" => c.ShowSize,
             "Created" => c.ShowCreated,
+            "Dimensions" => c.ShowDimensions,
+            "Length" => c.ShowLength,
             _ => true,
         };
 
@@ -136,6 +148,8 @@ public sealed class ChooseDetailsModel
             "Type" => c.Type,
             "Size" => c.Size,
             "Created" => c.Created,
+            "Dimensions" => c.Dimensions,
+            "Length" => c.Length,
             _ => c.Name,
         };
 }

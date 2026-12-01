@@ -116,6 +116,16 @@ public enum SortBy
     /// Sorts by <see cref="FileSystemEntryViewModel.CreatedTime"/> (the Date created column).
     /// </summary>
     DateCreated,
+
+    /// <summary>
+    /// Sorts by picture or video size in pixels (the Dimensions column).
+    /// </summary>
+    Dimensions,
+
+    /// <summary>
+    /// Sorts by audio or video length (the Length column).
+    /// </summary>
+    Length,
 }
 
 /// <summary>

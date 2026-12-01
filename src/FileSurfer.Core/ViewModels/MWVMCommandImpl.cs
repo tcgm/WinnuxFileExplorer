@@ -11,6 +11,7 @@ using FileSurfer.Core.Models;
 using FileSurfer.Core.Models.FileInformation;
 using FileSurfer.Core.Models.Sftp;
 using FileSurfer.Core.Services.Dialogs;
+using FileSurfer.Core.Services.FileInformation;
 using FileSurfer.Core.Services.FileOperations;
 using FileSurfer.Core.Services.FileOperations.Undoable;
 using FileSurfer.Core.Services.Shell;
@@ -577,7 +578,72 @@ public sealed partial class MainWindowViewModel
             foreach (FileSystemEntryViewModel dir in dirs)
                 dir.IsPinned = _session.QuickAccess.Any(q => LocalPathTools.PathsAreEqual(q.PathToEntry, dir.PathToEntry));
 
+        if (fs.IsLocal())
+            foreach (FileSystemEntryViewModel file in files)
+                if (file.Media is null && MediaColumnReader.TryGetCached(file.PathToEntry, file.LastModTime, out MediaInfo media))
+                    file.Media = media;
         AddEntries(dirs, files);
+        StartMediaDetails();
+    }
+
+    private CancellationTokenSource? _mediaLoad;
+
+    // The Dimensions and Length columns, or sorting by them, need details read from the files.
+    private bool MediaDetailsWanted =>
+        ColumnWidths.ShowDimensions
+        || ColumnWidths.ShowLength
+        || FileSurferSettings.SortingMode is SortBy.Dimensions or SortBy.Length;
+
+    /// <summary>
+    /// Reads dimensions and lengths for the listed files in the background (as Explorer fills
+    /// those columns in after the listing appears), then re-sorts if sorted by them.
+    /// </summary>
+    private void StartMediaDetails()
+    {
+        _mediaLoad?.Cancel();
+        _mediaLoad = null;
+        if (!MediaDetailsWanted || _currentLocation?.FileSystem is not { } fs || !fs.IsLocal())
+            return;
+
+        FileSystemEntryViewModel[] pending = FileEntries
+            .Where(e => !e.IsDirectory && e.Media is null && MediaColumnReader.MayHaveDetails(e.PathToEntry))
+            .ToArray();
+        if (pending.Length == 0)
+            return;
+
+        CancellationTokenSource load = new();
+        _mediaLoad = load;
+        CancellationToken token = load.Token;
+        _ = Task.Run(
+            () =>
+            {
+                foreach (FileSystemEntryViewModel entry in pending)
+                {
+                    if (token.IsCancellationRequested)
+                        return;
+                    MediaInfo info = MediaColumnReader.Read(entry.PathToEntry, entry.LastModTime);
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => entry.Media = info, Avalonia.Threading.DispatcherPriority.Background);
+                }
+                Avalonia.Threading.Dispatcher.UIThread.Post(
+                    () =>
+                    {
+                        if (!token.IsCancellationRequested && FileSurferSettings.SortingMode is SortBy.Dimensions or SortBy.Length)
+                            ResortEntries();
+                    },
+                    Avalonia.Threading.DispatcherPriority.Background
+                );
+            },
+            token
+        );
+    }
+
+    // Sorts the listed entries again (after details used by the sort were read).
+    private void ResortEntries()
+    {
+        if (Searching)
+            return;
+        FileSystemEntryViewModel[] all = [.. FileEntries];
+        AddEntries([.. all.Where(e => e.IsDirectory)], [.. all.Where(e => !e.IsDirectory)]);
     }
 
     private static FileSystemEntryViewModel? Reusable(
@@ -649,6 +715,8 @@ public sealed partial class MainWindowViewModel
             (a, b) => (a.SizeB ?? 0).CompareTo(b.SizeB ?? 0),
             (a, b) => string.Compare(a.OriginalLocation, b.OriginalLocation, StringComparison.OrdinalIgnoreCase),
             (a, b) => Nullable.Compare(a.CreatedTime, b.CreatedTime),
+            (a, b) => (a.Media?.Pixels ?? 0).CompareTo(b.Media?.Pixels ?? 0),
+            (a, b) => (a.Media?.Length ?? TimeSpan.Zero).CompareTo(b.Media?.Length ?? TimeSpan.Zero),
         ];
         Array.Sort(entries, Comparison);
         return;

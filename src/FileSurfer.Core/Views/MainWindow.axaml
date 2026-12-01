@@ -66,6 +66,8 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="100" />
                 </Grid.ColumnDefinitions>
 
@@ -120,7 +122,11 @@
 
                 <TextBlock Grid.Column="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.CreatedColumn}" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.ShowCreated}" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Created}" Classes="FileInfo" Text="{Binding DateCreated}" />
 
-                <CheckBox Grid.Column="7"
+                <TextBlock Grid.Column="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.DimensionsColumn}" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.ShowDimensions}" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Dimensions}" Classes="FileInfo" Text="{Binding Dimensions}" />
+
+                <TextBlock Grid.Column="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.LengthColumn}" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.ShowLength}" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Length}" Classes="FileInfo" Text="{Binding Length}" />
+
+                <CheckBox Grid.Column="9"
                           Classes="StagedCheckbox"
                           Click="StagedToggle"
                           IsChecked="{Binding Staged}"
@@ -1606,6 +1612,8 @@
                                                 <MenuItem Header="Type" IsChecked="{Binding ColumnWidths.ShowType, Mode=TwoWay}" ToggleType="CheckBox" />
                                                 <MenuItem Header="Size" IsChecked="{Binding ColumnWidths.ShowSize, Mode=TwoWay}" ToggleType="CheckBox" />
                                                 <MenuItem Header="Date created" IsChecked="{Binding ColumnWidths.ShowCreated, Mode=TwoWay}" ToggleType="CheckBox" />
+                                                <MenuItem Header="Dimensions" IsChecked="{Binding ColumnWidths.ShowDimensions, Mode=TwoWay}" ToggleType="CheckBox" />
+                                                <MenuItem Header="Length" IsChecked="{Binding ColumnWidths.ShowLength, Mode=TwoWay}" ToggleType="CheckBox" />
                                                 <Separator />
                                                 <MenuItem Click="ChooseDetailsClicked" Header="More..." />
                                             </MenuFlyout>
@@ -2373,6 +2381,8 @@
                                 <MenuItem Header="Type" IsChecked="{Binding ColumnWidths.ShowType, Mode=TwoWay}" ToggleType="CheckBox" />
                                 <MenuItem Header="Size" IsChecked="{Binding ColumnWidths.ShowSize, Mode=TwoWay}" ToggleType="CheckBox" />
                                 <MenuItem Header="Date created" IsChecked="{Binding ColumnWidths.ShowCreated, Mode=TwoWay}" ToggleType="CheckBox" />
+                                <MenuItem Header="Dimensions" IsChecked="{Binding ColumnWidths.ShowDimensions, Mode=TwoWay}" ToggleType="CheckBox" />
+                                <MenuItem Header="Length" IsChecked="{Binding ColumnWidths.ShowLength, Mode=TwoWay}" ToggleType="CheckBox" />
                                 <Separator />
                                 <MenuItem Click="ChooseDetailsClicked" Header="More..." />
                             </ContextMenu>
@@ -2380,6 +2390,8 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="24" />
                             <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
@@ -2479,7 +2491,37 @@
                                 <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" DoubleTapped="ColumnResizeDoubleTapped" Tag="Created" ToolTip.Tip="Drag to resize" />
                             </Panel>
                         </Border>
-                        <Border Grid.Column="7" Classes="LabelBorder" IsVisible="{Binding IsVersionControlled}">
+                        <Border Grid.Column="{Binding ColumnWidths.DimensionsColumn}"
+                                IsVisible="{Binding ColumnWidths.ShowDimensions}"
+                                Width="{Binding ColumnWidths.Dimensions}"
+                                Classes="LabelBorder"
+                                Tag="Dimensions">
+                            <Panel>
+                                <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Dimensions}" ToolTip.Tip="Sort by dimensions">
+                                    <Grid ColumnDefinitions="Auto *">
+                                        <Label Classes="InfoLabel" Content="Dimensions" />
+                                        <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Dimensions}}" />
+                                    </Grid>
+                                </Button>
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" DoubleTapped="ColumnResizeDoubleTapped" Tag="Dimensions" ToolTip.Tip="Drag to resize" />
+                            </Panel>
+                        </Border>
+                        <Border Grid.Column="{Binding ColumnWidths.LengthColumn}"
+                                IsVisible="{Binding ColumnWidths.ShowLength}"
+                                Width="{Binding ColumnWidths.Length}"
+                                Classes="LabelBorder"
+                                Tag="Length">
+                            <Panel>
+                                <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.Length}" ToolTip.Tip="Sort by length">
+                                    <Grid ColumnDefinitions="Auto *">
+                                        <Label Classes="InfoLabel" Content="Length" />
+                                        <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.Length}}" />
+                                    </Grid>
+                                </Button>
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" DoubleTapped="ColumnResizeDoubleTapped" Tag="Length" ToolTip.Tip="Drag to resize" />
+                            </Panel>
+                        </Border>
+                        <Border Grid.Column="9" Classes="LabelBorder" IsVisible="{Binding IsVersionControlled}">
                             <Label Classes="InfoLabel" Content="Staged" />
                         </Border>
                     </Grid>

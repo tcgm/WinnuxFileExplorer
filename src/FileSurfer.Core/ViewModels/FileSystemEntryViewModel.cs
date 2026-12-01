@@ -111,6 +111,32 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
     public string? OriginalLocation { get; set; }
 
     /// <summary>
+    /// Gets or sets the picture dimensions and play length read from inside the file, once known
+    /// (<see langword="null"/> until read).
+    /// </summary>
+    public Services.FileInformation.MediaInfo? Media
+    {
+        get => _media;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _media, value);
+            this.RaisePropertyChanged(nameof(Dimensions));
+            this.RaisePropertyChanged(nameof(Length));
+        }
+    }
+    private Services.FileInformation.MediaInfo? _media;
+
+    /// <summary>
+    /// Gets the Dimensions column's text ("1920 x 1080"); empty when none or not yet read.
+    /// </summary>
+    public string Dimensions => _media?.DimensionsText ?? string.Empty;
+
+    /// <summary>
+    /// Gets the Length column's text ("00:03:25"); empty when none or not yet read.
+    /// </summary>
+    public string Length => _media?.LengthText ?? string.Empty;
+
+    /// <summary>
     /// Gets whether this folder is pinned to Quick access (the Quick access page shows a pin).
     /// </summary>
     public bool IsPinned { get; set; }
