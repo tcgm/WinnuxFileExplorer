@@ -2770,6 +2770,8 @@ public partial class MainWindow : Window
 
         int selected = _viewModel.SelectedFiles.Count;
         DetailsPaneProps.Children.Clear();
+        DetailsPaneSaveBar.IsVisible = false;
+        _detailsPaneEdits.Clear();
         _detailsPanePath = null;
         if (selected != 1)
         {
@@ -2810,16 +2812,59 @@ public partial class MainWindow : Window
 
     private string? _detailsPanePath;
 
+    // The Details pane's editable properties: key, original value and its text box.
+    private readonly List<(string Key, string Original, TextBox Box)> _detailsPaneEdits = [];
+
     // Reads the selected picture's, song's or video's properties off the UI thread.
     private async Task ShowMediaPropertiesAsync(string path)
     {
         _detailsPanePath = path;
-        IReadOnlyList<KeyValuePair<string, string>> props = await Task.Run(() =>
-            Services.FileInformation.MediaColumnReader.ReadProperties(path)
-        );
+        (IReadOnlyList<KeyValuePair<string, string>> props, IReadOnlyList<Services.FileInformation.EditableTag> editable) =
+            await Task.Run(() =>
+                (
+                    Services.FileInformation.MediaColumnReader.ReadProperties(path),
+                    Services.FileInformation.MediaTagEditor.Read(path)
+                )
+            );
         if (_detailsPanePath != path)
             return; // the selection moved on
-        foreach ((string name, string value) in props)
+
+        // Editable properties first, as text boxes (as in Explorer); then the read-only ones.
+        HashSet<string> editableLabels = editable.Select(t => t.Label).ToHashSet();
+        Grid fields = new() { ColumnDefinitions = new ColumnDefinitions("Auto *"), RowSpacing = 4 };
+        foreach (Services.FileInformation.EditableTag tag in editable)
+        {
+            int rowIndex = fields.RowDefinitions.Count;
+            fields.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            TextBox box = new()
+            {
+                Text = tag.Value,
+                Watermark = tag.Label == "#" ? "Add a number" : "Add " + tag.Label.ToLowerInvariant(),
+                MinHeight = 26,
+                Padding = new Thickness(4, 2),
+                FontSize = 13,
+            };
+            box.TextChanged += (_, _) =>
+                DetailsPaneSaveBar.IsVisible = _detailsPaneEdits.Any(e => (e.Box.Text ?? string.Empty) != e.Original);
+            _detailsPaneEdits.Add((tag.Key, tag.Value, box));
+            TextBlock label = new()
+            {
+                Classes = { "FileInfo" },
+                Opacity = 0.85,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 6, 0),
+                Text = tag.Label + ":",
+            };
+            Grid.SetRow(label, rowIndex);
+            Grid.SetRow(box, rowIndex);
+            Grid.SetColumn(box, 1);
+            fields.Children.Add(label);
+            fields.Children.Add(box);
+        }
+        if (editable.Count > 0)
+            DetailsPaneProps.Children.Add(fields);
+
+        foreach ((string name, string value) in props.Where(p => !editableLabels.Contains(p.Key)))
             DetailsPaneProps.Children.Add(
                 new TextBlock
                 {
@@ -2829,6 +2874,29 @@ public partial class MainWindow : Window
                     Text = $"{name}: {value}",
                 }
             );
+    }
+
+    private async void DetailsPaneSaveClicked(object? sender, RoutedEventArgs e) => await SaveDetailsPaneAsync();
+
+    private void DetailsPaneCancelClicked(object? sender, RoutedEventArgs e) => UpdateDetailsContent();
+
+    // Whether the keyboard focus is in one of the Details pane's property boxes.
+    private bool EditingDetailsPane() =>
+        FocusManager?.GetFocusedElement() is TextBox box && _detailsPaneEdits.Any(edit => edit.Box == box);
+
+    private async Task SaveDetailsPaneAsync()
+    {
+        if (_viewModel is null || _detailsPanePath is not { } path)
+            return;
+        Dictionary<string, string> changes = _detailsPaneEdits
+            .Where(edit => (edit.Box.Text ?? string.Empty) != edit.Original)
+            .ToDictionary(edit => edit.Key, edit => edit.Box.Text ?? string.Empty);
+        if (changes.Count == 0)
+            return;
+        // The boxes are rebuilt after saving; keep keyboard focus in the window (for Ctrl+Z).
+        FocusSink.Focus();
+        if (await _viewModel.SaveMediaTagsAsync(path, changes))
+            UpdateDetailsContent();
     }
 
     private static string ItemCountText(int count) => count == 1 ? "1 item" : $"{count} items";
@@ -3449,6 +3517,12 @@ public partial class MainWindow : Window
     private void OnEnterPressed(KeyEventArgs e)
     {
         e.Handled = true;
+        // Enter in the Details pane saves the edited properties, as in Explorer.
+        if (EditingDetailsPane())
+        {
+            _ = SaveDetailsPaneAsync();
+            return;
+        }
         if (InlineRenameBox.IsVisible)
         {
             _ = CommitInlineRenameAsync();
@@ -3491,6 +3565,12 @@ public partial class MainWindow : Window
     private void OnEscapePressed(KeyEventArgs e)
     {
         e.Handled = true;
+        if (EditingDetailsPane())
+        {
+            UpdateDetailsContent(); // discards the edits
+            ClearFocus();
+            return;
+        }
         if (InlineRenameBox.IsVisible)
         {
             CancelInlineRename();

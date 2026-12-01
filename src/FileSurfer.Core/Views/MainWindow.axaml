@@ -2765,6 +2765,16 @@
                         <TextBlock x:Name="DetailsPaneSize" Classes="FileInfo" Opacity="0.85" TextWrapping="Wrap" />
                         <!--  Pictures, music and videos: title, artists, length, dimensions…  -->
                         <StackPanel x:Name="DetailsPaneProps" Spacing="4" />
+                        <!--  Explorer's Save / Cancel, shown once an editable property changes  -->
+                        <StackPanel x:Name="DetailsPaneSaveBar"
+                                    Margin="0 8 0 0"
+                                    HorizontalAlignment="Right"
+                                    IsVisible="False"
+                                    Orientation="Horizontal"
+                                    Spacing="6">
+                            <Button Click="DetailsPaneSaveClicked" Content="Save" />
+                            <Button Click="DetailsPaneCancelClicked" Content="Cancel" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 

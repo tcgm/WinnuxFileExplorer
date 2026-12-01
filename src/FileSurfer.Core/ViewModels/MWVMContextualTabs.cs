@@ -47,6 +47,20 @@ public sealed partial class MainWindowViewModel
     }
 
     /// <summary>
+    /// Saves properties edited in the Details pane (undoable). Returns whether they were saved.
+    /// </summary>
+    public async Task<bool> SaveMediaTagsAsync(string path, IReadOnlyDictionary<string, string> changes)
+    {
+        Services.FileOperations.Undoable.EditMediaTags op = new(path, changes);
+        IResult result = await _dialogService.BackgroundDialogAsync("Saving properties", op.InvokeAsync);
+        ShowIfError(result);
+        if (result.IsOk)
+            _undoRedoHistory.AddNewNode(op);
+        HardReload();
+        return result.IsOk;
+    }
+
+    /// <summary>
     /// Picture Tools' Slide show: the selected pictures, or (with one selected) every picture
     /// in the folder from that one on. Null when there are none.
     /// </summary>
