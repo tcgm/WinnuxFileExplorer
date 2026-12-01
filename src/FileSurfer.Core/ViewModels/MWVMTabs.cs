@@ -213,6 +213,22 @@ public sealed partial class MainWindowViewModel
     }
 
     /// <summary>
+    /// Dragging a tab out of the strip: its folder opens in a new window and the tab closes.
+    /// The last tab stays (the window itself is that folder already).
+    /// </summary>
+    public async Task TearOutTabAsync(FolderTab tab)
+    {
+        if (Tabs.Count < 2 || !Tabs.Contains(tab) || tab.History.Current is not { } location)
+            return;
+        bool openable = location.FileSystem.IsLocal()
+            || location.FileSystem is ThisPcFileSystem or QuickAccessFileSystem or RecycleBinFileSystem;
+        if (!openable)
+            return; // a remote folder can't be handed to another window
+        OpenNewWindow?.Invoke(location.Path);
+        await CloseTabAsync(tab);
+    }
+
+    /// <summary>
     /// The tab menu's "Duplicate tab": a new tab on the folder <paramref name="tab"/> shows.
     /// </summary>
     public Task DuplicateTabAsync(FolderTab tab) =>

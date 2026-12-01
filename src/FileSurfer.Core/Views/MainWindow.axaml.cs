@@ -932,7 +932,8 @@ public partial class MainWindow : Window
     {
         if (_draggedTab is null || _tabDragging)
             return;
-        if (Math.Abs(e.GetPosition(FolderTabsBar).X - _tabPressPoint.X) > 8)
+        Point now = e.GetPosition(FolderTabsBar);
+        if (Math.Abs(now.X - _tabPressPoint.X) > 8 || Math.Abs(now.Y - _tabPressPoint.Y) > 8)
         {
             _tabDragging = true;
             _draggedTab.Opacity = 0.6;
@@ -952,7 +953,14 @@ public partial class MainWindow : Window
 
         if (_viewModel is not { } vm || dragged.DataContext is not FolderTab tab)
             return;
-        double x = e.GetPosition(FolderTabsBar).X;
+        // Dropped well away from the strip: the tab becomes a window of its own, as in Windows 11.
+        Point drop = e.GetPosition(FolderTabsBar);
+        if (drop.Y > FolderTabsBar.Bounds.Height + 40 || drop.Y < -40)
+        {
+            _ = vm.TearOutTabAsync(tab);
+            return;
+        }
+        double x = drop.X;
         // The drop slot: how many tabs (other than the dragged one) start left of the pointer.
         List<Border> tabs = FolderTabsBar.GetVisualDescendants().OfType<Border>()
             .Where(b => b.Classes.Contains("FolderTab") && b.DataContext is FolderTab)
