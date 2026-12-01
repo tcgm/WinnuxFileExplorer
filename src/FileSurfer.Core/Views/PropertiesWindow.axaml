@@ -136,11 +136,19 @@
 
             <TabItem Header="Permissions" IsVisible="{Binding IsSingle}">
                 <StackPanel Margin="12 12 12 0" Spacing="10">
-                    <Grid Classes="property-grid" ColumnDefinitions="110 *" RowDefinitions="Auto Auto">
+                    <Grid Classes="property-grid" ColumnDefinitions="110 *" RowDefinitions="Auto Auto Auto">
                         <TextBlock Classes="label" Text="Object name:" />
                         <TextBox Grid.Column="1" Classes="file-path" Text="{Binding EntryVm.PathToEntry}" />
                         <TextBlock Grid.Row="1" Classes="label" Text="Owner:" />
                         <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" Text="{Binding Owner}" />
+                        <!--  The group can be changed to any of the user's own groups  -->
+                        <TextBlock Grid.Row="2" Classes="label" IsVisible="{Binding CanChangeGroup}" Text="Group:" VerticalAlignment="Center" />
+                        <ComboBox Grid.Row="2"
+                                  Grid.Column="1"
+                                  MinWidth="160"
+                                  IsVisible="{Binding CanChangeGroup}"
+                                  ItemsSource="{Binding Groups}"
+                                  SelectedItem="{Binding Group, Mode=TwoWay}" />
                     </Grid>
 
                     <Border Classes="separator" />

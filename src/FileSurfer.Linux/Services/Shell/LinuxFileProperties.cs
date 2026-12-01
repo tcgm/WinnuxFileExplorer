@@ -93,7 +93,9 @@ public class LinuxFileProperties : IFileProperties
                 CanChangePermissions(unixInfo),
                 entry.IsDirectory ? null : DefaultAppName(entry.PathToEntry),
                 tab,
-                recordUndo
+                recordUndo,
+                GroupName(unixInfo),
+                CanChangePermissions(unixInfo) ? LinuxPropertiesVmFactory.UserGroups() : null
             )
         );
         propertiesVm.Show();
@@ -139,6 +141,18 @@ public class LinuxFileProperties : IFileProperties
         catch (Exception ex)
         {
             return ValueResult<FileSystemInfo>.Error(ex.Message);
+        }
+    }
+
+    private static string? GroupName(UnixFileInfo unixInfo)
+    {
+        try
+        {
+            return unixInfo.OwnerGroup?.GroupName;
+        }
+        catch (Exception)
+        {
+            return null;
         }
     }
 

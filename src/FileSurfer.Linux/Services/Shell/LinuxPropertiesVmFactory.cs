@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FileSurfer.Core.Models;
@@ -26,7 +27,9 @@ public sealed record LinuxEntryDetails(
     bool CanChangePermissions,
     string? OpensWith,
     string? Tab = null,
-    Action<IUndoableFileOperation>? RecordUndo = null
+    Action<IUndoableFileOperation>? RecordUndo = null,
+    string? Group = null,
+    IReadOnlyList<string>? Groups = null
 );
 
 /// <summary>
@@ -78,6 +81,9 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
                 : (vm, owner) => LinuxFileProperties.ShowChangeDefaultDialog(path, owner, name => vm.OpensWith = name),
             InitialTab = details.Tab,
             ApplyPermissions = details.CanChangePermissions ? perms => SetPermissions(path, perms) : null,
+            SavedGroup = details.Group,
+            Groups = details.Groups,
+            ApplyGroup = details.CanChangePermissions && details.Groups is { Count: > 0 } ? group => SetGroup(path, group) : null,
             ReadOnlyReason = details.CanChangePermissions
                 ? null
                 : "Only the owner of this item (or an administrator) can change its permissions.",
@@ -160,6 +166,58 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
             DriveType.Ram => "RAM Disk",
             _ => "Local Disk",
         };
+
+    /// <summary>
+    /// Gives <paramref name="path"/> the group <paramref name="groupName"/>, keeping its owner
+    /// (chgrp; allowed for the owner when they belong to the group, and for root).
+    /// </summary>
+    public static IResult SetGroup(string path, string groupName)
+    {
+        try
+        {
+            uint gid = (uint)new UnixGroupInfo(groupName).GroupId;
+            if (Mono.Unix.Native.Syscall.chown(path, unchecked((uint)-1), gid) != 0)
+                return SimpleResult.Error(
+                    $"The group of \"{Path.GetFileName(path)}\" couldn't be changed: {Mono.Unix.Native.Stdlib.strerror(Mono.Unix.Native.Stdlib.GetLastError())}"
+                );
+            return SimpleResult.Ok();
+        }
+        catch (Exception ex)
+        {
+            return SimpleResult.Error(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// The groups the current user belongs to (primary and supplementary), by name.
+    /// </summary>
+    public static IReadOnlyList<string> UserGroups()
+    {
+        try
+        {
+            uint[] gids = new uint[256];
+            int count = Mono.Unix.Native.Syscall.getgroups(gids);
+            HashSet<uint> all = count > 0 ? [.. gids.Take(count)] : [];
+            all.Add(Mono.Unix.Native.Syscall.getegid());
+            List<string> names = [];
+            foreach (uint gid in all)
+            {
+                try
+                {
+                    names.Add(new UnixGroupInfo(gid).GroupName);
+                }
+                catch (ArgumentException)
+                {
+                    // A group id without a name; it can't be chosen by name.
+                }
+            }
+            return names.OrderBy(n => n, StringComparer.Ordinal).ToList();
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
 
     /// <summary>
     /// Replaces the rwx bits of <paramref name="path"/>, keeping setuid, setgid and sticky.

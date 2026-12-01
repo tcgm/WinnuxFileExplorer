@@ -160,7 +160,41 @@ public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
     /// <summary>
     /// Gets whether the permissions were changed and not yet applied.
     /// </summary>
-    public bool IsDirty => _permissions != _savedPermissions || NameChanged;
+    public bool IsDirty => _permissions != _savedPermissions || NameChanged || GroupChanged;
+
+    /// <summary>
+    /// The groups the item can be given (the user's own; Permissions tab). Null hides the
+    /// group chooser.
+    /// </summary>
+    public IReadOnlyList<string>? Groups { get; init; }
+
+    /// <summary>
+    /// Changes the item's group (Apply / OK). Null makes the group read-only.
+    /// </summary>
+    public Func<string, IResult>? ApplyGroup { get; init; }
+
+    public bool CanChangeGroup => ApplyGroup is not null && Groups is { Count: > 0 };
+
+    /// <summary>
+    /// Gets or sets the group chosen in the Permissions tab.
+    /// </summary>
+    public string? Group
+    {
+        get => _group ?? SavedGroup;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _group, value);
+            this.RaisePropertyChanged(nameof(IsDirty));
+        }
+    }
+    private string? _group;
+
+    /// <summary>
+    /// Gets or sets the item's current group.
+    /// </summary>
+    public string? SavedGroup { get; set; }
+
+    private bool GroupChanged => CanChangeGroup && _group is not null && _group != SavedGroup;
 
     /// <summary>
     /// Renames the item (the name box at the top of General, applied with OK / Apply as in
@@ -377,6 +411,17 @@ public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
             }
             _savedPermissions = _permissions;
             ErrorText = null;
+        }
+
+        if (GroupChanged && ApplyGroup is not null && _group is { } newGroup)
+        {
+            IResult grouped = ApplyGroup(newGroup);
+            if (!grouped.IsOk)
+            {
+                ErrorText = string.Join(Environment.NewLine, grouped.Errors);
+                return false;
+            }
+            SavedGroup = newGroup;
         }
 
         if (NameChanged && Rename is not null)
