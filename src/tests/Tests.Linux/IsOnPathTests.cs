@@ -20,6 +20,8 @@ public sealed class IsOnPathTests : IDisposable
     [Fact]
     public void Finds_an_executable_in_a_path_directory()
     {
+        if (OperatingSystem.IsWindows())
+            return; // a Unix PATH (':'-separated) can't hold a drive-letter path
         MakeFile("myterm", executable: true);
         Assert.True(LinuxDefaultSettingsProvider.IsOnPath("myterm", "/nonexistent:" + _dir));
     }
