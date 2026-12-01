@@ -84,6 +84,24 @@ public static class AssocHandlers
     /// </summary>
     public static bool Open(string path, string id, out string? error)
     {
+        // The shell's handlers need a single-threaded apartment (the UI thread is one); from any
+        // other thread the call runs on a short-lived STA thread.
+        if (System.Threading.Thread.CurrentThread.GetApartmentState() != System.Threading.ApartmentState.STA)
+        {
+            bool opened = false;
+            string? staError = null;
+            System.Threading.Thread sta = new(() => opened = OpenOnSta(path, id, out staError)) { IsBackground = true };
+            sta.SetApartmentState(System.Threading.ApartmentState.STA);
+            sta.Start();
+            sta.Join();
+            error = staError;
+            return opened;
+        }
+        return OpenOnSta(path, id, out error);
+    }
+
+    private static bool OpenOnSta(string path, string id, out string? error)
+    {
         error = null;
         foreach (IAssocHandler handler in Enumerate(Path.GetExtension(path)))
         {
