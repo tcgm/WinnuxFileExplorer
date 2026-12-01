@@ -493,6 +493,7 @@ public static class FileSurferSettings
     public static void Initialize(IDefaultSettingsProvider settingsProvider)
     {
         MigrateLegacyDataDir();
+        StartupTrace.Mark("settings: data dir ready");
 
         try
         {
@@ -508,21 +509,26 @@ public static class FileSurferSettings
             SftpConnections = new List<SftpConnection>();
         }
 
+        StartupTrace.Mark("settings: SFTP connections read");
         SettingsRecord.Initialize(settingsProvider);
+        StartupTrace.Mark("settings: defaults ready");
         try
         {
             _previousSettingsJson = File.ReadAllText(SettingsFilePath, Encoding.UTF8);
+            StartupTrace.Mark("settings: file read");
             SettingsRecord settings =
                 JsonSerializer.Deserialize<SettingsRecord>(
                     _previousSettingsJson,
                     SettingsRecord.SerializerOptions
                 ) ?? throw new InvalidDataException();
+            StartupTrace.Mark("settings: deserialized");
 
             MigrateLegacySettings(_previousSettingsJson, settings);
             ImportSettings(settings);
         }
         catch
         {
+            StartupTrace.Mark("settings: no usable file");
             ImportSettings(DefaultSettings);
         }
     }

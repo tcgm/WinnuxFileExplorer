@@ -1,7 +1,7 @@
 using System;
+using System.IO;
 using System.Linq;
 using FileSurfer.Core;
-using FileSurfer.Core.Services.Shell;
 
 namespace FileSurfer.Linux;
 
@@ -27,15 +27,9 @@ public class LinuxDefaultSettingsProvider : IDefaultSettingsProvider
         "micro",
     };
 
-    private readonly IShellHandler _shellHandler;
-
     private (string Executable, string TerminalArgs)? _terminal;
     private string? _textEditor;
 
-    /// <summary>
-    /// Creates a provider that queries available applications through the shell.
-    /// </summary>
-    public LinuxDefaultSettingsProvider(IShellHandler shellHandler) => _shellHandler = shellHandler;
 
     private (string Executable, string TerminalArgs) GetTerminal()
     {
@@ -43,7 +37,7 @@ public class LinuxDefaultSettingsProvider : IDefaultSettingsProvider
             return _terminal.Value;
 
         _terminal = TerminalDetection.Choose(
-            program => _shellHandler.ExecuteCommand("which", program).IsOk,
+            IsOnPath,
             Variable("TERMINAL"),
             Variable("XDG_CURRENT_DESKTOP")
         );
@@ -62,10 +56,47 @@ public class LinuxDefaultSettingsProvider : IDefaultSettingsProvider
             return _textEditor = editorFromVar;
 
         foreach (string textEditor in CommonGuiTextEditors)
-            if (_shellHandler.ExecuteCommand("which", textEditor).IsOk)
+            if (IsOnPath(textEditor))
                 return _textEditor = textEditor;
 
         return _textEditor = string.Empty;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="program"/> is an executable file in a <c>PATH</c> directory (what
+    /// <c>which</c> answers). Checked in-process: this runs at every startup, and starting a
+    /// <c>which</c> process per candidate cost about a tenth of a second.
+    /// </summary>
+    public static bool IsOnPath(string program) => IsOnPath(program, Environment.GetEnvironmentVariable("PATH"));
+
+    public static bool IsOnPath(string program, string? path)
+    {
+        if (string.IsNullOrWhiteSpace(program) || string.IsNullOrEmpty(path))
+            return false;
+        if (program.Contains('/'))
+            return IsExecutableFile(program);
+
+        foreach (string dir in path.Split(':', StringSplitOptions.RemoveEmptyEntries))
+            if (IsExecutableFile(Path.Combine(dir, program)))
+                return true;
+        return false;
+    }
+
+    private static bool IsExecutableFile(string file)
+    {
+        try
+        {
+            if (!File.Exists(file))
+                return false;
+            if (OperatingSystem.IsWindows())
+                return true;
+            UnixFileMode mode = File.GetUnixFileMode(file);
+            return (mode & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static string? Variable(string varName)

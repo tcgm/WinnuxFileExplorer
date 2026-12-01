@@ -109,5 +109,5 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
     }
 
     public IDefaultSettingsProvider GetDefaultSettingsProvider() =>
-        new LinuxDefaultSettingsProvider(LinuxShellHandler);
+        new LinuxDefaultSettingsProvider();
 }
