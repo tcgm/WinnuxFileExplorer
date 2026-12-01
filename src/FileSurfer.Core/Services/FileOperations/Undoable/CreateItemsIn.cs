@@ -15,23 +15,44 @@ namespace FileSurfer.Core.Services.FileOperations.Undoable;
 /// operation are what undo removes. Undo never deletes recursively: a link is removed (not its
 /// target), and a real folder only if it is still empty.
 /// </summary>
-public sealed class CreateItemsIn(string folder, Func<IResult> create) : IUndoableFileOperation
+public sealed class CreateItemsIn : IUndoableFileOperation
 {
+    private readonly string _folder;
+    private readonly Func<ProgressReporter, CancellationToken, Task<IResult>> _create;
     private List<string> _created = [];
+
+    /// <summary>
+    /// For a quick creator (a shortcut), run on a worker thread.
+    /// </summary>
+    public CreateItemsIn(string folder, Func<IResult> create)
+        : this(folder, (_, ct) => Task.Run(create, ct)) { }
+
+    /// <summary>
+    /// For a creator that reports progress (an archive).
+    /// </summary>
+    public CreateItemsIn(string folder, Func<ProgressReporter, CancellationToken, Task<IResult>> create)
+    {
+        _folder = folder;
+        _create = create;
+    }
 
     /// <summary>
     /// Gets the entries the last run created.
     /// </summary>
     public IReadOnlyList<string> Created => _created;
 
-    public Task<IResult> InvokeAsync(ProgressReporter reporter, CancellationToken ct) =>
-        Task.Run(() =>
+    public async Task<IResult> InvokeAsync(ProgressReporter reporter, CancellationToken ct)
+    {
+        HashSet<string> before = Snapshot();
+        try
         {
-            HashSet<string> before = Snapshot();
-            IResult result = create();
+            return await _create(reporter, ct);
+        }
+        finally
+        {
             _created = Snapshot().Where(p => !before.Contains(p)).ToList();
-            return result;
-        }, ct);
+        }
+    }
 
     public Task<IResult> UndoAsync(ProgressReporter reporter, CancellationToken ct) =>
         Task.Run<IResult>(() =>
@@ -65,7 +86,7 @@ public sealed class CreateItemsIn(string folder, Func<IResult> create) : IUndoab
     {
         try
         {
-            return Directory.EnumerateFileSystemEntries(folder).ToHashSet(StringComparer.Ordinal);
+            return Directory.EnumerateFileSystemEntries(_folder).ToHashSet(StringComparer.Ordinal);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

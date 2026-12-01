@@ -1314,12 +1314,13 @@ public sealed partial class MainWindowViewModel
         string archName =
             selected.Length == 1 ? SelectedFiles[0].FileSystemEntry.NameWoExtension : ArchiveName;
 
-        IResult result = await _dialogService.BackgroundDialogAsync<IResult>(
-            "Archiving files",
-            (r, ct) => fs.ArchiveManager.ArchiveEntriesAsync(selected, cd, archName, format, r, ct)
-        );
+        // Undo removes the new archive, as Explorer's undo after "Send to › Compressed folder".
+        CreateItemsIn op = new(cd, (r, ct) => fs.ArchiveManager.ArchiveEntriesAsync(selected, cd, archName, format, r, ct));
+        IResult result = await _dialogService.BackgroundDialogAsync<IResult>("Archiving files", op.InvokeAsync);
 
         ShowIfError(result);
+        if (result.IsOk && op.Created.Count > 0)
+            _undoRedoHistory.AddNewNode(op);
         HardReload();
     }
 
