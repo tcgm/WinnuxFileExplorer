@@ -140,6 +140,16 @@ public sealed partial class MainWindowViewModel
 
         if (entry.FileSystemEntry is DirectoryEntry)
             await SetNewLocationAsync(entry.PathToEntry);
+        else if (fs is ZipFileSystem)
+        {
+            // A file in a compressed folder opens from a temporary copy, as in Explorer.
+            ValueResult<string> copy = ZipFileSystem.ExtractForOpening(entry.PathToEntry);
+            ShowIfError(copy);
+            if (copy.IsOk)
+                await OpenLocalFileAsync(copy.Value);
+        }
+        else if (fs.IsLocal() && ZipFileSystem.IsBrowsableArchive(entry.PathToEntry))
+            await SetNewLocationAsync(entry.PathToEntry); // a .zip opens like a folder
         else if (fs.FileInfoProvider.IsLinkedToDirectory(entry.PathToEntry, out string? dir))
             await SetNewLocationAsync(dir);
         else if (fs.IsLocal())
@@ -801,8 +811,15 @@ public sealed partial class MainWindowViewModel
         if (RecycleBinFileSystem.IsRootPath(path) && _session.RecycleBin.IsSupported)
             return SetLocationAsync(RecycleBinLocation);
 
+        // A .zip (or a folder inside one) opens as a compressed folder, as in Explorer; a path
+        // outside any archive (going up out of one) is local again.
+        bool localish = CurrentLocation.FileSystem.IsLocal() || CurrentLocation.FileSystem is ZipFileSystem
+            or ThisPcFileSystem or RecycleBinFileSystem or QuickAccessFileSystem;
+        if (localish && ZipFileSystem.Split(path) is not null)
+            return SetLocationAsync(new Location(_session.Zips, path));
+
         // Paths reached from the virtual folders (This PC, Recycle Bin) are real local paths.
-        IFileSystem fs = CurrentLocation.FileSystem is ThisPcFileSystem or RecycleBinFileSystem or QuickAccessFileSystem
+        IFileSystem fs = CurrentLocation.FileSystem is ThisPcFileSystem or RecycleBinFileSystem or QuickAccessFileSystem or ZipFileSystem
             ? _localFs
             : CurrentLocation.FileSystem;
         return SetLocationAsync(fs.GetLocation(path));

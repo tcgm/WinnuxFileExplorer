@@ -42,6 +42,11 @@ public sealed class AppSession : IDisposable
     public RecycleBinFileSystem RecycleBin { get; }
 
     /// <summary>
+    /// Gets the compressed folders (.zip files opened like folders, read-only).
+    /// </summary>
+    public ZipFileSystem Zips { get; }
+
+    /// <summary>
     /// Gets the clipboard manager, shared so that cut in one window and paste in another works.
     /// </summary>
     public IClipboardManager ClipboardManager { get; }
@@ -95,6 +100,7 @@ public sealed class AppSession : IDisposable
             () => QuickAccess.Select(q => q.PathToEntry).Concat(FrequentFolders.Select(f => f.PathToEntry)).ToArray()
         );
         RecycleBin = new RecycleBinFileSystem(localFs);
+        Zips = new ZipFileSystem(localFs);
         ClipboardManager = clipboardManager;
         LoadQuickAccess();
         foreach (SftpConnection connection in FileSurferSettings.SftpConnections)
