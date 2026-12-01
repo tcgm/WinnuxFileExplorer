@@ -141,6 +141,7 @@ public sealed partial class MainWindowViewModel
             ThisPcFileSystem => "This PC",
             QuickAccessFileSystem => "Quick access",
             RecycleBinFileSystem => "Recycle Bin",
+            NetworkFileSystem when NetworkFileSystem.IsRootPath(location.Path) => "Network",
             _ => string.IsNullOrEmpty(name) ? location.Path : name,
         };
     }

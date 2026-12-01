@@ -361,8 +361,9 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
         Staged = newStatus is GitStatus.Staged;
     }
 
+    // No date (computers and shares in the Network folder) shows as blank, not 01/01/0001.
     private static string GetLastModified(DateTime time) =>
-        $"{time.ToShortDateString()} {time.ToShortTimeString()}";
+        time == DateTime.MinValue ? string.Empty : $"{time.ToShortDateString()} {time.ToShortTimeString()}";
 
     /// <summary>
     /// Converts file size in bytes to a human-readable format.

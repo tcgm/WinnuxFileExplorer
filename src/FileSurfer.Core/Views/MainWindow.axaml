@@ -2279,6 +2279,17 @@
                         </TreeView>
                         </StackPanel>
 
+                        <!--  Explorer's Network: computers on the network and their shared folders  -->
+                        <Button Classes="SideBarLinkButton"
+                                Command="{Binding OpenNetworkCommand}"
+                                IsVisible="{Binding HasNetwork}"
+                                ToolTip.Tip="Computers and shared folders on the network">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="SideBarLinkIcon" Text="&#xF0E8;" />
+                                <TextBlock Classes="FileInfo" FontFamily="Arial" Text="Network" />
+                            </StackPanel>
+                        </Button>
+
                         <Button Classes="SideBarLinkButton"
                                 Margin="0"
                                 Command="{Binding OpenRecycleBinCommand}"

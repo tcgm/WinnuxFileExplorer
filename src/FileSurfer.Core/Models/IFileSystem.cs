@@ -138,6 +138,11 @@ public sealed class LocalFileSystem : IFileSystem
     public Services.Shell.INetworkMounter? NetworkMounter { get; init; }
 
     /// <summary>
+    /// Discovers computers and shares for the Network folder; null where not supported.
+    /// </summary>
+    public Services.Shell.INetworkBrowser? NetworkBrowser { get; init; }
+
+    /// <summary>
     /// Gets Drive Tools' Optimize / Cleanup / Format (the system's own tools), if any.
     /// </summary>
     public Services.Shell.IDriveTools? DriveTools { get; init; }

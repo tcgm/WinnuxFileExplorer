@@ -47,6 +47,12 @@ public sealed class AppSession : IDisposable
     public ZipFileSystem Zips { get; }
 
     /// <summary>
+    /// Gets the Network folder (computers and their shares), or null where the platform can't
+    /// browse the network.
+    /// </summary>
+    public NetworkFileSystem? Network { get; }
+
+    /// <summary>
     /// Gets the clipboard manager, shared so that cut in one window and paste in another works.
     /// </summary>
     public IClipboardManager ClipboardManager { get; }
@@ -101,6 +107,7 @@ public sealed class AppSession : IDisposable
         );
         RecycleBin = new RecycleBinFileSystem(localFs);
         Zips = new ZipFileSystem(localFs);
+        Network = localFs.NetworkBrowser is { } browser ? new NetworkFileSystem(localFs, browser) : null;
         ClipboardManager = clipboardManager;
         LoadQuickAccess();
         foreach (SftpConnection connection in FileSurferSettings.SftpConnections)

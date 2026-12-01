@@ -31,7 +31,7 @@ public sealed class ZipFileSystem : IFileSystem
     {
         _local = local;
         FileInfoProvider = new ZipInfoProvider(local.LocalFileInfoProvider);
-        FileIoHandler = new ReadOnlyIo();
+        FileIoHandler = new ReadOnlyFileIo(ReadOnlyMessage);
     }
 
     /// <summary>
@@ -248,29 +248,5 @@ public sealed class ZipFileSystem : IFileSystem
         public IEnumerable<string> GetSpecialFolders() => local.GetSpecialFolders();
 
         public IEnumerable<string> GetRecentFiles() => [];
-    }
-
-    private sealed class ReadOnlyIo : IFileIoHandler
-    {
-        private static IResult Refused() => SimpleResult.Error(ReadOnlyMessage);
-
-        public IResult NewFileAt(string dirPath, string fileName) => Refused();
-        public IResult NewDirAt(string dirPath, string dirName) => Refused();
-        public IResult RenameFileAt(string filePath, string newName) => Refused();
-        public IResult RenameDirAt(string dirPath, string newName) => Refused();
-        public IResult MoveFileTo(string filePath, string destinationDir) => Refused();
-        public IResult MoveDirTo(string dirPath, string destinationDir) => Refused();
-        public IResult CopyFileTo(string filePath, string destinationDir) => Refused();
-        public IResult CopyDirTo(string dirPath, string destinationDir) => Refused();
-        public IResult DuplicateFile(string filePath, string copyName) => Refused();
-        public IResult DuplicateDir(string dirPath, string copyName) => Refused();
-        public IResult DeleteFile(string filePath) => Refused();
-        public IResult DeleteDir(string dirPath) => Refused();
-
-        public Task<IResult> WriteFileStreamAsync(FileTransferStream fileStream, string dirPath, ProgressReporter reporter, CancellationToken ct, bool overwrite = false) =>
-            Task.FromResult(Refused());
-
-        public Task<IResult> WriteDirStreamAsync(DirTransferStream dirStream, string dirPath, ProgressReporter reporter, CancellationToken ct) =>
-            Task.FromResult(Refused());
     }
 }

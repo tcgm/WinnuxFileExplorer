@@ -802,6 +802,9 @@ public sealed partial class MainWindowViewModel
 
     private Task SetNewLocationAsync(string path)
     {
+        // The Network folder and its computers (before smb:// is taken as something to mount).
+        if (_session.Network is { } network && network.Shows(path.Trim()))
+            return SetLocationAsync(new Location(network, NetworkFileSystem.IsRootPath(path) ? NetworkFileSystem.RootPath : path.Trim()));
         if (NetworkUri.IsNetwork(path))
             return OpenNetworkLocationAsync(path.Trim());
         if (QuickAccessFileSystem.IsRootPath(path))
@@ -814,12 +817,12 @@ public sealed partial class MainWindowViewModel
         // A .zip (or a folder inside one) opens as a compressed folder, as in Explorer; a path
         // outside any archive (going up out of one) is local again.
         bool localish = CurrentLocation.FileSystem.IsLocal() || CurrentLocation.FileSystem is ZipFileSystem
-            or ThisPcFileSystem or RecycleBinFileSystem or QuickAccessFileSystem;
+            or ThisPcFileSystem or RecycleBinFileSystem or QuickAccessFileSystem or NetworkFileSystem;
         if (localish && ZipFileSystem.Split(path) is not null)
             return SetLocationAsync(new Location(_session.Zips, path));
 
         // Paths reached from the virtual folders (This PC, Recycle Bin) are real local paths.
-        IFileSystem fs = CurrentLocation.FileSystem is ThisPcFileSystem or RecycleBinFileSystem or QuickAccessFileSystem or ZipFileSystem
+        IFileSystem fs = CurrentLocation.FileSystem is ThisPcFileSystem or RecycleBinFileSystem or QuickAccessFileSystem or ZipFileSystem or NetworkFileSystem
             ? _localFs
             : CurrentLocation.FileSystem;
         return SetLocationAsync(fs.GetLocation(path));
@@ -854,6 +857,9 @@ public sealed partial class MainWindowViewModel
     private Location RecycleBinLocation => new(_session.RecycleBin, RecycleBinFileSystem.RootPath);
 
     private Task OpenRecycleBinAsync() => SetLocationAsync(RecycleBinLocation);
+
+    private Task OpenNetworkAsync() =>
+        _session.Network is { } network ? SetLocationAsync(new Location(network, NetworkFileSystem.RootPath)) : Task.CompletedTask;
 
     private bool InRecycleBin => CurrentLocation.FileSystem is RecycleBinFileSystem;
 

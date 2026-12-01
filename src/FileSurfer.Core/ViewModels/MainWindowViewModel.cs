@@ -253,6 +253,16 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
     private void BuildPathBreadcrumbs(string path)
     {
+        // Network › computer (the computer's own path opens it).
+        if (NetworkFileSystem.IsRootPath(path) || _session.Network?.Browser.IsComputerPath(path) == true)
+        {
+            BreadcrumbSegment root = new(NetworkFileSystem.RootPath, NetworkFileSystem.RootPath, 0);
+            BreadcrumbSegments = NetworkFileSystem.IsRootPath(path)
+                ? [root with { HasChevron = false }]
+                : [root, new BreadcrumbSegment(LocalPathTools.GetFileName(path.TrimEnd('/', '\\')) is { Length: > 0 } host ? host : path, path, 1, HasChevron: false)];
+            return;
+        }
+
         if (RecycleBinFileSystem.IsRootPath(path))
         {
             BreadcrumbSegments =
@@ -989,6 +999,13 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public bool IsRecycleBinSupported => _session.RecycleBin.IsSupported;
 
     /// <summary>
+    /// Gets whether the Network folder is offered (the platform can browse the network).
+    /// </summary>
+    public bool HasNetwork => _session.Network is not null;
+
+    public ReactiveCommand<Unit, Unit> OpenNetworkCommand { get; private set; } = null!;
+
+    /// <summary>
     /// Gets whether the Recycle Bin is in the navigation tree: as in Explorer, only with
     /// "Show all folders".
     /// </summary>
@@ -1367,6 +1384,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         ToggleGroupCommand = ReactiveCommand.Create<GroupHeaderViewModel>(ToggleGroup);
         IObservable<bool> inBin = this.WhenAnyValue(x => x.IsRecycleBin);
         OpenRecycleBinCommand = ReactiveCommand.CreateFromTask(OpenRecycleBinAsync);
+        OpenNetworkCommand = ReactiveCommand.CreateFromTask(OpenNetworkAsync);
         RestoreSelectedCommand = ReactiveCommand.CreateFromTask(
             RestoreSelectedAsync,
             inBin.CombineLatest(selection, (b, s) => b && s)
@@ -1557,6 +1575,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             ThisPcFileSystem.IsRootPath(localPath)
             || RecycleBinFileSystem.IsRootPath(localPath)
             || QuickAccessFileSystem.IsRootPath(localPath)
+            || NetworkFileSystem.IsRootPath(localPath)
         )
         {
             // The root is only a starting point here: kept out of the history, so Back is off.
