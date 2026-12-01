@@ -78,6 +78,91 @@ public class WindowsFileProperties : IFileProperties
             ? SimpleResult.Ok()
             : SimpleResult.Error($"The {page} page couldn't be opened for \"{entry.Name}\".");
 
+    // Several items: Explorer's combined sheet ("3 files, 2 folders", total size, shared
+    // attributes), from the shell's own SHMultiFileProperties.
+    public IResult ShowMultipleProperties(System.Collections.Generic.IReadOnlyList<FileSystemEntryViewModel> entries)
+    {
+        if (entries.Count == 1)
+            return ShowFileProperties(entries[0]);
+        nint dataObject = CreateShellDataObject([.. System.Linq.Enumerable.Select(entries, e => e.PathToEntry)], out string? error);
+        if (dataObject == 0)
+            return SimpleResult.Error(error ?? "The Properties sheet couldn't be opened.");
+        try
+        {
+            int hr = SHMultiFileProperties(dataObject, 0);
+            return hr >= 0 ? SimpleResult.Ok() : SimpleResult.Error(Marshal.GetExceptionForHR(hr)?.Message ?? "The Properties sheet couldn't be opened.");
+        }
+        finally
+        {
+            Marshal.Release(dataObject);
+        }
+    }
+
+    /// <summary>
+    /// A shell data object (IDataObject) for <paramref name="paths"/>, as Explorer hands to
+    /// shell dialogs; 0 with <paramref name="error"/> when a path can't be resolved. The caller
+    /// releases it.
+    /// </summary>
+    public static nint CreateShellDataObject(string[] paths, out string? error)
+    {
+        error = null;
+        nint[] pidls = new nint[paths.Length];
+        nint parent = 0;
+        try
+        {
+            for (int i = 0; i < paths.Length; i++)
+            {
+                int hr = SHParseDisplayName(paths[i], 0, out pidls[i], 0, out _);
+                if (hr < 0)
+                {
+                    error = $"\"{paths[i]}\" couldn't be found.";
+                    return 0;
+                }
+            }
+            // As Explorer builds it: the folder's ID and each item's ID relative to it (the items
+            // of a selection share one folder).
+            string? folder = System.IO.Path.GetDirectoryName(paths[0].TrimEnd('\\', '/'));
+            if (folder is null || SHParseDisplayName(folder, 0, out parent, 0, out _) < 0)
+            {
+                error = $"The folder of \"{paths[0]}\" couldn't be found.";
+                return 0;
+            }
+            nint[] children = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(pidls, ILFindLastID));
+            Guid iidDataObject = new("0000010e-0000-0000-C000-000000000046");
+            int created = SHCreateDataObject(parent, (uint)children.Length, children, 0, ref iidDataObject, out nint dataObject);
+            if (created < 0)
+            {
+                error = Marshal.GetExceptionForHR(created)?.Message;
+                return 0;
+            }
+            return dataObject;
+        }
+        finally
+        {
+            foreach (nint pidl in pidls)
+                if (pidl != 0)
+                    Marshal.FreeCoTaskMem(pidl); // ILFree
+            if (parent != 0)
+                Marshal.FreeCoTaskMem(parent);
+        }
+    }
+
+    [DllImport("shell32.dll")]
+    [SuppressMessage("Interoperability", "SYSLIB1054", Justification = "Matches the file's other imports.")]
+    private static extern nint ILFindLastID(nint pidl);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    [SuppressMessage("Interoperability", "SYSLIB1054", Justification = "Matches the file's other imports.")]
+    private static extern int SHParseDisplayName(string name, nint bindingContext, out nint pidl, uint sfgaoIn, out uint sfgaoOut);
+
+    [DllImport("shell32.dll")]
+    [SuppressMessage("Interoperability", "SYSLIB1054", Justification = "Matches the file's other imports.")]
+    private static extern int SHCreateDataObject(nint pidlFolder, uint cidl, nint[] apidl, nint innerDataObject, ref Guid riid, out nint dataObject);
+
+    [DllImport("shell32.dll")]
+    [SuppressMessage("Interoperability", "SYSLIB1054", Justification = "Matches the file's other imports.")]
+    private static extern int SHMultiFileProperties(nint dataObject, uint flags);
+
     public IResult ShowFileProperties(FileSystemEntryViewModel entry)
     {
         ShellExecuteInfo info = new();
