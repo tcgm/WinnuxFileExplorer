@@ -1137,7 +1137,19 @@
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Refine" />
-                                <Grid ColumnDefinitions="Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto Auto" RowDefinitions="20,20,20">
+                                    <!--  Explorer's Type menu: the file types among the results, filled when opened  -->
+                                    <Button x:Name="RefineTypeButton" Grid.Column="1" Grid.Row="0" Classes="RibbonSmallButton StateButton" VerticalAlignment="Stretch" ToolTip.Tip="Type">
+                                        <Button.Flyout>
+                                            <MenuFlyout Opening="RefineTypeOpening" Placement="BottomEdgeAlignedLeft">
+                                                <MenuItem Classes="MenuOption" Header="(No results to refine)" IsEnabled="False" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF016;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Type" />
+                                        </StackPanel>
+                                    </Button>
                                     <Button x:Name="RefineDateButton" Grid.Row="0" Classes="RibbonSmallButton StateButton" VerticalAlignment="Stretch" ToolTip.Tip="Date modified">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF073;" />

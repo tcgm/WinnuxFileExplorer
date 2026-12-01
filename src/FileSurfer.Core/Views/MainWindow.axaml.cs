@@ -2186,6 +2186,33 @@ public partial class MainWindow : Window
         AttachRefineMenu(RefineSizeButton, "size", SearchQuery.SizeChoices);
     }
 
+    // Refine › Type: one entry per extension among the results (".pdf  PDF document"), as Explorer
+    // lists the types it found; picking one adds type:.ext to the query.
+    private void RefineTypeOpening(object? sender, EventArgs e)
+    {
+        if (sender is not MenuFlyout flyout || _viewModel is not { } vm)
+            return;
+        var types = vm.FileEntries
+            .Where(entry => !entry.IsDirectory)
+            .Select(entry => (Ext: System.IO.Path.GetExtension(entry.Name).ToLowerInvariant(), entry.Type))
+            .Where(t => t.Ext.Length > 1)
+            .GroupBy(t => t.Ext)
+            .Select(g => (g.Key, g.First().Type, Count: g.Count()))
+            .OrderBy(t => t.Type, StringComparer.CurrentCultureIgnoreCase)
+            .Take(25)
+            .ToList();
+
+        flyout.Items.Clear();
+        foreach ((string ext, string typeName, int count) in types)
+        {
+            MenuItem item = new() { Header = $"{typeName} ({ext}) · {count}", Classes = { "MenuOption" } };
+            item.Click += (_, _) => RefineSearch("type", ext);
+            flyout.Items.Add(item);
+        }
+        if (flyout.Items.Count == 0)
+            flyout.Items.Add(new MenuItem { Header = "(No files to refine)", IsEnabled = false, Classes = { "MenuOption" } });
+    }
+
     private void AttachRefineMenu(Button button, string key, IReadOnlyList<string> choices)
     {
         MenuFlyout flyout = new();
