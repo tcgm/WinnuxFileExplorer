@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using FileSurfer.Core.Extensions;
 using FileSurfer.Core.Models;
 using FileSurfer.Core.Models.FileInformation;
+using FileSurfer.Core.Services.Shell;
 
 namespace FileSurfer.Core.ViewModels;
 
@@ -224,13 +225,102 @@ public class SearchManager : IDisposable
     )
     {
         int found = 0;
+        _shown.Clear();
+        SearchQuery parsed = SearchQuery.Parse(searchQuery);
         foreach (string root in roots)
         {
+            // Results from the system's index first (at once), then the crawl adds the rest.
+            if (fileSystem is LocalFileSystem { SearchIndex: { } index } && parsed.Words.Count > 0 && parsed.Content is null && !_searchContents)
+                found += await SearchIndexAsync(fileSystem, index, parsed, searchQuery, root, recursive, ct);
+            if (ct.IsCancellationRequested)
+                return null;
             if (await SearchDirectoryAsync(fileSystem, searchQuery, root, recursive ? MaxSearchDepth : 0, ct) is not { } count)
                 return null;
             found += count;
         }
         return found;
+    }
+
+    // Paths already listed (from the index), so the crawl doesn't list them twice.
+    private readonly HashSet<string> _shown = new(StringComparer.Ordinal);
+
+    private async Task<int> SearchIndexAsync(
+        IFileSystem fileSystem,
+        ISearchIndex index,
+        SearchQuery parsed,
+        string searchQuery,
+        string root,
+        bool recursive,
+        CancellationToken ct
+    )
+    {
+        IReadOnlyList<string>? paths;
+        try
+        {
+            paths = await index.FindAsync(parsed.Words, root, recursive, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return 0; // the crawl still finds everything
+        }
+        if (paths is null || ct.IsCancellationRequested)
+            return 0;
+
+        List<FileSystemEntryViewModel> results = await Task.Run(
+            () =>
+            {
+                List<FileEntryInfo> files = [];
+                List<DirectoryEntryInfo> dirs = [];
+                Dictionary<string, bool> hiddenDirs = new(StringComparer.Ordinal);
+                foreach (string path in paths)
+                {
+                    if (ct.IsCancellationRequested)
+                        break;
+                    try
+                    {
+                        if (Directory.Exists(path))
+                        {
+                            DirectoryInfo dir = new(path);
+                            if (Visible(fileSystem, root, path, true, hiddenDirs))
+                                dirs.Add(new DirectoryEntryInfo(dir));
+                        }
+                        else if (File.Exists(path) && Visible(fileSystem, root, path, false, hiddenDirs))
+                            files.Add(new FileEntryInfo(new FileInfo(path)));
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+                    {
+                        // gone or unreadable since it was indexed
+                    }
+                }
+                List<FileSystemEntryViewModel> found = [.. GetFiles(fileSystem, files, searchQuery), .. GetDirs(fileSystem, dirs, searchQuery)];
+                return found;
+            },
+            ct
+        );
+        foreach (FileSystemEntryViewModel result in results)
+            _shown.Add(result.PathToEntry);
+        await PushResultsAsync(results, ct);
+        return results.Count;
+    }
+
+    // An indexed entry is listed only if the crawl would reach it: hidden items (and anything
+    // inside hidden folders) only when hidden items are shown.
+    private static bool Visible(IFileSystem fileSystem, string root, string path, bool isDir, Dictionary<string, bool> hiddenDirs)
+    {
+        if (FileSurferSettings.ShowHiddenFiles)
+            return true;
+        IFileInfoProvider info = fileSystem.FileInfoProvider;
+        if (info.IsHidden(path, isDir))
+            return false;
+        string rootFull = Path.TrimEndingDirectorySeparator(root);
+        for (string? dir = Path.GetDirectoryName(path); dir is not null && dir.Length > rootFull.Length; dir = Path.GetDirectoryName(dir))
+        {
+            if (!hiddenDirs.TryGetValue(dir, out bool hidden))
+                hiddenDirs[dir] = hidden = info.IsHidden(dir, true);
+            if (hidden)
+                return false;
+        }
+        return true;
     }
 
     private async Task<int?> SearchDirectoryAsync(
@@ -327,7 +417,7 @@ public class SearchManager : IDisposable
         IReadOnlyList<FileEntryInfo> files,
         string query
     ) =>
-        FilterPaths(files, query)
+        FilterPaths(files.Where(f => !_shown.Contains(f.PathToEntry)), query)
             .Select(fileInfo => new FileSystemEntryViewModel(fileSystem, fileInfo))
             .ToList();
 
@@ -336,7 +426,7 @@ public class SearchManager : IDisposable
         IReadOnlyList<DirectoryEntryInfo> dirs,
         string query
     ) =>
-        FilterPaths(dirs, query)
+        FilterPaths(dirs.Where(d => !_shown.Contains(d.PathToEntry)), query)
             .Select(entry => new FileSystemEntryViewModel(fileSystem, entry))
             .ToList();
 

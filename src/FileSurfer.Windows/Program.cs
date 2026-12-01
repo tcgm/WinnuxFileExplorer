@@ -77,6 +77,7 @@ public class WindowsPlatformBootstrap : IPlatformBootstrap
             Elevation = new UacElevation(),
             NetworkMounter = new WNetMounter(),
             NetworkBrowser = new WNetNetworkBrowser(),
+            SearchIndex = new WindowsSearchIndex(),
             DriveTools = new WindowsDriveTools(),
             HiddenItems = new HiddenAttribute(),
         };

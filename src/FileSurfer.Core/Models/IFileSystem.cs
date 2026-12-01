@@ -143,6 +143,11 @@ public sealed class LocalFileSystem : IFileSystem
     public Services.Shell.INetworkBrowser? NetworkBrowser { get; init; }
 
     /// <summary>
+    /// Gets the system's file index, so searches show results at once; null where none.
+    /// </summary>
+    public Services.Shell.ISearchIndex? SearchIndex { get; init; }
+
+    /// <summary>
     /// Gets Drive Tools' Optimize / Cleanup / Format (the system's own tools), if any.
     /// </summary>
     public Services.Shell.IDriveTools? DriveTools { get; init; }

@@ -103,6 +103,7 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
             Elevation = new PkexecElevation() is { IsAvailable: true } pkexec ? pkexec : null,
             NetworkMounter = new GioMounter(),
             NetworkBrowser = new GioNetworkBrowser(),
+            SearchIndex = new LocateSearchIndex(),
             DriveTools = new LinuxDriveTools(),
             HiddenItems = new DotHiddenFile(),
         };
