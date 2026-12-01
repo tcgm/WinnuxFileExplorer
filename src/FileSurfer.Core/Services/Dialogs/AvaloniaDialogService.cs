@@ -57,22 +57,9 @@ public sealed class AvaloniaDialogService : IDialogService
             return await opTask;
         }
 
-        bool dialogClosedByUser = false;
-        ProgressDialogWindow dialog = new()
-        {
-            Title = title,
-            Reporter = reporter,
-            Cts = cts,
-        };
-        dialog.Closed += (_, _) =>
-        {
-            dialogClosedByUser = true;
-            if (ReferenceEquals(_openProgress, dialog))
-                _openProgress = null;
-        };
-
-        await Dispatcher.UIThread.InvokeAsync(dialog.Show);
-        _openProgress = dialog;
+        // Windows 10's single progress window: this operation joins any already running.
+        ProgressReporterVm operation = new(reporter, cts, title);
+        await Dispatcher.UIThread.InvokeAsync(() => CombinedProgressWindow.Add(operation));
 
         try
         {
@@ -80,10 +67,7 @@ public sealed class AvaloniaDialogService : IDialogService
         }
         finally
         {
-            if (ReferenceEquals(_openProgress, dialog))
-                _openProgress = null;
-            if (!dialogClosedByUser)
-                await Dispatcher.UIThread.InvokeAsync(dialog.Close);
+            await Dispatcher.UIThread.InvokeAsync(() => CombinedProgressWindow.Remove(operation));
             cts?.Dispose();
         }
     }
@@ -207,8 +191,6 @@ public sealed class AvaloniaDialogService : IDialogService
             await new CredentialsWindow { Request = request }.ShowDialog<Shell.NetworkCredentials?>(_parentWindow)
         );
 
-    // The progress window of the operation in progress, which conflict questions sit on top of.
-    private volatile ProgressDialogWindow? _openProgress;
 
     private int _questionsOpen;
 
@@ -225,7 +207,7 @@ public sealed class AvaloniaDialogService : IDialogService
         }
     }
 
-    private Window ConflictOwner => _openProgress is { IsVisible: true } progress ? progress : _parentWindow;
+    private Window ConflictOwner => CombinedProgressWindow.Current is { IsVisible: true } progress ? progress : _parentWindow;
 
     public Task<FileOperations.ConflictAnswer<FileOperations.FileConflictChoice>> FileConflictDialogAsync(
         FileOperations.FileConflict conflict

@@ -143,6 +143,23 @@ public sealed class ProgressReporterVm : ReactiveObject
     /// </summary>
     public bool CanCancel => Cts is not null;
 
+    /// <summary>
+    /// Cancels the operation (waking it first if it is paused, so it notices).
+    /// </summary>
+    public void Cancel()
+    {
+        Reporter.IsPaused = false;
+        try
+        {
+            if (Cts is { IsCancellationRequested: false } cts)
+                cts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Already finished.
+        }
+    }
+
     public bool ShowDetails
     {
         get => _showDetails;
