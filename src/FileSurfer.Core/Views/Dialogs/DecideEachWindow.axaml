@@ -42,15 +42,21 @@
                             <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                             <Grid ColumnDefinitions="* 12 *">
                                 <CheckBox IsChecked="{Binding KeepSource, Mode=TwoWay}">
-                                    <StackPanel>
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Text="{Binding SourceDate}" />
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Opacity="0.75" Text="{Binding SourceSize}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Image Width="48" Height="48" Source="{Binding SourceIcon}" Stretch="Uniform" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Text="{Binding SourceDate}" />
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Opacity="0.75" Text="{Binding SourceSize}" />
+                                        </StackPanel>
                                     </StackPanel>
                                 </CheckBox>
                                 <CheckBox Grid.Column="2" IsChecked="{Binding KeepDestination, Mode=TwoWay}">
-                                    <StackPanel>
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Text="{Binding DestinationDate}" />
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Opacity="0.75" Text="{Binding DestinationSize}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Image Width="48" Height="48" Source="{Binding DestinationIcon}" Stretch="Uniform" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Text="{Binding DestinationDate}" />
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource TextColor}" Opacity="0.75" Text="{Binding DestinationSize}" />
+                                        </StackPanel>
                                     </StackPanel>
                                 </CheckBox>
                             </Grid>

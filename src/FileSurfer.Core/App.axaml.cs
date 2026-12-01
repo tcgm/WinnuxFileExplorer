@@ -223,7 +223,7 @@ public class App : Application, IFileManagerHost
 
         MainWindow window = new();
         StartupTrace.Mark("MainWindow constructed");
-        AvaloniaDialogService dialogService = new(window);
+        AvaloniaDialogService dialogService = new(window) { IconProvider = session.LocalFs.IconProvider };
         window.DataContext = new MainWindowViewModel(
             initialDir ?? FileSurferSettings.OpenIn,
             session,

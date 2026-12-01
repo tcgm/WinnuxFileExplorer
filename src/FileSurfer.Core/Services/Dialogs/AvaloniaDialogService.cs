@@ -26,6 +26,11 @@ public sealed class AvaloniaDialogService : IDialogService
     /// </param>
     public AvaloniaDialogService(Window parentWindow) => _parentWindow = parentWindow;
 
+    /// <summary>
+    /// Gets the icons and thumbnails shown in dialogs that list files (e.g. the file conflicts).
+    /// </summary>
+    public Models.FileInformation.IIconProvider? IconProvider { get; init; }
+
     public void InfoDialog(string title, string info) =>
         Dispatcher.UIThread.Post(() =>
         {
@@ -231,7 +236,7 @@ public sealed class AvaloniaDialogService : IDialogService
     ) =>
         Dispatcher.UIThread.InvokeAsync(async () =>
         {
-            DecideEachWindow dialog = new(conflicts) { Topmost = true };
+            DecideEachWindow dialog = new(conflicts, IconProvider) { Topmost = true };
             return await AskConflict(owner => dialog.ShowDialog<System.Collections.Generic.IReadOnlyDictionary<string, FileOperations.KeepChoice>?>(owner));
         });
 

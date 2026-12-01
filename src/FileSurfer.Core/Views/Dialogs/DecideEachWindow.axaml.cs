@@ -5,6 +5,9 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using System.Threading.Tasks;
+using FileSurfer.Core.Models.FileInformation;
 using FileSurfer.Core.Services.FileOperations;
 using FileSurfer.Core.ViewModels;
 using ReactiveUI;
@@ -27,6 +30,47 @@ public sealed class DecideEachRow : ReactiveObject
     }
 
     public FileConflict Conflict { get; }
+
+    /// <summary>
+    /// Gets the incoming version's thumbnail or icon, once loaded.
+    /// </summary>
+    public Bitmap? SourceIcon
+    {
+        get => _sourceIcon;
+        private set => this.RaiseAndSetIfChanged(ref _sourceIcon, value);
+    }
+    private Bitmap? _sourceIcon;
+
+    /// <summary>
+    /// Gets the existing version's thumbnail or icon, once loaded.
+    /// </summary>
+    public Bitmap? DestinationIcon
+    {
+        get => _destinationIcon;
+        private set => this.RaiseAndSetIfChanged(ref _destinationIcon, value);
+    }
+    private Bitmap? _destinationIcon;
+
+    /// <summary>
+    /// Loads both versions' thumbnails (pictures) or type icons, as Explorer shows them.
+    /// </summary>
+    public async Task LoadIconsAsync(IIconProvider icons)
+    {
+        SourceIcon = await LoadAsync(icons, Conflict.Source.Path);
+        DestinationIcon = await LoadAsync(icons, Conflict.Destination.Path);
+    }
+
+    private static async Task<Bitmap?> LoadAsync(IIconProvider icons, string path)
+    {
+        try
+        {
+            return await icons.GetFileIconAsync(path);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null; // no icon; the dates and sizes still tell the versions apart
+        }
+    }
     public string Name { get; }
     public string SourceDate { get; }
     public string DestinationDate { get; }
@@ -78,7 +122,7 @@ public partial class DecideEachWindow : Window
 
     public DecideEachWindow() => InitializeComponent();
 
-    public DecideEachWindow(IReadOnlyList<FileConflict> conflicts)
+    public DecideEachWindow(IReadOnlyList<FileConflict> conflicts, IIconProvider? icons = null)
         : this()
     {
         _rows = conflicts.Select(c => new DecideEachRow(c)).ToList();
@@ -91,6 +135,12 @@ public partial class DecideEachWindow : Window
             row.PropertyChanged += (_, _) => UpdateSummary();
         UpdateSummary();
         AddHandler(KeyDownEvent, KeyPressed, RoutingStrategies.Tunnel);
+        if (icons is not null)
+            Opened += async (_, _) =>
+            {
+                foreach (DecideEachRow row in _rows)
+                    await row.LoadIconsAsync(icons);
+            };
     }
 
     private static string Folder(string? path)
