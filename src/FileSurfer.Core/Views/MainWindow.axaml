@@ -65,6 +65,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="100" />
                 </Grid.ColumnDefinitions>
 
@@ -117,7 +118,9 @@
 
                 <TextBlock Grid.Column="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.SizeColumn}" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.ShowSize}" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Size}" Classes="FileInfo" Text="{Binding Size}" TextAlignment="Right" />
 
-                <CheckBox Grid.Column="6"
+                <TextBlock Grid.Column="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.CreatedColumn}" IsVisible="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.ShowCreated}" Width="{Binding #FileDisplay.((vm:MainWindowViewModel)DataContext).ColumnWidths.Created}" Classes="FileInfo" Text="{Binding DateCreated}" />
+
+                <CheckBox Grid.Column="7"
                           Classes="StagedCheckbox"
                           Click="StagedToggle"
                           IsChecked="{Binding Staged}"
@@ -1520,6 +1523,7 @@
                                                 <MenuItem Header="Date modified" IsChecked="{Binding ColumnWidths.ShowModified, Mode=TwoWay}" ToggleType="CheckBox" />
                                                 <MenuItem Header="Type" IsChecked="{Binding ColumnWidths.ShowType, Mode=TwoWay}" ToggleType="CheckBox" />
                                                 <MenuItem Header="Size" IsChecked="{Binding ColumnWidths.ShowSize, Mode=TwoWay}" ToggleType="CheckBox" />
+                                                <MenuItem Header="Date created" IsChecked="{Binding ColumnWidths.ShowCreated, Mode=TwoWay}" ToggleType="CheckBox" />
                                             </MenuFlyout>
                                         </Button.Flyout>
                                         <StackPanel HorizontalAlignment="Center" Spacing="2">
@@ -2252,11 +2256,13 @@
                                 <MenuItem Header="Date modified" IsChecked="{Binding ColumnWidths.ShowModified, Mode=TwoWay}" ToggleType="CheckBox" />
                                 <MenuItem Header="Type" IsChecked="{Binding ColumnWidths.ShowType, Mode=TwoWay}" ToggleType="CheckBox" />
                                 <MenuItem Header="Size" IsChecked="{Binding ColumnWidths.ShowSize, Mode=TwoWay}" ToggleType="CheckBox" />
+                                <MenuItem Header="Date created" IsChecked="{Binding ColumnWidths.ShowCreated, Mode=TwoWay}" ToggleType="CheckBox" />
                             </ContextMenu>
                         </Grid.ContextMenu>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="24" />
                             <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
@@ -2340,7 +2346,22 @@
                                 <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" DoubleTapped="ColumnResizeDoubleTapped" Tag="Size" ToolTip.Tip="Drag to resize" />
                             </Panel>
                         </Border>
-                        <Border Grid.Column="6" Classes="LabelBorder" IsVisible="{Binding IsVersionControlled}">
+                        <Border Grid.Column="{Binding ColumnWidths.CreatedColumn}"
+                                IsVisible="{Binding ColumnWidths.ShowCreated}"
+                                Width="{Binding ColumnWidths.Created}"
+                                Classes="LabelBorder"
+                                Tag="Created">
+                            <Panel>
+                                <Button Classes="ColumnHeaderButton" Command="{Binding SetSortByCommand}" CommandParameter="{x:Static core:SortBy.DateCreated}" ToolTip.Tip="Sort by date created">
+                                    <Grid ColumnDefinitions="Auto *">
+                                        <Label Classes="InfoLabel" Content="Date created" />
+                                        <TextBlock Grid.Column="1" Classes="SortArrowTextBlock" Text="{Binding SortInfo, Converter={StaticResource SortArrowConverter}, ConverterParameter={x:Static core:SortBy.DateCreated}}" />
+                                    </Grid>
+                                </Button>
+                                <Thumb Classes="ColumnResizeThumb" DragDelta="ColumnResizeDragDelta" DoubleTapped="ColumnResizeDoubleTapped" Tag="Created" ToolTip.Tip="Drag to resize" />
+                            </Panel>
+                        </Border>
+                        <Border Grid.Column="7" Classes="LabelBorder" IsVisible="{Binding IsVersionControlled}">
                             <Label Classes="InfoLabel" Content="Staged" />
                         </Border>
                     </Grid>

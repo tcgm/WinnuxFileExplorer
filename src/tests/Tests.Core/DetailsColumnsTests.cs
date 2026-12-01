@@ -20,12 +20,12 @@ public class DetailsColumnsTests
     {
         DetailsColumnWidths widths = new();
         widths.MoveColumn("Size", 0);
-        Assert.Equal(["Size", "Modified", "Type"], widths.Order);
+        Assert.Equal(["Size", "Modified", "Type", "Created"], widths.Order);
         Assert.Equal(DetailsColumnWidths.FirstMovableGridColumn, widths.SizeColumn);
         Assert.Equal(DetailsColumnWidths.FirstMovableGridColumn + 2, widths.TypeColumn);
 
-        widths.MoveColumn("Modified", 5); // past the end: last
-        Assert.Equal(["Size", "Type", "Modified"], widths.Order);
+        widths.MoveColumn("Modified", 9); // past the end: last
+        Assert.Equal(["Size", "Type", "Created", "Modified"], widths.Order);
 
         DetailsColumnWidths restored = new();
         restored.Restore(widths.Snapshot());
@@ -33,15 +33,30 @@ public class DetailsColumnsTests
     }
 
     [Theory]
-    [InlineData("Size,Type")]
-    [InlineData("Size,Size,Type")]
-    [InlineData("Name,Type,Size")]
-    [InlineData("")]
-    public void A_bad_saved_order_falls_back_to_the_default(string order)
+    [InlineData("Size,Size,Type", "Size,Type,Modified,Created")]
+    [InlineData("Name,Type,Size", "Type,Size,Modified,Created")]
+    [InlineData("", "Modified,Type,Size,Created")]
+    // Saved before Date created existed: the user's order is kept, the new column follows.
+    [InlineData("Size,Modified,Type", "Size,Modified,Type,Created")]
+    public void Saved_orders_keep_known_columns_and_add_missing_ones(string saved, string expected)
     {
         DetailsColumnWidths widths = new();
-        widths.Restore(new DetailsColumns { Order = order });
-        Assert.Equal(DetailsColumnWidths.Movable, widths.Order);
+        widths.Restore(new DetailsColumns { Order = saved });
+        Assert.Equal(expected.Split(','), widths.Order);
+    }
+
+    [Fact]
+    public void Date_created_is_off_by_default_and_round_trips()
+    {
+        DetailsColumnWidths widths = new();
+        Assert.False(widths.ShowCreated);
+        widths.ShowCreated = true;
+        widths.Created = 200;
+
+        DetailsColumnWidths restored = new();
+        restored.Restore(widths.Snapshot());
+        Assert.True(restored.ShowCreated);
+        Assert.Equal(200, restored.Created);
     }
 
     [Fact]

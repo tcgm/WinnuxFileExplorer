@@ -24,12 +24,29 @@ public sealed class DetailsColumnWidths : ReactiveObject
     private bool _showModified = true;
     private bool _showType = true;
     private bool _showSize = true;
+    private double _created = 160;
+    private bool _showCreated;
+
+    public bool ShowCreated
+    {
+        get => _showCreated;
+        set => this.RaiseAndSetIfChanged(ref _showCreated, value);
+    }
+
+    /// <summary>
+    /// The Date created column (off by default, as in Explorer).
+    /// </summary>
+    public double Created
+    {
+        get => _created;
+        set => this.RaiseAndSetIfChanged(ref _created, Clamp(value));
+    }
 
     /// <summary>
     /// The columns that can be dragged into another order. Name (with the Recycle Bin's Original
     /// Location) stays first.
     /// </summary>
-    public static readonly string[] Movable = ["Modified", "Type", "Size"];
+    public static readonly string[] Movable = ["Modified", "Type", "Size", "Created"];
 
     /// <summary>
     /// The grid column of the first movable column, in the header and in every row.
@@ -46,6 +63,7 @@ public sealed class DetailsColumnWidths : ReactiveObject
     public int ModifiedColumn => GridColumnOf("Modified");
     public int TypeColumn => GridColumnOf("Type");
     public int SizeColumn => GridColumnOf("Size");
+    public int CreatedColumn => GridColumnOf("Created");
 
     /// <summary>
     /// The grid column <paramref name="column"/> is shown in.
@@ -67,11 +85,11 @@ public sealed class DetailsColumnWidths : ReactiveObject
 
     private void SetOrder(IEnumerable<string>? order)
     {
-        string[] next = order?.ToArray() ?? [];
-        // Anything but a permutation of the movable columns (an old or edited settings file)
-        // falls back to the default order.
-        if (next.Length != Movable.Length || !Movable.All(next.Contains))
-            next = [.. Movable];
+        // Known columns keep the saved order (each once); columns the saved order doesn't
+        // mention (added in a later version) follow in their default place. Anything unknown
+        // in an old or edited settings file is dropped.
+        List<string> known = (order ?? []).Where(Movable.Contains).Distinct().ToList();
+        string[] next = [.. known, .. Movable.Where(c => !known.Contains(c))];
         if (next.SequenceEqual(_order))
             return;
         _order = next;
@@ -79,6 +97,7 @@ public sealed class DetailsColumnWidths : ReactiveObject
         this.RaisePropertyChanged(nameof(ModifiedColumn));
         this.RaisePropertyChanged(nameof(TypeColumn));
         this.RaisePropertyChanged(nameof(SizeColumn));
+        this.RaisePropertyChanged(nameof(CreatedColumn));
     }
 
     // Column chooser (right-click a column header). Name is always shown, as in Explorer.
@@ -168,6 +187,9 @@ public sealed class DetailsColumnWidths : ReactiveObject
             case nameof(Original):
                 Original += delta;
                 break;
+            case nameof(Created):
+                Created += delta;
+                break;
         }
     }
 
@@ -187,6 +209,8 @@ public sealed class DetailsColumnWidths : ReactiveObject
             ShowModified = ShowModified,
             ShowType = ShowType,
             ShowSize = ShowSize,
+            Created = Created,
+            ShowCreated = ShowCreated,
             Order = string.Join(',', _order),
         };
 
@@ -203,6 +227,8 @@ public sealed class DetailsColumnWidths : ReactiveObject
         ShowModified = saved.ShowModified;
         ShowType = saved.ShowType;
         ShowSize = saved.ShowSize;
+        Created = saved.Created;
+        ShowCreated = saved.ShowCreated;
         SetOrder(saved.Order?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
     }
 }

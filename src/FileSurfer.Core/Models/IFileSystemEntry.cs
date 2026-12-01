@@ -193,7 +193,13 @@ public class FileEntryInfo : FileEntry
         LastModified = fileInfo.LastWriteTime;
         LastModifiedUtc = fileInfo.LastWriteTimeUtc;
         SizeB = fileInfo.Length;
+        Created = fileInfo.CreationTime; // from the same stat as the times above
     }
+
+    /// <summary>
+    /// Gets the creation time (Details view's Date created), when the file system reports one.
+    /// </summary>
+    public DateTime? Created { get; init; }
 }
 
 /// <summary>
@@ -249,7 +255,13 @@ public class DirectoryEntryInfo : DirectoryEntry
     {
         LastModified = dirInfo.LastWriteTime;
         LastModifiedUtc = dirInfo.LastWriteTimeUtc;
+        Created = dirInfo.CreationTime;
     }
+
+    /// <summary>
+    /// Gets the creation time (Details view's Date created), when the file system reports one.
+    /// </summary>
+    public DateTime? Created { get; init; }
 }
 
 /// <summary>

@@ -111,6 +111,11 @@ public enum SortBy
     /// (<see cref="FileSystemEntryViewModel.OriginalLocation"/>).
     /// </summary>
     OriginalLocation,
+
+    /// <summary>
+    /// Sorts by <see cref="FileSystemEntryViewModel.CreatedTime"/> (the Date created column).
+    /// </summary>
+    DateCreated,
 }
 
 /// <summary>

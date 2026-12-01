@@ -13,9 +13,11 @@ public sealed record DetailsColumns
     public bool ShowModified { get; init; } = true;
     public bool ShowType { get; init; } = true;
     public bool ShowSize { get; init; } = true;
+    public double Created { get; init; } = 160;
+    public bool ShowCreated { get; init; } = false;
 
     /// <summary>
     /// The order of the movable columns after Name, comma-separated (e.g. "Type,Modified,Size").
     /// </summary>
-    public string Order { get; init; } = "Modified,Type,Size";
+    public string Order { get; init; } = "Modified,Type,Size,Created";
 }

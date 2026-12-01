@@ -71,6 +71,16 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
     public DateTime LastModTime { get; }
 
     /// <summary>
+    /// Gets when the entry was created, if known (the Date created column).
+    /// </summary>
+    public DateTime? CreatedTime { get; }
+
+    /// <summary>
+    /// Gets the Date created column's text; empty when unknown.
+    /// </summary>
+    public string DateCreated => CreatedTime is { } t ? GetLastModified(t) : string.Empty;
+
+    /// <summary>
     /// Holds this entry's last modification date as <see cref="string"/>.
     /// </summary>
     public string LastModified { get; }
@@ -199,6 +209,7 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
         FileSystemEntry = entry;
         LastModTime = entry.LastModified;
         LastModified = GetLastModified(LastModTime);
+        CreatedTime = entry.Created;
         SizeB = entry.SizeB;
         Size = GetSizeString(entry.SizeB);
         string extension = entry.Extension.TrimStart('.').ToUpperInvariant();
@@ -245,6 +256,7 @@ public sealed class FileSystemEntryViewModel : ReactiveObject
         FileSystemEntry = entry;
         LastModTime = entry.LastModified;
         LastModified = GetLastModified(LastModTime);
+        CreatedTime = entry.Created;
         SizeB = null;
         Size = string.Empty;
         Type = DirectoryLabel;

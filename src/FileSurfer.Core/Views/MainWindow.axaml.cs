@@ -1137,7 +1137,7 @@ public partial class MainWindow : Window
             sort.Items.Clear();
             (string, SortBy)[] sorts = vm.IsRecycleBin
                 ? [("Name", SortBy.Name), ("Original Location", SortBy.OriginalLocation), ("Date deleted", SortBy.Date), ("Type", SortBy.Type), ("Size", SortBy.Size)]
-                : [("Name", SortBy.Name), ("Date modified", SortBy.Date), ("Type", SortBy.Type), ("Size", SortBy.Size)];
+                : [("Name", SortBy.Name), ("Date modified", SortBy.Date), ("Type", SortBy.Type), ("Size", SortBy.Size), ("Date created", SortBy.DateCreated)];
             foreach ((string name, SortBy by) in sorts)
                 sort.Items.Add(RadioItem(name, FileSurferSettings.SortingMode == by, () => vm.SetSort(by, FileSurferSettings.SortReversed)));
             sort.Items.Add(new Separator { Classes = { "ContextMenuSeparator" } });
