@@ -160,7 +160,29 @@ public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
     /// <summary>
     /// Gets whether the permissions were changed and not yet applied.
     /// </summary>
-    public bool IsDirty => _permissions != _savedPermissions || NameChanged || GroupChanged;
+    public bool IsDirty => _permissions != _savedPermissions || NameChanged || GroupChanged || _applyToContents;
+
+    /// <summary>
+    /// Applies the permissions to the folder and everything in it (smart X). Null hides the
+    /// "Apply to enclosed files and folders" option.
+    /// </summary>
+    public Func<UnixPermissions, IResult>? ApplyPermissionsToContents { get; init; }
+
+    public bool CanApplyToContents => ApplyPermissionsToContents is not null;
+
+    /// <summary>
+    /// Gets or sets whether Apply also changes the folder's contents.
+    /// </summary>
+    public bool ApplyToContents
+    {
+        get => _applyToContents;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _applyToContents, value);
+            this.RaisePropertyChanged(nameof(IsDirty));
+        }
+    }
+    private bool _applyToContents;
 
     /// <summary>
     /// The groups the item can be given (the user's own; Permissions tab). Null hides the
@@ -401,7 +423,20 @@ public sealed class PropertiesWindowViewModel : ReactiveObject, IDisplayable
     /// </summary>
     public bool Apply()
     {
-        if (_permissions != _savedPermissions && ApplyPermissions is not null)
+        if (_applyToContents && ApplyPermissionsToContents is not null)
+        {
+            IResult result = ApplyPermissionsToContents(_permissions);
+            if (!result.IsOk)
+            {
+                ErrorText = string.Join(Environment.NewLine, result.Errors);
+                return false;
+            }
+            _savedPermissions = _permissions;
+            _applyToContents = false;
+            this.RaisePropertyChanged(nameof(ApplyToContents));
+            ErrorText = null;
+        }
+        else if (_permissions != _savedPermissions && ApplyPermissions is not null)
         {
             IResult result = ApplyPermissions(_permissions);
             if (!result.IsOk)

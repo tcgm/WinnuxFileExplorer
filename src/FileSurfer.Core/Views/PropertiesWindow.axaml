@@ -176,6 +176,11 @@
                     </Grid>
 
                     <TextBlock Classes="value" Margin="0" Opacity="0.7" Text="{Binding PermissionsText}" />
+                    <!--  Folders: apply to what's inside too (execute only on folders and already-executable files)  -->
+                    <CheckBox Content="Apply to enclosed files and folders"
+                              IsChecked="{Binding ApplyToContents, Mode=TwoWay}"
+                              IsVisible="{Binding CanApplyToContents}"
+                              ToolTip.Tip="Execute is given to folders, and to files only if they were already executable" />
                     <TextBlock Margin="0" FontSize="12" IsVisible="{Binding ReadOnlyReason, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Opacity="0.7" Text="{Binding ReadOnlyReason}" TextWrapping="Wrap" />
                     <TextBlock Margin="0" FontSize="12" Foreground="#E81123" IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding ErrorText}" TextWrapping="Wrap" />
                 </StackPanel>

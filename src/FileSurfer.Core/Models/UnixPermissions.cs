@@ -46,6 +46,22 @@ public readonly record struct UnixPermissions(int Bits)
     /// </summary>
     public int ApplyTo(int mode) => (mode & ~RwxMask) | (Bits & RwxMask);
 
+    private const int AnyExecute = 0b001_001_001;
+
+    /// <summary>
+    /// The mode an item inside a folder gets when these permissions are applied to the folder's
+    /// contents ("smart X", like chmod's <c>X</c>): read and write as chosen; execute as chosen
+    /// for folders, but for files only if the file was already executable by someone, so data
+    /// files don't become programs.
+    /// </summary>
+    public int ApplyToContent(int mode, bool isDirectory)
+    {
+        int result = ApplyTo(mode);
+        if (!isDirectory && (mode & AnyExecute) == 0)
+            result &= ~AnyExecute;
+        return result;
+    }
+
     /// <summary>
     /// Gets the octal form ("755").
     /// </summary>

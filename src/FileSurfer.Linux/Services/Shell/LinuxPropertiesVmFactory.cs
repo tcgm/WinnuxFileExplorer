@@ -81,6 +81,15 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
                 : (vm, owner) => LinuxFileProperties.ShowChangeDefaultDialog(path, owner, name => vm.OpensWith = name),
             InitialTab = details.Tab,
             ApplyPermissions = details.CanChangePermissions ? perms => SetPermissions(path, perms) : null,
+            ApplyPermissionsToContents = details.CanChangePermissions && entry.IsDirectory
+                ? perms =>
+                {
+                    (IResult result, IReadOnlyList<(string Path, int Mode)> before) = SetPermissionsRecursive(path, perms);
+                    if (before.Count > 0)
+                        details.RecordUndo?.Invoke(new PermissionsChanged(before));
+                    return result;
+                }
+                : null,
             SavedGroup = details.Group,
             Groups = details.Groups,
             ApplyGroup = details.CanChangePermissions && details.Groups is { Count: > 0 } ? group => SetGroup(path, group) : null,
@@ -166,6 +175,108 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
             DriveType.Ram => "RAM Disk",
             _ => "Local Disk",
         };
+
+    /// <summary>
+    /// Applies <paramref name="permissions"/> to the folder <paramref name="path"/> and to
+    /// everything in it, with smart X for files (see <see cref="UnixPermissions.ApplyToContent"/>).
+    /// Symbolic links are neither changed nor followed. Returns the previous modes of what was
+    /// changed, for undo.
+    /// </summary>
+    public static (IResult Result, IReadOnlyList<(string Path, int Mode)> Before) SetPermissionsRecursive(string path, UnixPermissions permissions)
+    {
+        List<(string, int)> before = [];
+        Result result = Result.Ok();
+        void Change(string item, bool isDir, bool top)
+        {
+            try
+            {
+                int mode = (int)File.GetUnixFileMode(item);
+                int next = top ? permissions.ApplyTo(mode) : permissions.ApplyToContent(mode, isDir);
+                if (next != mode)
+                {
+                    File.SetUnixFileMode(item, (UnixFileMode)next);
+                    before.Add((item, mode));
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                result.AddError($"\"{item}\": {ex.Message}");
+            }
+        }
+
+        // The folder first, so that it can be entered if the new permissions allow it; then
+        // its contents, top down.
+        Change(path, isDir: true, top: true);
+        Stack<string> pending = new([path]);
+        while (pending.Count > 0)
+        {
+            string dir = pending.Pop();
+            IEnumerable<FileSystemInfo> children;
+            try
+            {
+                children = new DirectoryInfo(dir).EnumerateFileSystemInfos().ToList();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                result.AddError($"\"{dir}\": {ex.Message}");
+                continue;
+            }
+            foreach (FileSystemInfo child in children)
+            {
+                if (child.LinkTarget is not null)
+                    continue; // never change or follow links
+                bool isDir = child is DirectoryInfo;
+                Change(child.FullName, isDir, top: false);
+                if (isDir)
+                    pending.Push(child.FullName);
+            }
+        }
+        return (result, before);
+    }
+
+    /// <summary>
+    /// Permissions applied to a folder's contents, for the window's undo history: undo puts
+    /// every changed item's previous mode back; redo sets the new ones again.
+    /// </summary>
+    private sealed class PermissionsChanged(IReadOnlyList<(string Path, int Mode)> before) : IUndoableFileOperation
+    {
+        private readonly List<(string Path, int Mode)> _after = [];
+
+        public Task<IResult> InvokeAsync(ProgressReporter reporter, CancellationToken ct) =>
+            Task.FromResult(Restore(_after));
+
+        public Task<IResult> UndoAsync(ProgressReporter reporter, CancellationToken ct)
+        {
+            _after.Clear();
+            foreach ((string path, int _) in before)
+            {
+                try
+                {
+                    _after.Add((path, (int)File.GetUnixFileMode(path)));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+            // Parents were changed before their contents; restore contents first.
+            return Task.FromResult(Restore(before.Reverse()));
+        }
+
+        private static IResult Restore(IEnumerable<(string Path, int Mode)> modes)
+        {
+            Result result = Result.Ok();
+            foreach ((string path, int mode) in modes)
+            {
+                try
+                {
+                    File.SetUnixFileMode(path, (UnixFileMode)mode);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    result.AddError($"\"{path}\": {ex.Message}");
+                }
+            }
+            return result;
+        }
+    }
 
     /// <summary>
     /// Gives <paramref name="path"/> the group <paramref name="groupName"/>, keeping its owner
