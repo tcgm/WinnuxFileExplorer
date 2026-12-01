@@ -989,6 +989,32 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     public bool IsRecycleBinSupported => _session.RecycleBin.IsSupported;
 
     /// <summary>
+    /// Gets whether the Recycle Bin is in the navigation tree: as in Explorer, only with
+    /// "Show all folders".
+    /// </summary>
+    public bool ShowRecycleBinInTree => IsRecycleBinSupported && FileSurferSettings.ShowAllFolders;
+
+    /// <summary>
+    /// Gets or sets whether the navigation tree's Quick access node is expanded.
+    /// </summary>
+    public bool QuickAccessExpanded
+    {
+        get => _quickAccessExpanded;
+        set => this.RaiseAndSetIfChanged(ref _quickAccessExpanded, value);
+    }
+    private bool _quickAccessExpanded = true;
+
+    /// <summary>
+    /// Gets or sets whether the navigation tree's This PC node is expanded.
+    /// </summary>
+    public bool ThisPcExpanded
+    {
+        get => _thisPcExpanded;
+        set => this.RaiseAndSetIfChanged(ref _thisPcExpanded, value);
+    }
+    private bool _thisPcExpanded = true;
+
+    /// <summary>
     /// Gets the command that safely removes a drive (unmount, then eject or power off).
     /// </summary>
     public ReactiveCommand<SideBarEntryViewModel, Unit> EjectDriveCommand { get; }
@@ -1586,6 +1612,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         ShowHiddenFiles = FileSurferSettings.ShowHiddenFiles;
         ShowExtensions = FileSurferSettings.ShowExtensions;
         ShowItemCheckboxes = FileSurferSettings.ShowItemCheckboxes;
+        this.RaisePropertyChanged(nameof(ShowRecycleBinInTree));
         _setTheme(FileSurferSettings.Theme);
         if (reload)
             HardReload();

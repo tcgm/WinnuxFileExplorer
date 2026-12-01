@@ -2095,13 +2095,24 @@
                 <ScrollViewer x:Name="NavigationPane" Padding="4 10 0 3">
                     <StackPanel Margin="0 0 0 40" Orientation="Vertical">
 
+                        <!--  Explorer's navigation tree: Quick access, This PC (folders, drives), and with Show all folders the Recycle Bin  -->
+                        <Grid ColumnDefinitions="Auto *">
+                            <!--  Expand / collapse, as Explorer's tree  -->
+                            <Button Classes="SideBarChevron" Click="QuickAccessChevronClicked">
+                                <Panel>
+                                    <TextBlock Classes="SideBarChevronGlyph" IsVisible="{Binding QuickAccessExpanded}" Text="&#xF078;" />
+                                    <TextBlock Classes="SideBarChevronGlyph" IsVisible="{Binding !QuickAccessExpanded}" Text="&#xF054;" />
+                                </Panel>
+                            </Button>
                         <!--  Explorer's Quick access node: opens the Quick access page  -->
-                        <Button Classes="SideBarLinkButton" Command="{Binding OpenQuickAccessPageCommand}" ToolTip.Tip="Frequent folders and recent files">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Classes="SideBarLinkIcon" Text="&#xF005;" />
-                                <TextBlock Classes="FileInfo" FontFamily="Arial" Text="Quick access" />
-                            </StackPanel>
-                        </Button>
+                            <Button Grid.Column="1" Classes="SideBarLinkButton" Command="{Binding OpenQuickAccessPageCommand}" ToolTip.Tip="Frequent folders and recent files">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Classes="SideBarLinkIcon" Text="&#xF005;" />
+                                    <TextBlock Classes="FileInfo" FontFamily="Arial" Text="Quick access" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <StackPanel IsVisible="{Binding QuickAccessExpanded}">
                         <ListBox x:Name="QuickAccessListBox"
                                  Classes="SideBarListBox"
                                  ItemTemplate="{StaticResource PinnedSideBarTemplate}"
@@ -2161,41 +2172,33 @@
                                 </Style>
                             </ListBox.Styles>
                         </ListBox>
-                        <Separator Background="{DynamicResource SecondaryColor}" />
+                        </StackPanel>
 
                         <!--  Explorer's This PC: user folders and drives in one view  -->
-                        <Button Classes="SideBarLinkButton" Command="{Binding OpenThisPcCommand}" ToolTip.Tip="Folders and drives on this computer">
-                            <Button.ContextMenu>
-                                <ContextMenu>
-                                    <MenuItem Classes="ContextMenuItem" Command="{Binding OpenThisPcCommand}" Header="Open" />
-                                    <MenuItem Classes="ContextMenuItem" Command="{Binding OpenInNewWindowCommand}" CommandParameter="This PC" Header="Open in new window" />
-                                </ContextMenu>
-                            </Button.ContextMenu>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Classes="SideBarLinkIcon" Text="&#xF108;" />
-                                <TextBlock Classes="FileInfo" FontFamily="Arial" Text="This PC" />
-                            </StackPanel>
-                        </Button>
+                        <Grid ColumnDefinitions="Auto *">
+                            <!--  Expand / collapse, as Explorer's tree  -->
+                            <Button Classes="SideBarChevron" Click="ThisPcChevronClicked">
+                                <Panel>
+                                    <TextBlock Classes="SideBarChevronGlyph" IsVisible="{Binding ThisPcExpanded}" Text="&#xF078;" />
+                                    <TextBlock Classes="SideBarChevronGlyph" IsVisible="{Binding !ThisPcExpanded}" Text="&#xF054;" />
+                                </Panel>
+                            </Button>
+                            <Button Grid.Column="1" Classes="SideBarLinkButton" Command="{Binding OpenThisPcCommand}" ToolTip.Tip="Folders and drives on this computer">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Classes="ContextMenuItem" Command="{Binding OpenThisPcCommand}" Header="Open" />
+                                        <MenuItem Classes="ContextMenuItem" Command="{Binding OpenInNewWindowCommand}" CommandParameter="This PC" Header="Open in new window" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Classes="SideBarLinkIcon" Text="&#xF108;" />
+                                    <TextBlock Classes="FileInfo" FontFamily="Arial" Text="This PC" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
 
-                        <Button Classes="SideBarLinkButton"
-                                Margin="0"
-                                Command="{Binding OpenRecycleBinCommand}"
-                                IsVisible="{Binding IsRecycleBinSupported}"
-                                ToolTip.Tip="Deleted files and folders">
-                            <Button.ContextMenu>
-                                <ContextMenu>
-                                    <MenuItem Classes="ContextMenuItem" Command="{Binding OpenRecycleBinCommand}" Header="Open" />
-                                    <MenuItem Classes="ContextMenuItem" Command="{Binding EmptyRecycleBinCommand}" Header="Empty Recycle Bin" />
-                                </ContextMenu>
-                            </Button.ContextMenu>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Classes="SideBarLinkIcon" Text="&#xF1F8;" />
-                                <TextBlock Classes="FileInfo" FontFamily="Arial" Text="Recycle Bin" />
-                            </StackPanel>
-                        </Button>
-
+                        <StackPanel Margin="14 0 0 0" IsVisible="{Binding ThisPcExpanded}">
                         <StackPanel IsVisible="{Binding ItemCount, ElementName=SpecialsListBox, Converter={StaticResource IsNotEmptyConverter}}">
-                            <TextBlock x:Name="SpecialsLabel" Classes="SidebarLabel" Text="Special Folders" />
                             <TreeView x:Name="SpecialsListBox"
                                       Classes="SideBarTree"
                                       ItemTemplate="{StaticResource SideBarTreeTemplate}"
@@ -2231,7 +2234,6 @@
                             <Separator x:Name="SecondSeparator" Background="{DynamicResource SecondaryColor}" IsVisible="False" />
                         </StackPanel>
 
-                        <TextBlock Classes="SidebarLabel" Text="System Drives" />
                         <TreeView x:Name="DrivesListBox"
                                  Classes="SideBarTree"
                                  ItemTemplate="{StaticResource SideBarTreeTemplate}"
@@ -2275,6 +2277,25 @@
                                 </Style>
                             </TreeView.Styles>
                         </TreeView>
+                        </StackPanel>
+
+                        <Button Classes="SideBarLinkButton"
+                                Margin="0"
+                                Command="{Binding OpenRecycleBinCommand}"
+                                IsVisible="{Binding ShowRecycleBinInTree}"
+                                ToolTip.Tip="Deleted files and folders">
+                            <Button.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Classes="ContextMenuItem" Command="{Binding OpenRecycleBinCommand}" Header="Open" />
+                                    <MenuItem Classes="ContextMenuItem" Command="{Binding EmptyRecycleBinCommand}" Header="Empty Recycle Bin" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Classes="SideBarLinkIcon" Text="&#xF1F8;" />
+                                <TextBlock Classes="FileInfo" FontFamily="Arial" Text="Recycle Bin" />
+                            </StackPanel>
+                        </Button>
+
                         <Separator Background="{DynamicResource SecondaryColor}" />
 
                         <TextBlock Classes="SidebarLabel" Text="SFTP Connections" />

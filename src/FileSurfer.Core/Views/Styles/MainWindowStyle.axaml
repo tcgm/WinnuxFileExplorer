@@ -429,6 +429,28 @@
         <Setter Property="Fill" Value="{DynamicResource SecondaryColor}" />
     </Style>
 
+    <!--  The navigation tree's expand / collapse chevrons (Quick access, This PC)  -->
+    <Style Selector="Button.SideBarChevron">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Margin" Value="2 6 0 0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.SideBarChevronGlyph">
+        <Setter Property="FontFamily" Value="{DynamicResource IconFont}" />
+        <Setter Property="FontSize" Value="9" />
+        <Setter Property="Opacity" Value="0.7" />
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+    </Style>
+    <!--  A root next to a chevron: the chevron takes the indent  -->
+    <Style Selector="Grid > Button.SideBarLinkButton">
+        <Setter Property="Padding" Value="2 0 10 0" />
+    </Style>
+
     <Style Selector="Button.SideBarLinkButton">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />

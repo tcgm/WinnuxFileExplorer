@@ -3075,6 +3075,19 @@ public partial class MainWindow : Window
 
     private void SizeAllColumnsToFitClicked(object? sender, RoutedEventArgs e) => SizeAllColumnsToFit();
 
+    // The navigation tree's roots fold their children away, as in Explorer.
+    private void QuickAccessChevronClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is { } vm)
+            vm.QuickAccessExpanded = !vm.QuickAccessExpanded;
+    }
+
+    private void ThisPcChevronClicked(object? sender, RoutedEventArgs e)
+    {
+        if (_viewModel is { } vm)
+            vm.ThisPcExpanded = !vm.ThisPcExpanded;
+    }
+
     // Search tab › Location.
     private void SearchThisPcClicked(object? sender, RoutedEventArgs e) => _ = _viewModel?.SearchThisPcAsync();
 

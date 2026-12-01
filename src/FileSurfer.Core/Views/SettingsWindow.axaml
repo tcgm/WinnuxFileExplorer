@@ -145,6 +145,7 @@
                             <CheckBox Content="Show folder tabs (from Windows 11)" IsChecked="{Binding ShowTabs}" />
                             <CheckBox Content="Show frequently used folders in Quick Access" IsChecked="{Binding ShowFrequentFolders}" />
                             <CheckBox Content="Navigation pane: Expand to open folder" IsChecked="{Binding ExpandToOpenFolder}" />
+                            <CheckBox Content="Navigation pane: Show all folders" IsChecked="{Binding ShowAllFolders}" />
                             <CheckBox Content="Show recently used files in Quick Access" IsChecked="{Binding ShowRecentFiles}" />
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock VerticalAlignment="Center" Text="Clear File Explorer history" />

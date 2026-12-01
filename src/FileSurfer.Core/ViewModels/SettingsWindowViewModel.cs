@@ -256,6 +256,11 @@ public sealed class SettingsWindowViewModel : ReactiveObject
     public bool ExpandToOpenFolder { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the navigation pane shows all folders (Recycle Bin too).
+    /// </summary>
+    public bool ShowAllFolders { get; set; }
+
+    /// <summary>
     /// Gets or sets whether each folder's view settings are remembered.
     /// </summary>
     public bool RememberFolderViews { get; set; }
@@ -334,6 +339,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
         ShowFrequentFolders = settings.showFrequentFolders;
         ShowRecentFiles = settings.showRecentFiles;
         ExpandToOpenFolder = settings.expandToOpenFolder;
+        ShowAllFolders = settings.showAllFolders;
         RememberFolderViews = settings.rememberFolderViews;
         AutomaticRefreshInterval = settings.automaticRefreshInterval;
         SynchronizerPollingInterval = settings.synchronizerPollingInterval;
@@ -374,6 +380,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             showFrequentFolders = ShowFrequentFolders,
             showRecentFiles = ShowRecentFiles,
             expandToOpenFolder = ExpandToOpenFolder,
+            showAllFolders = ShowAllFolders,
             rememberFolderViews = RememberFolderViews,
             automaticRefreshInterval =
                 AutomaticRefreshInterval ?? AutomaticRefreshIntervalLowerBound,

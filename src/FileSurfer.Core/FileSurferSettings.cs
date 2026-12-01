@@ -228,6 +228,7 @@ public static class FileSurferSettings
             showFrequentFolders = ShowFrequentFolders,
             showRecentFiles = ShowRecentFiles,
             expandToOpenFolder = ExpandToOpenFolder,
+            showAllFolders = ShowAllFolders,
             showRecycleConfirmation = ShowRecycleConfirmation,
             rememberFolderViews = RememberFolderViews,
             showTabs = ShowTabs,
@@ -398,6 +399,12 @@ public static class FileSurferSettings
     /// open folder").
     /// </summary>
     public static bool ExpandToOpenFolder { get; set; }
+
+    /// <summary>
+    /// Gets or sets Explorer's "Show all folders": the navigation pane also shows the Recycle Bin
+    /// (and other roots Explorer hides by default).
+    /// </summary>
+    public static bool ShowAllFolders { get; set; }
 
     /// <summary>
     /// Gets or sets whether moving to the Recycle Bin asks first (Explorer's "Show recycle
@@ -617,6 +624,7 @@ public static class FileSurferSettings
         ShowFrequentFolders = settings.showFrequentFolders;
         ShowRecentFiles = settings.showRecentFiles;
         ExpandToOpenFolder = settings.expandToOpenFolder;
+        ShowAllFolders = settings.showAllFolders;
         ShowRecycleConfirmation = settings.showRecycleConfirmation;
         RememberFolderViews = settings.rememberFolderViews;
 

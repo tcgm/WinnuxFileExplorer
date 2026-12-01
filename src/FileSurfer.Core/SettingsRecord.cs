@@ -75,6 +75,7 @@ public record SettingsRecord
     public bool showFrequentFolders { get; set; } = true;
     public bool showRecentFiles { get; set; } = true;
     public bool expandToOpenFolder { get; set; } = false;
+    public bool showAllFolders { get; set; } = false;
     public bool showRecycleConfirmation { get; set; } = false;
     public bool showTabs { get; set; } = false;
     public bool rememberFolderViews { get; set; } = true;
