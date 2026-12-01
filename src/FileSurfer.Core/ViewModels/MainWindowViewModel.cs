@@ -1254,6 +1254,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         Action<AppTheme> setTheme
     )
     {
+        StartupTrace.Mark("view model: start");
         _session = session;
         _localFs = session.LocalFs;
         // Placeholder until SetInitialLocation; set directly so it isn't recorded as visited.
@@ -1416,12 +1417,17 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         ColumnWidths.PropertyChanged += (_, _) => FileSurferSettings.DetailsColumns = ColumnWidths.Snapshot();
 
         _recordVisits = true;
+        StartupTrace.Mark("view model: commands created");
         LoadDrives();
+        StartupTrace.Mark("view model: drives loaded");
         if (_localFs.VolumeManager is { } volumeManager)
             volumeManager.VolumesChanged += OnVolumesChanged;
         _localFs.LocalFileInfoProvider.WatchNetworkLocations(OnVolumesChanged);
+        StartupTrace.Mark("view model: watching volumes");
         LoadSettings(false);
+        StartupTrace.Mark("view model: settings applied");
         SetInitialLocation(initialDir);
+        StartupTrace.Mark("view model: initial location set");
         FileSurferSettings.SettingsChanged += OnSettingsChanged;
         SelectedFiles.CollectionChanged += UpdateSelectionInfo;
         FileEntries.CollectionChanged += UpdateSelectionInfo;
