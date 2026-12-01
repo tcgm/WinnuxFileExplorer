@@ -24,11 +24,34 @@ public class WindowsBinInteraction : IBinInteraction
 
     private readonly StaWorkerSync _workerSync = new("Bin worker thread");
 
-    public IResult RestoreFile(string originalFilePath) =>
-        _workerSync.Invoke(() => RestoreInternal(originalFilePath));
+    public IResult RestoreFile(string originalFilePath) => RestoreAny(originalFilePath);
 
-    public IResult RestoreDir(string originalDirPath) =>
-        _workerSync.Invoke(() => RestoreInternal(originalDirPath));
+    public IResult RestoreDir(string originalDirPath) => RestoreAny(originalDirPath);
+
+    // The shell's Restore verb, or (for paths it can't handle, e.g. longer than MAX_PATH) the
+    // newest matching item put back straight from the Recycle Bin's folder.
+    private IResult RestoreAny(string originalPath)
+    {
+        IResult shell = originalPath.Length < MaxPath
+            ? _workerSync.Invoke(() => RestoreInternal(originalPath))
+            : SimpleResult.Error($"Entry: \"{originalPath}\" not found.");
+        if (shell.IsOk)
+            return shell;
+        foreach (TrashedItem item in ListTrash()) // newest first
+            if (string.Equals(item.OriginalPath, Path.GetFullPath(originalPath), StringComparison.OrdinalIgnoreCase))
+                return RecycleBinFiles.Restore(item);
+        return shell;
+    }
+
+    // The shell's file operations stop at MAX_PATH; longer paths go straight into the bin.
+    private const int MaxPath = 260;
+
+    private static string? BinDirFor(string path)
+    {
+        string? sid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
+        string? root = Path.GetPathRoot(Path.GetFullPath(path));
+        return sid is null || string.IsNullOrEmpty(root) ? null : Path.Combine(root, "$Recycle.Bin", sid);
+    }
 
     private static SimpleResult RestoreInternal(string originalPath)
     {
@@ -145,6 +168,8 @@ public class WindowsBinInteraction : IBinInteraction
 
     public IResult MoveFileToTrash(string filePath)
     {
+        if (filePath.Length >= MaxPath && BinDirFor(filePath) is { } binDir)
+            return RecycleBinFiles.SendToBin(filePath, isDirectory: false, binDir);
         try
         {
             FileSystem.DeleteFile(
@@ -163,6 +188,8 @@ public class WindowsBinInteraction : IBinInteraction
 
     public IResult MoveDirToTrash(string dirPath)
     {
+        if (dirPath.Length >= MaxPath && BinDirFor(dirPath) is { } binDir)
+            return RecycleBinFiles.SendToBin(dirPath, isDirectory: true, binDir);
         try
         {
             FileSystem.DeleteDirectory(

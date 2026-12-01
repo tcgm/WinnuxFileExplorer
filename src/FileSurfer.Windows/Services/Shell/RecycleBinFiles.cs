@@ -136,6 +136,74 @@ public static class RecycleBinFiles
     /// <summary>
     /// Moves an entry back to its original path and removes its metadata. Refuses to overwrite.
     /// </summary>
+    /// <summary>
+    /// Moves an item into <paramref name="binDir"/> the way Windows does (a <c>$R</c> item with
+    /// a <c>$I</c> record of where it came from), for paths the shell's delete can't handle
+    /// (longer than MAX_PATH). Explorer's Recycle Bin shows and restores it like any other.
+    /// </summary>
+    public static IResult SendToBin(string path, bool isDirectory, string binDir)
+    {
+        if (!Directory.Exists(binDir))
+            return SimpleResult.Error($"The Recycle Bin folder for \"{Path.GetPathRoot(path)}\" was not found.");
+
+        string ext = Path.GetExtension(path.TrimEnd('\\'));
+        string id;
+        do
+            id = RandomId();
+        while (File.Exists(Path.Combine(binDir, "$I" + id + ext)) || Path.Exists(Path.Combine(binDir, "$R" + id + ext)));
+        string infoPath = Path.Combine(binDir, "$I" + id + ext);
+        string itemPath = Path.Combine(binDir, "$R" + id + ext);
+
+        try
+        {
+            long size = isDirectory ? DirectorySize(path) : new FileInfo(path).Length;
+            File.WriteAllBytes(infoPath, CreateInfoV2(Path.GetFullPath(path), size, DateTime.UtcNow));
+            try
+            {
+                if (isDirectory)
+                    Directory.Move(path, itemPath);
+                else
+                    File.Move(path, itemPath);
+            }
+            catch
+            {
+                File.Delete(infoPath);
+                throw;
+            }
+            return SimpleResult.Ok();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return SimpleResult.Error(ex.Message);
+        }
+    }
+
+    private static string RandomId()
+    {
+        const string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        Span<char> id = stackalloc char[6];
+        for (int i = 0; i < id.Length; i++)
+            id[i] = chars[System.Security.Cryptography.RandomNumberGenerator.GetInt32(chars.Length)];
+        return new string(id);
+    }
+
+    private static long DirectorySize(string dir)
+    {
+        long total = 0;
+        foreach (string file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+        {
+            try
+            {
+                total += new FileInfo(file).Length;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // size is informational only
+            }
+        }
+        return total;
+    }
+
     public static IResult Restore(TrashedItem item)
     {
         if (File.Exists(item.OriginalPath) || Directory.Exists(item.OriginalPath))
