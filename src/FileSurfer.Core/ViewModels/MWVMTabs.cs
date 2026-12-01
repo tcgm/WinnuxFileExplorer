@@ -21,6 +21,17 @@ public sealed class FolderTab : ReactiveObject
 
     internal FolderTab(UndoRedoHandler<Location> history) => History = history;
 
+    // While in the background, the tab keeps what it showed (as Windows 11 does), so switching
+    // back is instant: the listing, the selection and (set by the window) the scroll position.
+    internal Location? KeptLocation { get; set; }
+    internal FileSystemEntryViewModel[]? KeptEntries { get; set; }
+    internal HashSet<string>? KeptSelection { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the file list was scrolled when the tab was left.
+    /// </summary>
+    public Avalonia.Vector ScrollOffset { get; set; }
+
     public string Title
     {
         get => _title;
@@ -63,6 +74,16 @@ public sealed partial class MainWindowViewModel
     public ReactiveCommand<FileSystemEntryViewModel, Unit> OpenInNewTabCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> NextTabCommand { get; private set; } = null!;
     public ReactiveCommand<Unit, Unit> PreviousTabCommand { get; private set; } = null!;
+
+    /// <summary>
+    /// Raised before the window shows another tab (the view keeps the scroll position).
+    /// </summary>
+    public event Action<FolderTab>? TabLeaving;
+
+    /// <summary>
+    /// Raised after a tab's folder is shown again (the view restores the scroll position).
+    /// </summary>
+    public event Action<FolderTab>? TabShown;
 
     /// <summary>
     /// Raised when the last tab is closed (Ctrl+W on the only tab closes the window).
@@ -132,11 +153,76 @@ public sealed partial class MainWindowViewModel
     // Keeps the active tab's title in step with the folder shown.
     private void UpdateActiveTabTitle(Location location)
     {
-        if (ActiveTab is null)
-            return;
+        if (ActiveTab is not null)
+            ActiveTab.Title = TabTitle(location);
+    }
 
+    /// <summary>
+    /// The folders of the open tabs that a later session can reopen (local folders and This
+    /// PC, Quick access, Recycle Bin, Network), and the index of the one shown.
+    /// </summary>
+    public (List<string> Paths, int Active) RestorableTabs()
+    {
+        List<string> paths = [];
+        int active = 0;
+        foreach (FolderTab tab in Tabs)
+        {
+            if (tab.History.Current is not { } location || !Restorable(location))
+                continue;
+            if (ReferenceEquals(tab, ActiveTab))
+                active = paths.Count;
+            paths.Add(location.Path);
+        }
+        return (paths, active);
+    }
+
+    private static bool Restorable(Location location) =>
+        location.FileSystem.IsLocal()
+        || location.FileSystem is ThisPcFileSystem or QuickAccessFileSystem or RecycleBinFileSystem
+        || location.FileSystem is NetworkFileSystem && NetworkFileSystem.IsRootPath(location.Path);
+
+    /// <summary>
+    /// Reopens the previous session's tabs around the one this window opened on (index
+    /// <paramref name="active"/>). They load when first shown.
+    /// </summary>
+    public void RestoreTabs(IReadOnlyList<string> paths, int active)
+    {
+        if (!ShowTabs)
+            return;
+        int insertAt = 0;
+        for (int i = 0; i < paths.Count; i++)
+        {
+            if (i == active)
+            {
+                insertAt = Tabs.IndexOf(ActiveTab) + 1;
+                continue;
+            }
+            if (LocationForPath(paths[i]) is not { } location)
+                continue;
+            UndoRedoHandler<Location> history = NewHistory();
+            history.AddNewNode(location);
+            Tabs.Insert(insertAt++, new FolderTab(history) { Title = TabTitle(location) });
+        }
+    }
+
+    // A saved tab's folder, or null if it is gone.
+    private Location? LocationForPath(string path)
+    {
+        if (QuickAccessFileSystem.IsRootPath(path))
+            return new Location(_session.QuickAccessPage, QuickAccessFileSystem.RootPath);
+        if (ThisPcFileSystem.IsRootPath(path))
+            return ThisPcLocation;
+        if (RecycleBinFileSystem.IsRootPath(path))
+            return _session.RecycleBin.IsSupported ? RecycleBinLocation : null;
+        if (NetworkFileSystem.IsRootPath(path))
+            return _session.Network is { } network ? new Location(network, NetworkFileSystem.RootPath) : null;
+        return Directory.Exists(path) ? _localFs.GetLocation(path) : null;
+    }
+
+    private static string TabTitle(Location location)
+    {
         string name = location.PathTools().GetFileName(location.Path.TrimEnd('/', '\\'));
-        ActiveTab.Title = location.FileSystem switch
+        return location.FileSystem switch
         {
             ThisPcFileSystem => "This PC",
             QuickAccessFileSystem => "Quick access",
@@ -169,6 +255,15 @@ public sealed partial class MainWindowViewModel
         if (Searching)
             await CancelSearchAsync();
 
+        FolderTab leaving = ActiveTab;
+        TabLeaving?.Invoke(leaving);
+        if (_currentLocation is { } shown && _loadOp.IsCompleted)
+        {
+            leaving.KeptLocation = shown;
+            leaving.KeptEntries = [.. FileEntries];
+            leaving.KeptSelection = SelectedFiles.Select(e => e.PathToEntry).ToHashSet(StringComparer.Ordinal);
+        }
+
         ActiveTab.IsActive = false;
         ActiveTab = tab;
         tab.IsActive = true;
@@ -178,8 +273,43 @@ public sealed partial class MainWindowViewModel
         this.RaisePropertyChanged(nameof(LocationsBack));
         this.RaisePropertyChanged(nameof(LocationsForward));
 
+        if (tab.KeptEntries is { } kept && tab.KeptLocation is { } keptLocation && keptLocation.IsSame(location))
+        {
+            await ShowKeptTabAsync(tab, keptLocation, kept);
+            return;
+        }
+        ForgetKept(tab);
         IResult result = await SetLocationNoHistoryAsync(location);
         ShowIfError(result);
+        TabShown?.Invoke(tab);
+    }
+
+    private static void ForgetKept(FolderTab tab)
+    {
+        tab.KeptLocation = null;
+        tab.KeptEntries = null;
+        tab.KeptSelection = null;
+    }
+
+    // Shows a background tab as it was left, then refreshes it (reusing the unchanged entries,
+    // so icons and thumbnails don't reload).
+    private async Task ShowKeptTabAsync(FolderTab tab, Location location, FileSystemEntryViewModel[] entries)
+    {
+        HashSet<string> selection = tab.KeptSelection ?? [];
+        ForgetKept(tab);
+        await _loadOp.LoadTask;
+
+        CurrentLocation = location;
+        FileEntries.ReplaceAll(entries);
+        SelectedFiles.Clear();
+        foreach (FileSystemEntryViewModel entry in entries)
+            if (selection.Contains(entry.PathToEntry))
+                SelectedFiles.Add(entry);
+        CurrentInfoMessage = entries.Length > 0 ? null : EmptyDirMessage;
+        TabShown?.Invoke(tab);
+
+        _reuseUnchangedEntries = true;
+        HardReload();
     }
 
     private async Task CloseTabAsync(FolderTab? tab)
@@ -197,6 +327,7 @@ public sealed partial class MainWindowViewModel
 
         if (ReferenceEquals(tab, ActiveTab))
             await SwitchToTabAsync(Tabs[index == Tabs.Count - 1 ? index - 1 : index + 1]);
+        ForgetKept(tab);
         Tabs.Remove(tab);
     }
 

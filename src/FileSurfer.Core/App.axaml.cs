@@ -125,7 +125,16 @@ public class App : Application, IFileManagerHost
 
             desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
             desktop.Exit += (_, _) => OnExit();
+            // Restore previous tabs at startup (only when no folder was asked for).
+            List<string> restoredTabs = initialDir is null && FileSurferSettings.ShowTabs && FileSurferSettings.RestoreTabs
+                ? FileSurferSettings.OpenTabs
+                : [];
+            int restoredActive = Math.Clamp(FileSurferSettings.ActiveTab, 0, Math.Max(0, restoredTabs.Count - 1));
+            if (restoredTabs.Count > 0)
+                initialDir = restoredTabs[restoredActive];
             desktop.MainWindow = OpenWindowInProcess(initialDir);
+            if (restoredTabs.Count > 1 && desktop.MainWindow.DataContext is MainWindowViewModel startVm)
+                startVm.RestoreTabs(restoredTabs, restoredActive);
             StartupTrace.Mark("main window and view model created");
             Bootstrap.StartDesktopIntegration(this);
             StartupTrace.Mark("desktop integration started");

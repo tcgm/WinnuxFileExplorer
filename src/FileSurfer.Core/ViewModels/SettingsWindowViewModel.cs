@@ -241,6 +241,11 @@ public sealed class SettingsWindowViewModel : ReactiveObject
     public bool ShowTabs { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the first window reopens the previous session's tabs.
+    /// </summary>
+    public bool RestoreTabs { get; set; }
+
+    /// <summary>
     /// Gets or sets whether Quick Access shows frequently used folders.
     /// </summary>
     public bool ShowFrequentFolders { get; set; }
@@ -336,6 +341,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
         AutomaticRefresh = settings.automaticRefresh;
         LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
         ShowTabs = settings.showTabs;
+        RestoreTabs = settings.restoreTabs;
         ShowFrequentFolders = settings.showFrequentFolders;
         ShowRecentFiles = settings.showRecentFiles;
         ExpandToOpenFolder = settings.expandToOpenFolder;
@@ -377,6 +383,9 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             automaticRefresh = AutomaticRefresh,
             launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
             showTabs = ShowTabs,
+            restoreTabs = RestoreTabs,
+            openTabs = FileSurferSettings.OpenTabs,
+            activeTab = FileSurferSettings.ActiveTab,
             showFrequentFolders = ShowFrequentFolders,
             showRecentFiles = ShowRecentFiles,
             expandToOpenFolder = ExpandToOpenFolder,

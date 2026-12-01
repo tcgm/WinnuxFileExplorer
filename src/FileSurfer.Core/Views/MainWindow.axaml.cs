@@ -181,6 +181,17 @@ public partial class MainWindow : Window
             _viewModel.SelectedFiles.CollectionChanged += (_, _) => ScheduleSyncSelectionToListBox();
             _viewModel.ViewModeRequested += SetView;
             _viewModel.LastTabClosed += Close;
+            // Background tabs keep their scroll position, as in Windows 11.
+            _viewModel.TabLeaving += tab => tab.ScrollOffset = MarqueeScroller()?.Offset ?? default;
+            _viewModel.TabShown += tab =>
+                Dispatcher.UIThread.Post(
+                    () =>
+                    {
+                        if (MarqueeScroller() is { } scroller)
+                            scroller.Offset = tab.ScrollOffset;
+                    },
+                    DispatcherPriority.Background
+                );
             // New items start in rename mode, as in Explorer.
             _viewModel.RenameRequested += entry =>
                 Dispatcher.UIThread.Post(() => StartInlineRename(entry), DispatcherPriority.Background);
@@ -3646,6 +3657,9 @@ public partial class MainWindow : Window
         _mediaPlayer?.Stop();
         _mediaPlayer?.Dispose();
         _libVlc?.Dispose();
+        // The last window to close leaves its tabs for "Restore previous tabs at startup".
+        if (_viewModel is { ShowTabs: true } vm)
+            (FileSurferSettings.OpenTabs, FileSurferSettings.ActiveTab) = vm.RestorableTabs();
         _viewModel?.Dispose();
         SavePlacement();
         FileSurferSettings.SaveSettings();

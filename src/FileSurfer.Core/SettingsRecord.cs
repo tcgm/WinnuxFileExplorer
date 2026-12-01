@@ -78,6 +78,9 @@ public record SettingsRecord
     public bool showAllFolders { get; set; } = false;
     public bool showRecycleConfirmation { get; set; } = false;
     public bool showTabs { get; set; } = false;
+    public bool restoreTabs { get; set; } = false;
+    public List<string> openTabs { get; set; } = [];
+    public int activeTab { get; set; } = 0;
     public bool rememberFolderViews { get; set; } = true;
     public int automaticRefreshInterval { get; set; } = 3000;
     public int synchronizerPollingInterval { get; set; } = 3000;

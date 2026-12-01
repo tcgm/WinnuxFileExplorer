@@ -27,6 +27,9 @@ public class SettingsWindowViewModelTests
         nameof(SettingsRecord.windowPlacement),
         nameof(SettingsRecord.detailsColumns),
         nameof(SettingsRecord.showRecycleConfirmation),
+        // Kept by the windows themselves.
+        nameof(SettingsRecord.openTabs),
+        nameof(SettingsRecord.activeTab),
     ];
 
     [Fact]

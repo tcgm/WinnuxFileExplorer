@@ -242,6 +242,9 @@ public static class FileSurferSettings
             showRecycleConfirmation = ShowRecycleConfirmation,
             rememberFolderViews = RememberFolderViews,
             showTabs = ShowTabs,
+            restoreTabs = RestoreTabs,
+            openTabs = OpenTabs,
+            activeTab = ActiveTab,
             automaticRefreshInterval = AutomaticRefreshInterval,
             synchronizerPollingInterval = SynchronizerPollingInterval,
             quickAccess = QuickAccess,
@@ -478,6 +481,22 @@ public static class FileSurferSettings
     public static bool ShowTabs { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the first window reopens the tabs open when the app last closed
+    /// (like Windows 11's "Restore previous folder windows at logon"; off by default).
+    /// </summary>
+    public static bool RestoreTabs { get; set; }
+
+    /// <summary>
+    /// Gets or sets the folders of the tabs open when the last window closed.
+    /// </summary>
+    public static List<string> OpenTabs { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets which of <see cref="OpenTabs"/> was being shown.
+    /// </summary>
+    public static int ActiveTab { get; set; }
+
+    /// <summary>
     /// Gets or sets the Quick Access Toolbar's commands (see <see cref="Models.QuickAccessToolbar"/>).
     /// </summary>
     public static string QuickAccessToolbar { get; set; } = Models.QuickAccessToolbar.Default;
@@ -654,6 +673,9 @@ public static class FileSurferSettings
         ShowExtensions = settings.showExtensions;
         ShowItemCheckboxes = settings.showItemCheckboxes;
         ShowTabs = settings.showTabs;
+        RestoreTabs = settings.restoreTabs;
+        OpenTabs = settings.openTabs ?? [];
+        ActiveTab = settings.activeTab;
         QuickAccessToolbar = settings.quickAccessToolbar ?? Models.QuickAccessToolbar.Default;
         QuickAccessToolbarBelowRibbon = settings.quickAccessToolbarBelowRibbon;
         RibbonMinimized = settings.ribbonMinimized;

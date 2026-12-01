@@ -143,6 +143,7 @@
                             <CheckBox Content="Show Undo/Redo Error Dialogs" IsChecked="{Binding ShowUndoRedoErrorDialogs}" />
                             <CheckBox Content="Launch folder windows in a separate process" IsChecked="{Binding LaunchWindowsInSeparateProcess}" />
                             <CheckBox Content="Show folder tabs (from Windows 11)" IsChecked="{Binding ShowTabs}" />
+                            <CheckBox Margin="24 0 0 0" Content="Restore previous tabs at startup" IsChecked="{Binding RestoreTabs}" IsEnabled="{Binding ShowTabs}" />
                             <CheckBox Content="Show frequently used folders in Quick Access" IsChecked="{Binding ShowFrequentFolders}" />
                             <CheckBox Content="Navigation pane: Expand to open folder" IsChecked="{Binding ExpandToOpenFolder}" />
                             <CheckBox Content="Navigation pane: Show all folders" IsChecked="{Binding ShowAllFolders}" />
