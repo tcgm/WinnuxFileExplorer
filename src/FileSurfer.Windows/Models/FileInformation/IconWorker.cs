@@ -14,48 +14,6 @@ namespace FileSurfer.Windows.Models.FileInformation;
 /// </summary>
 internal sealed class IconWorker : IDisposable
 {
-    [ComImport]
-    [Guid("BCC18B79-BA16-442F-80C4-8A59C30C463B")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IShellItemImageFactory
-    {
-        [PreserveSig]
-        int GetImage([In] SIZE size, [In] SIIGBF flags, [Out] out IntPtr phbm);
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct SIZE
-    {
-        public int cx;
-        public int cy;
-
-        public SIZE(int w, int h) { cx = w; cy = h; }
-    }
-
-    [Flags]
-    private enum SIIGBF : int
-    {
-        ResizeToFit = 0x00,
-        BiggerSizeOk = 0x01,
-        MemoryOnly = 0x02,
-        IconOnly = 0x04,
-        ThumbnailOnly = 0x08,
-        InCacheOnly = 0x10,
-    }
-
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-    private static extern int SHCreateItemFromParsingName(
-        string pszPath,
-        IntPtr pbc,
-        ref Guid riid,
-        [MarshalAs(UnmanagedType.Interface)] out object ppv);
-
-    [DllImport("gdi32.dll")]
-    private static extern bool DeleteObject(IntPtr hObject);
-
-    private static readonly Guid ShellItemImageFactoryIid =
-        new("BCC18B79-BA16-442F-80C4-8A59C30C463B");
-
     private static readonly HashSet<string> ThumbnailExtensions =
         new(StringComparer.OrdinalIgnoreCase)
         {
@@ -177,43 +135,18 @@ internal sealed class IconWorker : IDisposable
             return null;
 
         string ext = Path.GetExtension(path);
-        if (ThumbnailExtensions.Contains(ext))
-            return ExtractThumbnail(path, size) ?? ExtractAssociatedIcon(path);
+        if (ThumbnailExtensions.Contains(ext) && ShellImages.GetPng(path, size, iconOnly: false) is { } thumbnail)
+            return FromPng(thumbnail);
 
-        return ExtractAssociatedIcon(path);
+        // The shell's icon at the size shown (crisp in large views), falling back to the 32 px
+        // associated icon.
+        return ShellImages.GetPng(path, size, iconOnly: true) is { } icon ? FromPng(icon) : ExtractAssociatedIcon(path);
     }
 
-    private static Bitmap? ExtractThumbnail(string path, int size)
+    private static Bitmap FromPng(byte[] png)
     {
-        try
-        {
-            Guid iid = ShellItemImageFactoryIid;
-            int hr = SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out object raw);
-            if (hr != 0 || raw is not IShellItemImageFactory factory)
-                return null;
-
-            SIZE shellSize = new(size, size);
-            hr = factory.GetImage(shellSize, SIIGBF.ResizeToFit, out IntPtr hBitmap);
-            if (hr != 0 || hBitmap == IntPtr.Zero)
-                return null;
-
-            try
-            {
-                using System.Drawing.Bitmap gdiBitmap = System.Drawing.Image.FromHbitmap(hBitmap);
-                using MemoryStream stream = new();
-                gdiBitmap.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
-                stream.Position = 0;
-                return new Bitmap(stream);
-            }
-            finally
-            {
-                DeleteObject(hBitmap);
-            }
-        }
-        catch
-        {
-            return null;
-        }
+        using MemoryStream stream = new(png);
+        return new Bitmap(stream);
     }
 
     private static Bitmap? ExtractAssociatedIcon(string path)
