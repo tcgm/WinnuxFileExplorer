@@ -7,6 +7,7 @@ using System.Linq;
 using Avalonia.Threading;
 using FileSurfer.Core.Extensions;
 using FileSurfer.Core.Models;
+using FileSurfer.Core.Services.FileOperations.Undoable;
 using FileSurfer.Core.Services.Shell;
 using FileSurfer.Core.ViewModels;
 using FileSurfer.Core.Views.Dialogs;
@@ -32,6 +33,9 @@ public class LinuxFileProperties : IFileProperties
         ShowWithTab(entry, page == "Security" ? "Permissions" : null);
 
     public IResult ShowFileProperties(FileSystemEntryViewModel entry) => ShowWithTab(entry, null);
+
+    public IResult ShowFileProperties(FileSystemEntryViewModel entry, Action<IUndoableFileOperation> recordUndo) =>
+        ShowWithTab(entry, null, recordUndo);
 
     // Several items: one sheet with their combined size and counts, as Explorer's.
     public IResult ShowMultipleProperties(IReadOnlyList<FileSystemEntryViewModel> entries)
@@ -70,7 +74,7 @@ public class LinuxFileProperties : IFileProperties
         return SimpleResult.Ok();
     }
 
-    private IResult ShowWithTab(FileSystemEntryViewModel entry, string? tab)
+    private IResult ShowWithTab(FileSystemEntryViewModel entry, string? tab, Action<IUndoableFileOperation>? recordUndo = null)
     {
         ValueResult<FileSystemInfo> infoResult = GetFileSystemInfo(entry);
         UnixFileInfo unixInfo = new(entry.PathToEntry);
@@ -88,7 +92,8 @@ public class LinuxFileProperties : IFileProperties
                 ownerResult.Value,
                 CanChangePermissions(unixInfo),
                 entry.IsDirectory ? null : DefaultAppName(entry.PathToEntry),
-                tab
+                tab,
+                recordUndo
             )
         );
         propertiesVm.Show();

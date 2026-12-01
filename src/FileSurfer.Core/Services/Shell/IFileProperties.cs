@@ -20,6 +20,15 @@ public interface IFileProperties
     public IResult ShowFileProperties(FileSystemEntryViewModel entry);
 
     /// <summary>
+    /// Shows the properties dialog; changes made in it that can be undone (a rename from the
+    /// name box) are passed to <paramref name="recordUndo"/> for the window's undo history.
+    /// </summary>
+    public IResult ShowFileProperties(
+        FileSystemEntryViewModel entry,
+        System.Action<Services.FileOperations.Undoable.IUndoableFileOperation> recordUndo
+    ) => ShowFileProperties(entry);
+
+    /// <summary>
     /// Shows the properties dialog opened on a specific page: <c>"Security"</c> (Explorer's
     /// Advanced security; the Permissions tab on Linux) or <c>"Sharing"</c>. Falls back to the
     /// general page where the platform has no such page.

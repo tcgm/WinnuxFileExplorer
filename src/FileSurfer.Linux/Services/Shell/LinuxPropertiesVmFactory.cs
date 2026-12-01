@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using FileSurfer.Core.Models;
+using FileSurfer.Core.Services.Dialogs;
+using FileSurfer.Core.Services.FileOperations.Undoable;
 using FileSurfer.Core.ViewModels;
 using Mono.Unix;
 
@@ -22,7 +25,8 @@ public sealed record LinuxEntryDetails(
     string Owner,
     bool CanChangePermissions,
     string? OpensWith,
-    string? Tab = null
+    string? Tab = null,
+    Action<IUndoableFileOperation>? RecordUndo = null
 );
 
 /// <summary>
@@ -60,9 +64,13 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
             // Renaming updates `path`, which the other callbacks share.
             Rename = newName =>
             {
+                string oldPath = path;
                 IResult result = RenameEntry(path, newName, entry.IsDirectory);
                 if (result.IsOk)
+                {
                     path = Path.Combine(Path.GetDirectoryName(path) ?? "/", newName);
+                    details.RecordUndo?.Invoke(new RenamedFromProperties(oldPath, path, entry.IsDirectory));
+                }
                 return result;
             },
             ChangeOpensWith = entry.IsDirectory
@@ -74,6 +82,19 @@ public sealed class LinuxPropertiesVmFactory : IPropertiesVmFactory
                 ? null
                 : "Only the owner of this item (or an administrator) can change its permissions.",
         };
+    }
+
+    /// <summary>
+    /// A rename made from the Properties name box, for the window's undo history: undo renames
+    /// it back, redo renames it again (with the same checks, so nothing is overwritten).
+    /// </summary>
+    private sealed class RenamedFromProperties(string oldPath, string newPath, bool isDirectory) : IUndoableFileOperation
+    {
+        public Task<IResult> InvokeAsync(ProgressReporter reporter, CancellationToken ct) =>
+            Task.FromResult(RenameEntry(oldPath, Path.GetFileName(newPath), isDirectory));
+
+        public Task<IResult> UndoAsync(ProgressReporter reporter, CancellationToken ct) =>
+            Task.FromResult(RenameEntry(newPath, Path.GetFileName(oldPath), isDirectory));
     }
 
     /// <summary>

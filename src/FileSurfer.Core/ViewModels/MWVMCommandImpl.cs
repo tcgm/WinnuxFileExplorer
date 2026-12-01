@@ -1519,7 +1519,7 @@ public sealed partial class MainWindowViewModel
         ShowIfError(
             SelectedFiles.Count > 1 && SelectedFiles.Contains(entry)
                 ? CurrentLocation.FileSystem.FileProperties.ShowMultipleProperties(SelectedFiles.ToArray())
-                : CurrentLocation.FileSystem.FileProperties.ShowFileProperties(entry)
+                : CurrentLocation.FileSystem.FileProperties.ShowFileProperties(entry, op => _undoRedoHistory.AddNewNode(op))
         );
 
     /// <summary>
