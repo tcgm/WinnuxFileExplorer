@@ -240,6 +240,7 @@ public static class FileSurferSettings
             quickAccessToolbar = QuickAccessToolbar,
             quickAccessToolbarBelowRibbon = QuickAccessToolbarBelowRibbon,
             ribbonMinimized = RibbonMinimized,
+            recentSearches = RecentSearches,
             windowPlacement = WindowPlacement,
             detailsColumns = DetailsColumns,
         };
@@ -475,6 +476,11 @@ public static class FileSurferSettings
     public static bool RibbonMinimized { get; set; }
 
     /// <summary>
+    /// Gets or sets the Search tab's Recent searches, newest first.
+    /// </summary>
+    public static List<string> RecentSearches { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the last closed window's position, size and panes.
     /// </summary>
     public static Models.WindowPlacement? WindowPlacement { get; set; }
@@ -633,6 +639,7 @@ public static class FileSurferSettings
         QuickAccessToolbar = settings.quickAccessToolbar ?? Models.QuickAccessToolbar.Default;
         QuickAccessToolbarBelowRibbon = settings.quickAccessToolbarBelowRibbon;
         RibbonMinimized = settings.ribbonMinimized;
+        RecentSearches = settings.recentSearches ?? [];
         WindowPlacement = settings.windowPlacement;
         DetailsColumns = settings.detailsColumns;
 

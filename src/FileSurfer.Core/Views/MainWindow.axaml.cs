@@ -3049,6 +3049,31 @@ public partial class MainWindow : Window
 
     private void SearchFileContentsClicked(object? sender, RoutedEventArgs e) => _ = _viewModel?.ToggleSearchFileContentsAsync();
 
+    // Recent searches: the saved queries above the menu's last item, "Clear search history".
+    private void RecentSearchesOpening(object? sender, EventArgs e)
+    {
+        if (sender is not MenuFlyout flyout || flyout.Items.LastOrDefault() is not MenuItem clear)
+            return;
+        flyout.Items.Clear();
+        foreach (string query in FileSurferSettings.RecentSearches)
+        {
+            MenuItem item = new() { Header = query, Classes = { "MenuOption" } };
+            item.Click += (_, _) =>
+            {
+                SearchBox.Text = query;
+                _lastTypedSearch = query;
+                _viewModel?.SearchCommand.Execute(query).Subscribe();
+            };
+            flyout.Items.Add(item);
+        }
+        if (flyout.Items.Count > 0)
+            flyout.Items.Add(new Separator());
+        clear.IsEnabled = FileSurferSettings.RecentSearches.Count > 0;
+        flyout.Items.Add(clear);
+    }
+
+    private void ClearSearchHistoryClicked(object? sender, RoutedEventArgs e) => _viewModel?.ClearSearchHistory();
+
     // ---- Dragging a column header sideways moves the column, as in Explorer; a plain click
     // still sorts. Handled on the way down, before the header button sees the release.
     private Border? _draggedHeader;

@@ -1163,6 +1163,18 @@
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Options" />
                                 <StackPanel Orientation="Horizontal">
+                                    <!--  Explorer's Recent searches, filled when opened  -->
+                                    <Button Classes="RibbonButton StateButton" VerticalAlignment="Stretch" ToolTip.Tip="Recent searches">
+                                        <Button.Flyout>
+                                            <MenuFlyout Opening="RecentSearchesOpening" Placement="BottomEdgeAlignedLeft">
+                                                <MenuItem Classes="MenuOption" Click="ClearSearchHistoryClicked" Header="Clear search history" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF1DA;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="Recent&#x0a;searches" />
+                                        </StackPanel>
+                                    </Button>
                                     <!--  Explorer's Advanced options: File contents  -->
                                     <Button Classes="RibbonButton StateButton" VerticalAlignment="Stretch" ToolTip.Tip="Advanced options">
                                         <Button.Flyout>

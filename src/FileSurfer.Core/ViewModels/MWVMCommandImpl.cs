@@ -1096,8 +1096,15 @@ public sealed partial class MainWindowViewModel
         return roots;
     }
 
+    /// <summary>
+    /// Clears Recent searches (its "Clear search history").
+    /// </summary>
+    public void ClearSearchHistory() => FileSurferSettings.RecentSearches = [];
+
     private async Task SearchAsync(string searchQuery)
     {
+        // Typing on during a search refines the newest Recent searches entry rather than adding one.
+        FileSurferSettings.RecentSearches = RecentSearches.Add(FileSurferSettings.RecentSearches, searchQuery, refining: Searching);
         _lastSearchQuery = searchQuery;
         IFileSystem fs = SearchThisPc ? _localFs : CurrentLocation.FileSystem;
         IReadOnlyList<string> roots = SearchThisPc ? ThisPcSearchRoots() : [CurrentLocation.Path];

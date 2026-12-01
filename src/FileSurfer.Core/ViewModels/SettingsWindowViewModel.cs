@@ -390,6 +390,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             quickAccessToolbar = FileSurferSettings.QuickAccessToolbar,
             quickAccessToolbarBelowRibbon = FileSurferSettings.QuickAccessToolbarBelowRibbon,
             ribbonMinimized = FileSurferSettings.RibbonMinimized,
+            recentSearches = FileSurferSettings.RecentSearches,
             windowPlacement = FileSurferSettings.WindowPlacement,
             detailsColumns = FileSurferSettings.DetailsColumns,
             showRecycleConfirmation = FileSurferSettings.ShowRecycleConfirmation,
