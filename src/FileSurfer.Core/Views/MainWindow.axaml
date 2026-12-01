@@ -2583,6 +2583,29 @@
 
                 <GridSplitter Grid.Column="3" Classes="GridSplitter" />
 
+                <!--  Details pane: Explorer's right-hand pane, sharing the column with the preview pane
+                      (only one of them shows at a time; hidden by default)  -->
+                <Border x:Name="DetailsPane"
+                        Grid.Column="4"
+                        IsVisible="False"
+                        Padding="16 16 12 12">
+                    <StackPanel Spacing="4">
+                        <Image x:Name="DetailsPaneIcon"
+                               Width="96"
+                               Height="96"
+                               Margin="0 8 0 12"
+                               HorizontalAlignment="Left" />
+                        <TextBlock x:Name="DetailsPaneName"
+                                   Classes="FileInfo"
+                                   FontSize="16"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="DetailsPaneType" Classes="FileInfo" Opacity="0.7" TextWrapping="Wrap" />
+                        <Border Height="12" />
+                        <TextBlock x:Name="DetailsPaneDate" Classes="FileInfo" Opacity="0.85" TextWrapping="Wrap" />
+                        <TextBlock x:Name="DetailsPaneSize" Classes="FileInfo" Opacity="0.85" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
                 <!--  Preview pane (Col 4, hidden by default)  -->
                 <Border x:Name="PreviewPane"
                         Grid.Column="4"
@@ -2686,36 +2709,6 @@
                 </Border>
             </Grid>
 
-            <!--  Details pane (Row 1, hidden by default)  -->
-            <Border x:Name="DetailsPane"
-                    Grid.Row="1"
-                    Height="80"
-                    IsVisible="False"
-                    BorderBrush="{DynamicResource SecondaryColor}"
-                    BorderThickness="0 1 0 1"
-                    Padding="12 0">
-                <DockPanel LastChildFill="False" VerticalAlignment="Center">
-                    <Image x:Name="DetailsPaneIcon"
-                           DockPanel.Dock="Left"
-                           Width="48"
-                           Height="48"
-                           Margin="0 0 12 0" />
-                    <StackPanel DockPanel.Dock="Left" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock x:Name="DetailsPaneName"
-                                   Classes="FileInfo"
-                                   FontSize="13"
-                                   FontWeight="SemiBold" />
-                        <TextBlock x:Name="DetailsPaneType" Classes="FileInfo" Opacity="0.7" />
-                    </StackPanel>
-                    <StackPanel DockPanel.Dock="Right"
-                                Margin="0 0 24 0"
-                                Spacing="2"
-                                VerticalAlignment="Center">
-                        <TextBlock x:Name="DetailsPaneSize" Classes="FileInfo" HorizontalAlignment="Right" />
-                        <TextBlock x:Name="DetailsPaneDate" Classes="FileInfo" HorizontalAlignment="Right" Opacity="0.7" />
-                    </StackPanel>
-                </DockPanel>
-            </Border>
 
             <Border Grid.Row="2" BorderBrush="{DynamicResource SecondaryColor}" BorderThickness="0 1 0 0">
                 <DockPanel LastChildFill="False">

@@ -2379,21 +2379,35 @@ public partial class MainWindow : Window
         MainContentGrid.ColumnDefinitions[1].Width = _navPaneVisible ? new GridLength(9) : new GridLength(0);
     }
 
+    // The preview and details panes share the right-hand column, as in Explorer: showing one
+    // hides the other, and the column closes when neither is shown.
     private void TogglePreviewPane(object? sender, RoutedEventArgs e)
     {
         _previewPaneVisible = !_previewPaneVisible;
-        MainContentGrid.ColumnDefinitions[3].Width = _previewPaneVisible ? new GridLength(9) : new GridLength(0);
-        MainContentGrid.ColumnDefinitions[4].Width = _previewPaneVisible ? new GridLength(250) : new GridLength(0);
         if (_previewPaneVisible)
-            UpdatePreviewContent();
-        else
-            StopVideo();
+            _detailsPaneVisible = false;
+        ApplyRightPane();
     }
 
     private void ToggleDetailsPane(object? sender, RoutedEventArgs e)
     {
         _detailsPaneVisible = !_detailsPaneVisible;
+        if (_detailsPaneVisible)
+            _previewPaneVisible = false;
+        ApplyRightPane();
+    }
+
+    private void ApplyRightPane()
+    {
+        bool open = _previewPaneVisible || _detailsPaneVisible;
+        MainContentGrid.ColumnDefinitions[3].Width = open ? new GridLength(9) : new GridLength(0);
+        MainContentGrid.ColumnDefinitions[4].Width = open ? new GridLength(250) : new GridLength(0);
+        PreviewPane.IsVisible = _previewPaneVisible;
         DetailsPane.IsVisible = _detailsPaneVisible;
+        if (_previewPaneVisible)
+            UpdatePreviewContent();
+        else
+            StopVideo();
         if (_detailsPaneVisible)
             UpdateDetailsContent();
     }
@@ -2713,8 +2727,8 @@ public partial class MainWindow : Window
         DetailsPaneIcon.Source = entry.Icon;
         DetailsPaneName.Text = entry.DisplayName;
         DetailsPaneType.Text = entry.Type;
-        DetailsPaneSize.Text = entry.IsDirectory ? string.Empty : entry.Size;
-        DetailsPaneDate.Text = entry.LastModTime.ToString("g");
+        DetailsPaneSize.Text = entry.IsDirectory ? string.Empty : "Size: " + entry.Size;
+        DetailsPaneDate.Text = "Date modified: " + entry.LastModTime.ToString("g");
     }
 
     private static string ItemCountText(int count) => count == 1 ? "1 item" : $"{count} items";
