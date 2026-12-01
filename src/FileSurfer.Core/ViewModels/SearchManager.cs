@@ -133,10 +133,19 @@ public class SearchManager : IDisposable
     /// A task that resolves to the number of entries found, or <see langword="null"/> if the
     /// search was canceled before completion.
     /// </returns>
+    public Task<int?> SearchAsync(IFileSystem fileSystem, string searchQuery, string dirToSearch) =>
+        SearchAsync(fileSystem, searchQuery, [dirToSearch], recursive: true);
+
+    /// <summary>
+    /// Searches <paramref name="roots"/> in turn (the Search tab's Location: the current folder,
+    /// or This PC's folders and drives); without <paramref name="recursive"/> only the roots'
+    /// own entries are matched ("All subfolders" off).
+    /// </summary>
     public async Task<int?> SearchAsync(
         IFileSystem fileSystem,
         string searchQuery,
-        string dirToSearch
+        IReadOnlyList<string> roots,
+        bool recursive
     )
     {
         await _searchLock.WaitAsync();
@@ -148,7 +157,7 @@ public class SearchManager : IDisposable
             CancellationToken token = ResetToken();
             _updateAnimation(SearchingStates[0]);
             _animationTimer.Start();
-            _activeSearchTask = SearchDirectoryAsync(fileSystem, searchQuery, dirToSearch, token);
+            _activeSearchTask = SearchRootsAsync(fileSystem, searchQuery, roots, recursive, token);
         }
         finally
         {
@@ -203,10 +212,29 @@ public class SearchManager : IDisposable
         }
     }
 
+    private async Task<int?> SearchRootsAsync(
+        IFileSystem fileSystem,
+        string searchQuery,
+        IReadOnlyList<string> roots,
+        bool recursive,
+        CancellationToken ct
+    )
+    {
+        int found = 0;
+        foreach (string root in roots)
+        {
+            if (await SearchDirectoryAsync(fileSystem, searchQuery, root, recursive ? MaxSearchDepth : 0, ct) is not { } count)
+                return null;
+            found += count;
+        }
+        return found;
+    }
+
     private async Task<int?> SearchDirectoryAsync(
         IFileSystem fileSystem,
         string searchQuery,
         string dirToSearch,
+        int maxDepth,
         CancellationToken ct
     )
     {
@@ -233,7 +261,7 @@ public class SearchManager : IDisposable
             foundEntries += filesTask.Result.Count + dirsTask.Result.Count;
             await PushResultsAsync(filesTask.Result.Concat(dirsTask.Result), ct);
 
-            if (depth >= MaxSearchDepth)
+            if (depth >= maxDepth)
                 continue;
 
             foreach (DirectoryEntryInfo dir in entries.Dirs)

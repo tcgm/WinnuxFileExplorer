@@ -1091,6 +1091,48 @@
 
                     <!--  Contextual "Search Tools > Search" tab  -->
                     <StackPanel x:Name="RibbonSearchTab" IsVisible="False" Orientation="Horizontal">
+                        <!--  Location: Explorer's This PC / Current folder / All subfolders  -->
+                        <Border Classes="RibbonGroup">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Location" />
+                                <Grid ColumnDefinitions="Auto Auto" RowDefinitions="20,20,20">
+                                    <Button Grid.RowSpan="3"
+                                            Classes="RibbonButton StateButton"
+                                            Classes.Checked="{Binding SearchThisPc}"
+                                            Click="SearchThisPcClicked"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Search your folders and every drive">
+                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF108;" />
+                                            <TextBlock Classes="RibbonButtonLabel" Text="This PC" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="1"
+                                            Grid.Row="0"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="SearchCurrentFolderClicked"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Search the folder you're in">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF07B;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Current folder" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="1"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
+                                            Click="SearchSubfoldersClicked"
+                                            VerticalAlignment="Stretch"
+                                            ToolTip.Tip="Include subfolders in the search">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" IsVisible="{Binding SearchSubfolders}" Text="&#xF14A;" />
+                                            <TextBlock Classes="RibbonSmallButtonIcon" IsVisible="{Binding !SearchSubfolders}" Text="&#xF096;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="All subfolders" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </DockPanel>
+                        </Border>
                         <!--  Refine: Explorer's Date modified / Kind / Size menus, filled in code  -->
                         <Border Classes="RibbonGroup">
                             <DockPanel>

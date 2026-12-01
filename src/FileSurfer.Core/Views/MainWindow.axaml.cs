@@ -3002,6 +3002,13 @@ public partial class MainWindow : Window
 
     private void SizeAllColumnsToFitClicked(object? sender, RoutedEventArgs e) => SizeAllColumnsToFit();
 
+    // Search tab › Location.
+    private void SearchThisPcClicked(object? sender, RoutedEventArgs e) => _ = _viewModel?.SearchThisPcAsync();
+
+    private void SearchCurrentFolderClicked(object? sender, RoutedEventArgs e) => _ = _viewModel?.SearchCurrentFolderAsync();
+
+    private void SearchSubfoldersClicked(object? sender, RoutedEventArgs e) => _ = _viewModel?.ToggleSearchSubfoldersAsync();
+
     // ---- Dragging a column header sideways moves the column, as in Explorer; a plain click
     // still sorts. Handled on the way down, before the header button sees the release.
     private Border? _draggedHeader;

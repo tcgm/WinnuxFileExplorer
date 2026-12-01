@@ -999,10 +999,91 @@ public sealed partial class MainWindowViewModel
             ShowIfError(_localFs.LocalShellHandler.OpenElevatedTerminalAt(current.Path));
     }
 
+    /// <summary>
+    /// Gets whether searches include subfolders (Search tab › Location › All subfolders).
+    /// </summary>
+    public bool SearchSubfolders
+    {
+        get => _searchSubfolders;
+        private set => this.RaiseAndSetIfChanged(ref _searchSubfolders, value);
+    }
+    private bool _searchSubfolders = true;
+
+    /// <summary>
+    /// Gets whether the search covers This PC rather than the current folder.
+    /// </summary>
+    public bool SearchThisPc
+    {
+        get => _searchThisPc;
+        private set => this.RaiseAndSetIfChanged(ref _searchThisPc, value);
+    }
+    private bool _searchThisPc;
+
+    private string? _lastSearchQuery;
+
+    /// <summary>
+    /// Search tab › Location: search the current folder again (This PC off).
+    /// </summary>
+    public Task SearchCurrentFolderAsync()
+    {
+        SearchThisPc = false;
+        return RerunSearchAsync();
+    }
+
+    /// <summary>
+    /// Search tab › Location › This PC: search the user's folders and every drive.
+    /// </summary>
+    public Task SearchThisPcAsync()
+    {
+        SearchThisPc = true;
+        return RerunSearchAsync();
+    }
+
+    /// <summary>
+    /// Search tab › Location › All subfolders: include subfolders or not.
+    /// </summary>
+    public Task ToggleSearchSubfoldersAsync()
+    {
+        SearchSubfolders = !SearchSubfolders;
+        return RerunSearchAsync();
+    }
+
+    private Task RerunSearchAsync() =>
+        Searching && _lastSearchQuery is { } query ? SearchAsync(query) : Task.CompletedTask;
+
+    /// <summary>
+    /// This PC's search roots: the home folder, then each drive not inside it. On Linux the root
+    /// file system itself is left out (walking /proc and /sys is endless and pointless).
+    /// </summary>
+    public IReadOnlyList<string> ThisPcSearchRoots()
+    {
+        List<string> roots = [];
+        void Add(string? path)
+        {
+            if (string.IsNullOrEmpty(path) || !Directory.Exists(path))
+                return;
+            string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            if (!OperatingSystem.IsWindows() && full == "/")
+                return;
+            static bool Within(string inner, string outer) =>
+                inner == outer || inner.StartsWith(outer.EndsWith(Path.DirectorySeparatorChar) ? outer : outer + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+            if (roots.Any(r => Within(full, r)))
+                return;
+            roots.RemoveAll(r => Within(r, full));
+            roots.Add(full);
+        }
+        if (!OperatingSystem.IsWindows())
+            Add(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        foreach (SideBarEntryViewModel drive in Drives)
+            Add(drive.PathToEntry);
+        return roots;
+    }
+
     private async Task SearchAsync(string searchQuery)
     {
-        IFileSystem fs = CurrentLocation.FileSystem;
-        string currentDir = CurrentLocation.Path;
+        _lastSearchQuery = searchQuery;
+        IFileSystem fs = SearchThisPc ? _localFs : CurrentLocation.FileSystem;
+        IReadOnlyList<string> roots = SearchThisPc ? ThisPcSearchRoots() : [CurrentLocation.Path];
 
         // The highlight follows the longest name word, not filter tokens such as size:large.
         CurrentQuery = SearchQuery.Parse(searchQuery).Words.OrderByDescending(w => w.Length).FirstOrDefault() ?? string.Empty;
@@ -1015,7 +1096,7 @@ public sealed partial class MainWindowViewModel
         IconLoadScheduler.Shared.CancelPending();
         FileEntries.Clear();
 
-        int? foundEntries = await _searchManager.SearchAsync(fs, searchQuery, currentDir);
+        int? foundEntries = await _searchManager.SearchAsync(fs, searchQuery, roots, SearchSubfolders);
         if (foundEntries is 0)
             CurrentInfoMessage = EmptySearchMessage;
     }
@@ -1023,6 +1104,7 @@ public sealed partial class MainWindowViewModel
     private async Task CancelSearchAsync()
     {
         Searching = false;
+        SearchThisPc = false; // a new search starts in the folder shown, as in Explorer
         CurrentQuery = string.Empty;
         await _searchManager.CancelSearchAsync();
 
