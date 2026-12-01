@@ -2769,6 +2769,8 @@ public partial class MainWindow : Window
             return;
 
         int selected = _viewModel.SelectedFiles.Count;
+        DetailsPaneProps.Children.Clear();
+        _detailsPanePath = null;
         if (selected != 1)
         {
             // As in Explorer: a summary instead of the last item that happened to be selected.
@@ -2802,6 +2804,31 @@ public partial class MainWindow : Window
         DetailsPaneType.Text = entry.Type;
         DetailsPaneSize.Text = entry.IsDirectory ? string.Empty : "Size: " + entry.Size;
         DetailsPaneDate.Text = "Date modified: " + entry.LastModTime.ToString("g");
+        if (!entry.IsDirectory && Services.FileInformation.MediaColumnReader.MayHaveDetails(entry.PathToEntry) && IsSafeLocalFile(entry.PathToEntry, long.MaxValue))
+            _ = ShowMediaPropertiesAsync(entry.PathToEntry);
+    }
+
+    private string? _detailsPanePath;
+
+    // Reads the selected picture's, song's or video's properties off the UI thread.
+    private async Task ShowMediaPropertiesAsync(string path)
+    {
+        _detailsPanePath = path;
+        IReadOnlyList<KeyValuePair<string, string>> props = await Task.Run(() =>
+            Services.FileInformation.MediaColumnReader.ReadProperties(path)
+        );
+        if (_detailsPanePath != path)
+            return; // the selection moved on
+        foreach ((string name, string value) in props)
+            DetailsPaneProps.Children.Add(
+                new TextBlock
+                {
+                    Classes = { "FileInfo" },
+                    Opacity = 0.85,
+                    TextWrapping = TextWrapping.Wrap,
+                    Text = $"{name}: {value}",
+                }
+            );
     }
 
     private static string ItemCountText(int count) => count == 1 ? "1 item" : $"{count} items";

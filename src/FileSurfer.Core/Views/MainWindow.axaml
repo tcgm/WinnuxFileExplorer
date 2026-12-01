@@ -2763,6 +2763,8 @@
                         <Border Height="12" />
                         <TextBlock x:Name="DetailsPaneDate" Classes="FileInfo" Opacity="0.85" TextWrapping="Wrap" />
                         <TextBlock x:Name="DetailsPaneSize" Classes="FileInfo" Opacity="0.85" TextWrapping="Wrap" />
+                        <!--  Pictures, music and videos: title, artists, length, dimensions…  -->
+                        <StackPanel x:Name="DetailsPaneProps" Spacing="4" />
                     </StackPanel>
                 </Border>
 

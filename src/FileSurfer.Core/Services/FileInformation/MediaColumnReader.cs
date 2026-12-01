@@ -88,6 +88,71 @@ public static class MediaColumnReader
         return info;
     }
 
+    /// <summary>
+    /// The Details pane's properties for a picture, song or video, as Explorer lists them
+    /// (title, artists, album, length, dimensions…); empty when there are none.
+    /// </summary>
+    public static IReadOnlyList<KeyValuePair<string, string>> ReadProperties(string path)
+    {
+        List<KeyValuePair<string, string>> props = [];
+        if (!MayHaveDetails(path))
+            return props;
+        try
+        {
+            using TagLib.File file = TagLib.File.Create(path, TagLib.ReadStyle.Average);
+            TagLib.Tag tag = file.Tag;
+            TagLib.Properties? p = file.Properties;
+            bool picture = p is { PhotoWidth: > 0 } && p.Duration == TimeSpan.Zero;
+
+            void Add(string name, string? value)
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                    props.Add(new(name, value.Trim()));
+            }
+
+            Add("Title", tag.Title);
+            if (picture)
+            {
+                Add("Authors", string.Join("; ", tag.Performers ?? []));
+                if (tag is TagLib.Image.CombinedImageTag image)
+                {
+                    Add("Tags", string.Join("; ", image.Keywords ?? []));
+                    if (image.Rating is > 0 and var stars)
+                        Add("Rating", new string('\u2605', (int)Math.Min(5u, stars)));
+                    Add("Date taken", image.DateTime?.ToString("g"));
+                    Add("Camera model", image.Model);
+                }
+                Add("Comments", tag.Comment);
+            }
+            else
+            {
+                Add("Contributing artists", string.Join("; ", tag.Performers ?? []));
+                Add("Album", tag.Album);
+                Add("Album artist", string.Join("; ", tag.AlbumArtists ?? []));
+                Add("Genre", string.Join("; ", tag.Genres ?? []));
+                Add("Year", tag.Year > 0 ? tag.Year.ToString(System.Globalization.CultureInfo.CurrentCulture) : null);
+                Add("#", tag.Track > 0 ? tag.Track.ToString(System.Globalization.CultureInfo.CurrentCulture) : null);
+            }
+
+            if (p is not null)
+            {
+                MediaInfo info = new(
+                    p.PhotoWidth > 0 ? p.PhotoWidth : p.VideoWidth,
+                    p.PhotoHeight > 0 ? p.PhotoHeight : p.VideoHeight,
+                    p.Duration
+                );
+                Add("Length", info.LengthText);
+                Add(picture ? "Dimensions" : "Frame size", info.DimensionsText);
+                Add("Bit rate", p.AudioBitrate > 0 ? $"{p.AudioBitrate}kbps" : null);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Unsupported, corrupt or locked: nothing more to show.
+        }
+        return props;
+    }
+
     private static MediaInfo ReadUncached(string path)
     {
         if (!MayHaveDetails(path))

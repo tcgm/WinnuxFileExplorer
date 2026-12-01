@@ -49,6 +49,25 @@ public class MediaColumnReaderTests
         }
     }
 
+    [Fact]
+    public void Properties_list_a_pictures_dimensions()
+    {
+        string png = Path.Combine(Path.GetTempPath(), "winnux-media-" + Guid.NewGuid().ToString("N") + ".png");
+        using (SKBitmap bitmap = new(64, 48))
+        using (SKData data = bitmap.Encode(SKEncodedImageFormat.Png, 100))
+        using (FileStream file = File.Create(png))
+            data.SaveTo(file);
+        try
+        {
+            Assert.Contains(new KeyValuePair<string, string>("Dimensions", "64 x 48"), MediaColumnReader.ReadProperties(png));
+            Assert.Empty(MediaColumnReader.ReadProperties("notes.txt"));
+        }
+        finally
+        {
+            File.Delete(png);
+        }
+    }
+
     [Theory]
     [InlineData(205, "00:03:25")]
     [InlineData(3725, "01:02:05")]
