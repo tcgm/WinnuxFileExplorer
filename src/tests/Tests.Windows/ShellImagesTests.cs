@@ -40,3 +40,26 @@ public sealed class ShellImagesTests : IDisposable
     public void A_missing_file_has_no_image() =>
         Assert.Null(OnSta(() => ShellImages.GetPng(Path.Combine(_dir, "gone.txt"), 96, iconOnly: true)));
 }
+
+public class IconResourceTests
+{
+    [Fact]
+    public void An_icon_is_read_from_a_resource_location()
+    {
+        byte[]? png = ShellImages.IconResourcePng(@"%SystemRoot%\System32\shell32.dll,3", 16);
+        Assert.NotNull(png);
+        using MemoryStream stream = new(png);
+        using System.Drawing.Bitmap image = new(stream);
+        Assert.InRange(image.Width, 16, 32); // the small icon, which grows with display scaling
+    }
+
+    [Theory]
+    [InlineData("@{Microsoft.WindowsNotepad_11?ms-resource://x}")]
+    [InlineData(@"C:\no\such\app.exe,0")]
+    [InlineData("")]
+    public void Unusable_locations_give_nothing(string location) => Assert.Null(ShellImages.IconResourcePng(location, 16));
+
+    [Fact]
+    public void Text_file_apps_mostly_come_with_icon_locations() =>
+        Assert.Contains(FileSurfer.Windows.Services.Shell.AssocHandlers.For(@"C:\x\a.txt"), h => h.Icon is not null);
+}

@@ -72,6 +72,57 @@ public static class ShellImages
         }
     }
 
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint ExtractIconEx(string file, int index, nint[]? large, nint[]? small, uint count);
+
+    [DllImport("user32.dll")]
+    private static extern bool DestroyIcon(nint icon);
+
+    /// <summary>
+    /// An icon from a resource location ("C:\Windows\notepad.exe,0", as file associations give
+    /// them; environment variables allowed) as a PNG: the small (16 px) icon for small sizes,
+    /// the large one otherwise. Null for packaged-app locations ("@{...}") and missing icons.
+    /// </summary>
+    public static byte[]? IconResourcePng(string location, int size)
+    {
+        if (string.IsNullOrWhiteSpace(location) || location.StartsWith('@'))
+            return null;
+        string file = location;
+        int index = 0;
+        int comma = location.LastIndexOf(',');
+        if (comma > 0 && int.TryParse(location[(comma + 1)..], out int parsed))
+        {
+            file = location[..comma];
+            index = parsed;
+        }
+        file = Environment.ExpandEnvironmentVariables(file.Trim().Trim('"'));
+        if (!File.Exists(file))
+            return null;
+
+        nint[] large = [0];
+        nint[] small = [0];
+        if (ExtractIconEx(file, index, large, small, 1) == 0)
+            return null;
+        try
+        {
+            nint handle = size <= 16 && small[0] != 0 ? small[0] : large[0] != 0 ? large[0] : small[0];
+            if (handle == 0)
+                return null;
+            using System.Drawing.Icon icon = System.Drawing.Icon.FromHandle(handle);
+            using System.Drawing.Bitmap bitmap = icon.ToBitmap(); // keeps the icon's transparency
+            using MemoryStream stream = new();
+            bitmap.Save(stream, ImageFormat.Png);
+            return stream.ToArray();
+        }
+        finally
+        {
+            if (large[0] != 0)
+                DestroyIcon(large[0]);
+            if (small[0] != 0)
+                DestroyIcon(small[0]);
+        }
+    }
+
     // FromHbitmap drops the alpha channel; the shell's bitmap is a 32-bit DIB with premultiplied
     // alpha, so its pixels are read again as PARGB to keep icons' transparent edges.
     private static byte[] ToPng(nint hBitmap)

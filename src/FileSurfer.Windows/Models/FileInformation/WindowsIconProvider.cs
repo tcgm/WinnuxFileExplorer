@@ -84,6 +84,16 @@ public sealed class WindowsIconProvider : BaseIconProvider
         return icon;
     }
 
+    // App icons for the Open with submenu: a resource location from the file association.
+    public override Task<Bitmap?> GetNamedIconAsync(string iconName, int size) =>
+        Task.Run(() =>
+        {
+            if (ShellImages.IconResourcePng(iconName, size) is not { } png)
+                return null;
+            using MemoryStream stream = new(png);
+            return (Bitmap?)new Bitmap(stream);
+        });
+
     private ConfiguredTaskAwaitable<Bitmap?> CreateIconTask(string filePath) =>
         _iconWorker.Enqueue(filePath, FileSurferSettings.ThumbnailSize).ConfigureAwait(false);
 

@@ -170,7 +170,7 @@ public class WindowsFileProperties : IFileProperties
             return [];
         try
         {
-            return [.. System.Linq.Enumerable.Select(AssocHandlers.For(entry.PathToEntry), h => new FileSurfer.Core.Views.Dialogs.OpenWithChoice(h.Id, h.Name, h.IsDefault))];
+            return [.. System.Linq.Enumerable.Select(AssocHandlers.For(entry.PathToEntry), h => new FileSurfer.Core.Views.Dialogs.OpenWithChoice(h.Id, h.Name, h.IsDefault, h.Icon))];
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException)
         {

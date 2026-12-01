@@ -18,7 +18,7 @@ public static class AssocHandlers
     /// One app: its identifier (the handler's name, usually the program's path), display name
     /// and whether it is the type's default.
     /// </summary>
-    public sealed record Handler(string Id, string Name, bool IsDefault);
+    public sealed record Handler(string Id, string Name, bool IsDefault, string? Icon = null);
 
     [ComImport, Guid("F04061AC-1659-4a3f-A954-775AA57FC083"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IAssocHandler
@@ -65,7 +65,10 @@ public static class AssocHandlers
                     continue;
                 if (found.Exists(h => string.Equals(h.Id, id, StringComparison.OrdinalIgnoreCase)))
                     continue;
-                found.Add(new Handler(id, name, string.Equals(name, defaultName, StringComparison.OrdinalIgnoreCase)));
+                string? icon = handler.GetIconLocation(out string iconPath, out int iconIndex) >= 0 && !string.IsNullOrEmpty(iconPath)
+                    ? $"{iconPath},{iconIndex}"
+                    : null;
+                found.Add(new Handler(id, name, string.Equals(name, defaultName, StringComparison.OrdinalIgnoreCase), icon));
             }
             finally
             {
