@@ -140,18 +140,9 @@ public class ClipboardManager : IClipboardManager
         );
         try
         {
-            MemoryStream stream = new();
+            using MemoryStream stream = new();
             bitmap.Save(stream);
-            stream.Position = 0;
-
-            using FileTransferStream fileStream = new(imgName, stream);
-            IResult result = await destination.FileSystem.FileIoHandler.WriteFileStreamAsync(
-                fileStream,
-                destination.Path,
-                ProgressReporter.None,
-                CancellationToken.None
-            );
-            return result.IsOk ? OpResult.Ok(null) : OpResult.Error(result);
+            return await WriteUndoably(destination, imgName, stream.ToArray());
         }
         catch (Exception ex)
         {
@@ -172,20 +163,26 @@ public class ClipboardManager : IClipboardManager
         );
         try
         {
-            MemoryStream stream = new(Encoding.UTF8.GetBytes(text));
-            using FileTransferStream fileStream = new(textName, stream);
-            IResult result = await destination.FileSystem.FileIoHandler.WriteFileStreamAsync(
-                fileStream,
-                destination.Path,
-                ProgressReporter.None,
-                CancellationToken.None
-            );
-            return result.IsOk ? OpResult.Ok(null) : OpResult.Error(result);
+            return await WriteUndoably(destination, textName, Encoding.UTF8.GetBytes(text));
         }
         catch (Exception ex)
         {
             return OpResult.Error(ex.Message);
         }
+    }
+
+    // Pasted images and text become new files that Undo deletes (and Redo writes again).
+    private static async Task<OpResult> WriteUndoably(Location destination, string name, byte[] content)
+    {
+        WriteNewFile op = new(
+            destination.FileSystem.FileIoHandler,
+            destination.FileSystem.FileInfoProvider.PathTools,
+            destination.Path,
+            name,
+            content
+        );
+        IResult result = await op.InvokeAsync(ProgressReporter.None, CancellationToken.None);
+        return result.IsOk ? OpResult.Ok(op) : OpResult.Error(result);
     }
 
     private static string? DetermineBaseLocation(IReadOnlyList<IFileSystemEntry> entries)

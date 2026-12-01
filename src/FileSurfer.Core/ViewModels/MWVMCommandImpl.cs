@@ -1121,11 +1121,28 @@ public sealed partial class MainWindowViewModel
         return entries;
     }
 
-    private Task SendShortcutsToAsync(IEnumerable<string> paths, string folder)
+    private Task SendShortcutsToAsync(IEnumerable<string> paths, string folder) =>
+        CreateUndoablyAsync(folder, () => CreateLinks(paths, folder));
+
+    private IResult CreateLinks(IEnumerable<string> paths, string folder)
     {
+        Result result = Result.Ok();
         foreach (string path in paths)
-            ShowIfError(_localFs.LocalShellHandler.CreateLinkIn(path, folder));
-        return Task.CompletedTask;
+            result.MergeResult(_localFs.LocalShellHandler.CreateLinkIn(path, folder));
+        return result;
+    }
+
+    /// <summary>
+    /// Runs <paramref name="create"/> (shortcuts and the like) as an undoable operation: Undo
+    /// removes what appeared in <paramref name="folder"/>, as Explorer's "Undo New".
+    /// </summary>
+    private async Task CreateUndoablyAsync(string folder, Func<IResult> create)
+    {
+        CreateItemsIn op = new(folder, create);
+        IResult result = await op.InvokeAsync(ProgressReporter.None, CancellationToken.None);
+        ShowIfError(result);
+        if (op.Created.Count > 0)
+            _undoRedoHistory.AddNewNode(op);
     }
 
     /// <summary>
@@ -1460,18 +1477,21 @@ public sealed partial class MainWindowViewModel
         HardReload();
     }
 
-    private void CreateShortcut(FileSystemEntryViewModel entry)
+    private async Task CreateShortcutAsync(FileSystemEntryViewModel entry)
     {
         if (InRecycleBin)
             return;
 
         IFileSystem fs = CurrentLocation.FileSystem;
+        IResult Create() =>
+            entry.IsDirectory
+                ? fs.ShellHandler.CreateDirectoryLink(entry.PathToEntry)
+                : fs.ShellHandler.CreateFileLink(entry.PathToEntry);
 
-        IResult result = entry.IsDirectory
-            ? fs.ShellHandler.CreateDirectoryLink(entry.PathToEntry)
-            : fs.ShellHandler.CreateFileLink(entry.PathToEntry);
-
-        ShowIfError(result);
+        if (fs.IsLocal())
+            await CreateUndoablyAsync(CurrentLocation.Path, Create);
+        else
+            ShowIfError(Create());
         HardReload();
     }
 
@@ -1485,9 +1505,7 @@ public sealed partial class MainWindowViewModel
         }
 
         string destination = CurrentLocation.Path;
-        foreach (IFileSystemEntry entry in entries)
-            ShowIfError(_localFs.LocalShellHandler.CreateLinkIn(entry.PathToEntry, destination));
-
+        await CreateUndoablyAsync(destination, () => CreateLinks(entries.Select(e => e.PathToEntry), destination));
         HardReload();
     }
 

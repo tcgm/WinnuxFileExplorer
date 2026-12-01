@@ -1361,7 +1361,7 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         CutCommand = ReactiveCommand.CreateFromTask(CutAsync, selection);
         CopyCommand = ReactiveCommand.CreateFromTask(CopyAsync, selection);
         CopyPathCommand = ReactiveCommand.Create<FileSystemEntryViewModel?, Task>(CopyPathAsync);
-        CreateShortcutCommand = ReactiveCommand.Create<FileSystemEntryViewModel>(CreateShortcut);
+        CreateShortcutCommand = ReactiveCommand.CreateFromTask<FileSystemEntryViewModel>(CreateShortcutAsync);
         FlattenFolderCommand = ReactiveCommand.Create<FileSystemEntryViewModel, Task>(
             FlattenFolderAsync
         );
