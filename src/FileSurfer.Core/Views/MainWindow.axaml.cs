@@ -2654,6 +2654,32 @@ public partial class MainWindow : Window
 
     private string _previewingPath = string.Empty;
 
+    // The system's previewer for the file (Windows preview handlers, out of process); if it
+    // can't start, the pane falls back to the large rendering or the icon.
+    private void ShowShellPreview(Services.Shell.IShellPreviews previews, string path)
+    {
+        Services.Shell.IShellPreviewView view = previews.CreateView(path);
+        view.Failed += async () =>
+        {
+            if (_previewingPath != path || !ReferenceEquals(PreviewShellHost.Content, view.Control))
+                return;
+            PreviewShellHost.Content = null;
+            PreviewShellHost.IsVisible = false;
+            PreviewPaneIcon.IsVisible = true;
+            if (_viewModel is null)
+                return;
+            Avalonia.Media.Imaging.Bitmap? rendered = await _viewModel.RenderPreviewAsync(path, 512);
+            if (_previewingPath != path || rendered is null)
+                return;
+            PreviewImage.Source = rendered;
+            PreviewImage.IsVisible = true;
+            PreviewPaneIcon.IsVisible = false;
+        };
+        PreviewShellHost.Content = view.Control;
+        PreviewShellHost.IsVisible = true;
+        PreviewPaneIcon.IsVisible = false;
+    }
+
     // The most pages a preview renders; longer documents end with a note.
     private const int MaxPreviewPages = 50;
 
@@ -2732,6 +2758,8 @@ public partial class MainWindow : Window
         PreviewText.IsVisible = false;
         PreviewPages.Children.Clear();
         PreviewPagesScroll.IsVisible = false;
+        PreviewShellHost.Content = null; // releases the previous previewer
+        PreviewShellHost.IsVisible = false;
         PreviewPagesScroll.Offset = default;
 
         PreviewFileName.Text = entry.DisplayName;
@@ -2818,6 +2846,11 @@ public partial class MainWindow : Window
             // PDFs, office documents, SVGs...: a large rendering when the platform can make one.
             if (!IsSafeLocalFile(path, long.MaxValue))
                 return;
+            if (_viewModel.ShellPreviews is { } previews && previews.CanPreview(path))
+            {
+                ShowShellPreview(previews, path);
+                return;
+            }
             if (Services.FileInformation.PdfPageRenderer.IsPdf(path) && Services.FileInformation.PdfPageRenderer.IsAvailable)
             {
                 await ShowPdfPagesAsync(path);

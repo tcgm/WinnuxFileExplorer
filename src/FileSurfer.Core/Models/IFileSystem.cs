@@ -148,6 +148,12 @@ public sealed class LocalFileSystem : IFileSystem
     public Services.Shell.ISearchIndex? SearchIndex { get; init; }
 
     /// <summary>
+    /// Gets the system's document previewers for the preview pane (Windows preview handlers),
+    /// if any.
+    /// </summary>
+    public Services.Shell.IShellPreviews? ShellPreviews { get; init; }
+
+    /// <summary>
     /// Gets Drive Tools' Optimize / Cleanup / Format (the system's own tools), if any.
     /// </summary>
     public Services.Shell.IDriveTools? DriveTools { get; init; }

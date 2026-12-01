@@ -992,6 +992,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// <summary>
     /// Renders a local document's preview (PDF, office files, SVG...) for the preview pane.
     /// </summary>
+    /// <summary>
+    /// Gets the system's document previewers (Windows preview handlers), if any.
+    /// </summary>
+    public Services.Shell.IShellPreviews? ShellPreviews => _localFs.ShellPreviews;
+
     public Task<Avalonia.Media.Imaging.Bitmap?> RenderPreviewAsync(string path, int size) =>
         _localFs.IconProvider.GetPreviewAsync(path, size);
 

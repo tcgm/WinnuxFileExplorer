@@ -78,6 +78,7 @@ public class WindowsPlatformBootstrap : IPlatformBootstrap
             NetworkMounter = new WNetMounter(),
             NetworkBrowser = new WNetNetworkBrowser(),
             SearchIndex = new WindowsSearchIndex(),
+            ShellPreviews = new ShellPreviews(),
             DriveTools = new WindowsDriveTools(),
             HiddenItems = new HiddenAttribute(),
         };
