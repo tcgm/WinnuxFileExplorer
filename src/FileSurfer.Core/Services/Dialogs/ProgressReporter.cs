@@ -13,7 +13,7 @@ namespace FileSurfer.Core.Services.Dialogs;
     SuppressMessage(
         "ReSharper",
         "UnusedMember.Global",
-        Justification = $"Data used by {nameof(ProgressDialogWindow)}"
+        Justification = $"Data used by {nameof(Views.Dialogs.CombinedProgressWindow)}"
     ),
     SuppressMessage("Performance", "CA1822:Mark members as static"),
 ]
