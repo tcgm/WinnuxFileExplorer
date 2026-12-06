@@ -85,6 +85,7 @@ public class WindowsPlatformBootstrap : IPlatformBootstrap
             ShellPreviews = new ShellPreviews(),
             DriveTools = new WindowsDriveTools(),
             HiddenItems = new HiddenAttribute(),
+            ShellMenuProvider = WindowsShellVerbs.ForThisPc(),
         };
         return localFileSystem;
     }

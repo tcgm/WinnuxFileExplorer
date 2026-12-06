@@ -45,6 +45,18 @@ for %%R in (win-x64 win-arm64) do (
         echo [ERROR] Publish failed for %%R with exit code !ERRORLEVEL!.
         exit /b !ERRORLEVEL!
     )
+
+    rem The shell extension helper (right-click entries such as 7-Zip's), next to the app.
+    set HELPER_ARCH=x64
+    if "%%R"=="win-arm64" set HELPER_ARCH=arm64
+    call "%~dp0..\ShellMenuHelper\build.bat" !HELPER_ARCH! "%~dp0bin\Publish\net8.0-windows\%%R"
+    if !ERRORLEVEL! NEQ 0 (
+        if "%%R"=="win-x64" (
+            echo [ERROR] The shell extension helper failed to build.
+            exit /b 1
+        )
+        echo [WARN] No %%R shell extension helper: install Visual Studio's ARM64 C++ tools.
+    )
     echo [OK] Published %%R
 )
 

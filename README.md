@@ -31,7 +31,7 @@ Progress against the Windows 10 File Explorer is tracked in the [roadmap](docs/W
 - Preview pane (images, video, text, PDF and documents) and Details pane, which can also edit picture and music properties.
 - Address bar with breadcrumbs, autocomplete and history; Back, Forward, Up and Recent locations.
 - Explorer's keyboard shortcuts, context menus, Send to, New › templates, Open with, and Properties (including several items at once, permissions and drive pages).
-- Right-click entries other programs add: on Linux, KDE service menus, Nemo and Thunar actions, FileManager-Actions and Nautilus scripts, plus Winnux's own "Open with Code", 7-Zip, Git, VLC, Meld and similar entries for apps that only add them on Windows.
+- Right-click entries other programs add, as in Explorer: shell extensions and registered verbs on Windows (7-Zip, TortoiseSVN, "Open with Code"...); on Linux, KDE service menus, Nemo and Thunar actions, FileManager-Actions and Nautilus scripts, Windows programs installed in Wine (including their shell extensions), plus Winnux's own "Open with Code", 7-Zip, Git, VLC, Meld and similar entries for apps that add them only on Windows.
 
 **Files**
 - Copy and move with Explorer's progress, Replace or Skip and *Let me decide* dialogs; drag and drop, including right-drag.
@@ -101,7 +101,7 @@ update and hands over to the new version.
 
 #### **Prerequisites**
 - [**.NET 8.0 SDK**](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
-- [**Visual Studio 2022/2026**](https://visualstudio.microsoft.com/) or the [**Build Tools for Visual Studio**](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (MSBuild is needed for the Shell32 COM references).
+- [**Visual Studio 2022/2026**](https://visualstudio.microsoft.com/) or the [**Build Tools for Visual Studio**](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the **Desktop development with C++** workload (MSBuild is needed for the Shell32 COM references, and the C compiler for the small shell extension helper that shows programs' right-click entries; add the ARM64 C++ tools for the ARM64 build).
 - [**Git for Windows**](https://git-scm.com/install/windows) (optional, for Git integration).
 
 #### **Steps**
