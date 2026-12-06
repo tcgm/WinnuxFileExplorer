@@ -80,8 +80,7 @@ public static class BackgroundInstance
 
     /// <summary>
     /// Makes the login entry match the setting. Development builds (Debug, or
-    /// <c>WINNUX_NO_AUTOSTART=1</c>) and Flatpak (whose sandbox paths mean nothing to the host's
-    /// session) leave login entries alone entirely.
+    /// <c>WINNUX_NO_AUTOSTART=1</c>) leave login entries alone entirely.
     /// </summary>
     public static void SyncAutostart(IAutostart? autostart)
     {
@@ -102,7 +101,6 @@ public static class BackgroundInstance
 
     private static bool ManagesAutostart =>
         Environment.GetEnvironmentVariable("WINNUX_NO_AUTOSTART") != "1"
-        && Environment.GetEnvironmentVariable("FLATPAK_ID") is null
         && !string.Equals(
             Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyConfigurationAttribute>()?.Configuration,
             "Debug",

@@ -117,5 +117,9 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
     public IDefaultSettingsProvider GetDefaultSettingsProvider() =>
         new LinuxDefaultSettingsProvider();
 
-    public FileSurfer.Core.Services.Shell.IAutostart? CreateAutostart() => new XdgAutostart();
+    // Inside the Flatpak sandbox the host's autostart folder is written by the Background portal.
+    public FileSurfer.Core.Services.Shell.IAutostart? CreateAutostart() =>
+        Environment.GetEnvironmentVariable("FLATPAK_ID") is { Length: > 0 } appId
+            ? new PortalAutostart(appId)
+            : new XdgAutostart();
 }
