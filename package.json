@@ -1,6 +1,6 @@
 {
   "name": "winnux-file-explorer",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Windows 10 File Explorer UX for Linux, built with C# and Avalonia UI",
   "author": "JANECEA",
   "contributors": [
