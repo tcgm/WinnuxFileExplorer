@@ -150,7 +150,7 @@ public sealed class WineVerbsTests : IDisposable
     [Fact]
     public void Windows_command_lines_split_like_the_c_runtime()
     {
-        Assert.Equal(["a", "b c", "d\"e", @"f\"], WineVerbs.SplitWindowsCommandLine("a \"b c\" d\\\"e \"f\\\\\""));
+        Assert.Equal(["a", "b c", "d\"e", @"f\"], ShellVerbs.SplitWindowsCommandLine("a \"b c\" d\\\"e \"f\\\\\""));
     }
 
     [Fact]

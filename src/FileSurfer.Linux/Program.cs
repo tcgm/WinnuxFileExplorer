@@ -127,9 +127,15 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
             extToMime,
             path => LinuxShellHandler.ExecuteCommand("xdg-mime", "query", "filetype", path) is { IsOk: true } r ? r.Value.Trim() : null
         );
+        LinuxShellMenuProvider.CachedPrefixes prefixes = new(TimeSpan.FromSeconds(30));
+        WineRegistryCache registries = new();
         return new FileSurfer.Core.Services.Shell.CompositeShellMenuProvider(
-            [LinuxShellMenuProvider.ForCurrentUser(mimes, LinuxShellHandler.OpenTerminalAt)],
-            TimeSpan.FromSeconds(3)
+            [
+                LinuxShellMenuProvider.ForCurrentUser(mimes, LinuxShellHandler.OpenTerminalAt, prefixes.Get, registries),
+                // Starting Wine can take a few seconds; its entries are added when they come.
+                new WineShellExtensions(prefixes.Get, registries, mimes, AppContext.BaseDirectory, TimeSpan.FromSeconds(15)),
+            ],
+            TimeSpan.FromSeconds(20)
         );
     }
 

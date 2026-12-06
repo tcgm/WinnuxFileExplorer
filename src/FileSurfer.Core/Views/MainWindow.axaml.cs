@@ -1136,21 +1136,29 @@ public partial class MainWindow : Window
             || menu.Items.OfType<Separator>().FirstOrDefault(s => "ShellMenuStart".Equals(s.Tag)) is not { } marker)
             return;
         int version = ++_shellMenuVersion;
-        foreach (Control old in menu.Items.OfType<Control>().Where(c => "ShellMenuItem".Equals(c.Tag)).ToList())
-            menu.Items.Remove(old);
-        marker.IsVisible = false;
-
-        IReadOnlyList<Services.Shell.ShellMenuItem> items = await vm.GetShellMenuItemsAsync(paths, _shiftContextMenu);
-        if (version != _shellMenuVersion || items.Count == 0)
-            return;
-        int index = menu.Items.IndexOf(marker) + 1;
-        foreach (Services.Shell.ShellMenuItem item in items)
-            menu.Items.Insert(index++, ShellMenuItemControl(item, vm, "ShellMenuItem"));
-        marker.IsVisible = true;
+        void Show(IReadOnlyList<Services.Shell.ShellMenuItem> items)
+        {
+            if (version != _shellMenuVersion)
+                return;
+            foreach (Control old in menu.Items.OfType<Control>().Where(c => "ShellMenuItem".Equals(c.Tag)).ToList())
+                menu.Items.Remove(old);
+            int index = menu.Items.IndexOf(marker) + 1;
+            foreach (Services.Shell.ShellMenuItem item in items)
+                menu.Items.Insert(index++, ShellMenuItemControl(item, vm, "ShellMenuItem"));
+            marker.IsVisible = items.Count > 0;
+        }
+        Show([]);
+        await vm.GetShellMenuItemsAsync(paths, _shiftContextMenu, Show);
     }
 
-    private static MenuItem ShellMenuItemControl(Services.Shell.ShellMenuItem item, MainWindowViewModel vm, string? tag)
+    private static Control ShellMenuItemControl(Services.Shell.ShellMenuItem item, MainWindowViewModel vm, string? tag)
     {
+        if (item.IsSeparator)
+        {
+            Separator separator = new() { Tag = tag };
+            separator.Classes.Add("ContextMenuSeparator");
+            return separator;
+        }
         // "_" would be taken as an access key marker.
         MenuItem control = new() { Header = item.Title.Replace("_", "__", StringComparison.Ordinal), Tag = tag };
         control.Classes.Add("ContextMenuItem");

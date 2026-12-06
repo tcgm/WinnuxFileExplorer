@@ -63,6 +63,28 @@ public sealed record ShellMenuItem(
     public IReadOnlyList<string> Aliases { get; init; } = [];
 
     /// <summary>
+    /// A separator line between groups of entries.
+    /// </summary>
+    public static ShellMenuItem Separator { get; } = new("", null, null);
+
+    public bool IsSeparator => Title.Length == 0 && Invoke is null && Children is null;
+
+    /// <summary>
+    /// Drops separators at the start and end and doubled ones (handlers often add their own
+    /// around their entries).
+    /// </summary>
+    public static IReadOnlyList<ShellMenuItem> TidySeparators(IEnumerable<ShellMenuItem> items)
+    {
+        List<ShellMenuItem> result = new();
+        foreach (ShellMenuItem item in items)
+            if (!item.IsSeparator || (result.Count > 0 && !result[^1].IsSeparator))
+                result.Add(item);
+        while (result.Count > 0 && result[^1].IsSeparator)
+            result.RemoveAt(result.Count - 1);
+        return result;
+    }
+
+    /// <summary>
     /// A command entry.
     /// </summary>
     public static ShellMenuItem Command(string title, string? icon, Func<IResult> invoke) => new(title, icon, invoke);
@@ -101,19 +123,40 @@ public sealed class CompositeShellMenuProvider(IReadOnlyList<IShellMenuProvider>
 {
     public async Task<IReadOnlyList<ShellMenuItem>> GetItemsAsync(ShellMenuRequest request, CancellationToken ct)
     {
+        IReadOnlyList<ShellMenuItem> last = [];
+        await GetItemsProgressivelyAsync(request, items => last = items, ct).ConfigureAwait(false);
+        return last;
+    }
+
+    /// <summary>
+    /// Reports the merged entries each time another source answers (in source order, whatever
+    /// order they finish in), so fast sources show at once and a slow one (a Wine program
+    /// starting) adds its entries when it can. Sources still running after the timeout are
+    /// dropped.
+    /// </summary>
+    public async Task GetItemsProgressivelyAsync(ShellMenuRequest request, Action<IReadOnlyList<ShellMenuItem>> onUpdate, CancellationToken ct)
+    {
         Task<IReadOnlyList<ShellMenuItem>>[] tasks = sources
             .Select(source => Task.Run(() => source.GetItemsAsync(request, ct), ct))
             .ToArray();
-        try
+        List<Task<IReadOnlyList<ShellMenuItem>>> pending = tasks.ToList();
+        Task deadline = Task.Delay(timeout, ct);
+        while (pending.Count > 0)
         {
-            await Task.WhenAll(tasks).WaitAsync(timeout, ct).ConfigureAwait(false);
+            Task finished = await Task.WhenAny(pending.Cast<Task>().Append(deadline)).ConfigureAwait(false);
+            if (finished == deadline)
+                break;
+            pending.Remove((Task<IReadOnlyList<ShellMenuItem>>)finished);
+            if (((Task<IReadOnlyList<ShellMenuItem>>)finished).IsCompletedSuccessfully)
+                onUpdate(MergeGroups(tasks.Where(t => t.IsCompletedSuccessfully).Select(t => t.Result).ToList()));
         }
-        catch (Exception)
-        {
-            // Partial results below: what finished in time and without failing.
-        }
-        return Merge(tasks.Where(t => t.IsCompletedSuccessfully).SelectMany(t => t.Result).ToList());
     }
+
+    /// <summary>
+    /// Merges sources' entries, each source's group set off by a separator.
+    /// </summary>
+    public static IReadOnlyList<ShellMenuItem> MergeGroups(IReadOnlyList<IReadOnlyList<ShellMenuItem>> groups) =>
+        ShellMenuItem.TidySeparators(Merge(groups.SelectMany(g => g.Append(ShellMenuItem.Separator)).ToList()));
 
     /// <summary>
     /// Settles duplicates between sources: a built-in entry the system already offers (by its
@@ -123,18 +166,18 @@ public sealed class CompositeShellMenuProvider(IReadOnlyList<IShellMenuProvider>
     public static IReadOnlyList<ShellMenuItem> Merge(IReadOnlyList<ShellMenuItem> items)
     {
         HashSet<string> system = new(
-            items.Where(i => i.Origin == ShellMenuOrigin.System).SelectMany(Titles).Select(Normalize),
+            items.Where(i => i.Origin == ShellMenuOrigin.System && !i.IsSeparator).SelectMany(Titles).Select(Normalize),
             StringComparer.Ordinal
         );
         List<ShellMenuItem> kept = items
             .Where(i => i.Origin != ShellMenuOrigin.BuiltIn || !new[] { i.Title }.Concat(i.Aliases).Any(t => system.Contains(Normalize(t))))
             .ToList();
         HashSet<string> native = new(
-            kept.Where(i => i.Origin != ShellMenuOrigin.Wine).Select(i => Normalize(i.Title)),
+            kept.Where(i => i.Origin != ShellMenuOrigin.Wine && !i.IsSeparator).Select(i => Normalize(i.Title)),
             StringComparer.Ordinal
         );
         return kept
-            .Select(i => i.Origin == ShellMenuOrigin.Wine && native.Contains(Normalize(i.Title)) ? i with { Title = i.Title + " (Wine)" } : i)
+            .Select(i => i.Origin == ShellMenuOrigin.Wine && !i.IsSeparator && native.Contains(Normalize(i.Title)) ? i with { Title = i.Title + " (Wine)" } : i)
             .ToList();
     }
 

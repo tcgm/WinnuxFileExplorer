@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using FileSurfer.Core.Services.Shell;
 
 namespace FileSurfer.Linux.Services.Shell.ShellMenus;
 
@@ -11,7 +12,7 @@ namespace FileSurfer.Linux.Services.Shell.ShellMenus;
 /// <c>user.reg</c> (HKCU\Software\Classes) over it, as Windows merges them. Only string values are
 /// kept; key and value names are case-insensitive.
 /// </summary>
-public sealed class WineRegistry
+public sealed class WineRegistry : IClassesRegistry
 {
     private const string ClassesPrefix = @"Software\Classes\";
 
@@ -42,6 +43,11 @@ public sealed class WineRegistry
     }
 
     /// <summary>
+    /// The prefix is 32-bit only (<c>#arch=win32</c>), so its programs need 32-bit helpers.
+    /// </summary>
+    public bool Is32Bit { get; private set; }
+
+    /// <summary>
     /// Adds one registry file's classes (a later file overrides values of an earlier one).
     /// </summary>
     public void Add(TextReader reader)
@@ -50,6 +56,8 @@ public sealed class WineRegistry
         string? pending = null;
         while (reader.ReadLine() is { } raw)
         {
+            if (raw.StartsWith("#arch=", StringComparison.Ordinal))
+                Is32Bit = raw.Trim() == "#arch=win32";
             // A value may continue on the next line after a trailing backslash (hex data).
             string line = pending is null ? raw : pending + raw.TrimStart();
             pending = null;

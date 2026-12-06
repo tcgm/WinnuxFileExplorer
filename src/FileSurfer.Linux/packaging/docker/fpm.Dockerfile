@@ -14,6 +14,19 @@ RUN dotnet publish src/FileSurfer.Linux/FileSurfer.Linux.csproj \
         -p:PublishReadyToRun=true \
         -o /out/app
 
+# ---- Stage 1b: the shell extension helper, a Windows program run under Wine -------------
+# (right-click entries Windows programs in Wine build at runtime, such as 7-Zip's), 64-bit
+# and 32-bit to match the Wine prefix.
+FROM debian:bookworm-slim AS helper
+RUN apt-get update && apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 \
+    && rm -rf /var/lib/apt/lists/*
+COPY src/ShellMenuHelper/winnux-shellmenu.c /src/
+RUN mkdir -p /out && \
+    x86_64-w64-mingw32-gcc -O2 -s -municode -static-libgcc -o /out/winnux-shellmenu.exe /src/winnux-shellmenu.c \
+        -lole32 -loleaut32 -lshell32 -lshlwapi -luuid -luser32 -ladvapi32 && \
+    i686-w64-mingw32-gcc -O2 -s -municode -static-libgcc -o /out/winnux-shellmenu32.exe /src/winnux-shellmenu.c \
+        -lole32 -loleaut32 -lshell32 -lshlwapi -luuid -luser32 -ladvapi32
+
 # ---- Stage 2: stage the FHS layout and hand it to fpm ---------------------------------
 FROM debian:bookworm-slim AS package
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -36,6 +49,7 @@ ARG PKG_NAME=winnuxexplorer
 
 WORKDIR /work
 COPY --from=build /out/app/ stage/usr/lib/${PKG_NAME}/
+COPY --from=helper /out/ stage/usr/lib/${PKG_NAME}/
 COPY src/FileSurfer.Linux/packaging/linux/filesurfer-launcher.sh stage/usr/bin/${PKG_NAME}
 COPY src/FileSurfer.Linux/packaging/linux/filesurfer.desktop stage/usr/share/applications/${APP_ID}.desktop
 COPY src/FileSurfer.Linux/packaging/linux/io.github.tcgm.WinnuxExplorer.appdata.xml stage/usr/share/metainfo/${APP_ID}.appdata.xml

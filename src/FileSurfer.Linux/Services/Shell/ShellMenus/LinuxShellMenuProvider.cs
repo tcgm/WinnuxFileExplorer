@@ -19,7 +19,12 @@ public sealed class LinuxShellMenuProvider(MimeResolver mimes, IReadOnlyList<IAc
     /// <summary>
     /// Every source, for the current user and desktop.
     /// </summary>
-    public static LinuxShellMenuProvider ForCurrentUser(MimeResolver mimes, Func<string, FileSurfer.Core.Models.IResult> openTerminal)
+    public static LinuxShellMenuProvider ForCurrentUser(
+        MimeResolver mimes,
+        Func<string, FileSurfer.Core.Models.IResult> openTerminal,
+        Func<IReadOnlyList<WinePrefix>> winePrefixes,
+        WineRegistryCache wineRegistries
+    )
     {
         IReadOnlyList<string> languages = MimeDescriptions.Languages(
             Environment.GetEnvironmentVariable("LANGUAGE"),
@@ -37,7 +42,7 @@ public sealed class LinuxShellMenuProvider(MimeResolver mimes, IReadOnlyList<IAc
                 ThunarActions.ForCurrentUser(),
                 ScriptFolders.ForCurrentUser(),
                 new BuiltInActions(apps.Get, openTerminal),
-                new WineVerbs(new CachedPrefixes(TimeSpan.FromSeconds(30)).Get),
+                new WineVerbs(winePrefixes, wineRegistries),
             ]
         );
     }
@@ -66,8 +71,11 @@ public sealed class LinuxShellMenuProvider(MimeResolver mimes, IReadOnlyList<IAc
         return items;
     }
 
-    // The Wine prefixes, looked for again at most every interval.
-    private sealed class CachedPrefixes(TimeSpan interval)
+    /// <summary>
+    /// The Wine prefixes, looked for again at most every interval. Inside the Flatpak there are
+    /// none: the sandbox can't start the host's Wine.
+    /// </summary>
+    public sealed class CachedPrefixes(TimeSpan interval)
     {
         private IReadOnlyList<WinePrefix>? _prefixes;
         private DateTime _found;
@@ -79,7 +87,9 @@ public sealed class LinuxShellMenuProvider(MimeResolver mimes, IReadOnlyList<IAc
             {
                 if (_prefixes is null || DateTime.UtcNow - _found > interval)
                 {
-                    _prefixes = WinePrefixes.Find(XdgDirs.Home, Environment.GetEnvironmentVariable, ActionRunner.OnPath);
+                    _prefixes = Environment.GetEnvironmentVariable("FLATPAK_ID") is { Length: > 0 }
+                        ? []
+                        : WinePrefixes.Find(XdgDirs.Home, Environment.GetEnvironmentVariable, ActionRunner.OnPath);
                     _found = DateTime.UtcNow;
                 }
                 return _prefixes;

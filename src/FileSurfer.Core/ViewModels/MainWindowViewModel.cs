@@ -129,19 +129,25 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
 
     /// <summary>
     /// The entries other programs add to the right-click menu, for <paramref name="paths"/> or
-    /// (when empty) the open folder's background. Local folders only.
+    /// (when empty) the open folder's background, reported to <paramref name="onUpdate"/> as
+    /// sources answer (on the UI thread). Local folders only.
     /// </summary>
-    public async Task<IReadOnlyList<Services.Shell.ShellMenuItem>> GetShellMenuItemsAsync(IReadOnlyList<string> paths, bool extended)
+    public async Task GetShellMenuItemsAsync(IReadOnlyList<string> paths, bool extended, Action<IReadOnlyList<Services.Shell.ShellMenuItem>> onUpdate)
     {
         if (_localFs.ShellMenuProvider is not { } provider || !CurrentLocation.FileSystem.IsLocal())
-            return [];
+            return;
+        Services.Shell.ShellMenuRequest request = new(CurrentLocation.Path, paths, extended);
+        void Post(IReadOnlyList<Services.Shell.ShellMenuItem> items) => Avalonia.Threading.Dispatcher.UIThread.Post(() => onUpdate(items));
         try
         {
-            return await provider.GetItemsAsync(new Services.Shell.ShellMenuRequest(CurrentLocation.Path, paths, extended), System.Threading.CancellationToken.None);
+            if (provider is Services.Shell.CompositeShellMenuProvider composite)
+                await composite.GetItemsProgressivelyAsync(request, Post, System.Threading.CancellationToken.None);
+            else
+                Post(await provider.GetItemsAsync(request, System.Threading.CancellationToken.None));
         }
         catch (Exception)
         {
-            return [];
+            // No entries from other programs this time.
         }
     }
 
