@@ -55,7 +55,7 @@ Progress against the Windows 10 File Explorer is tracked in the [roadmap](docs/W
 *Dark theme: This PC with the View tab of the ribbon.*
 
 ![Screenshot 2](.github/images/lightUI.png)
-*Light theme: the same window, following the system theme.*
+*Light theme: the same window.*
 
 ---
 
