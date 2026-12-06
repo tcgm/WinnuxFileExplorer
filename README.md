@@ -52,10 +52,10 @@ Progress against the Windows 10 File Explorer is tracked in the [roadmap](docs/W
 
 ## 🖼️ **Screenshots**
 ![Screenshot 1](.github/images/darkUI.png)
-*Dark interface using the list view in a Git repository.*
+*Dark theme: This PC with the View tab of the ribbon.*
 
 ![Screenshot 2](.github/images/lightUI.png)
-*Light interface using the icon view.*
+*Light theme: the same window, following the system theme.*
 
 ---
 
