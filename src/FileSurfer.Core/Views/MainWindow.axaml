@@ -609,7 +609,7 @@
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Clipboard" />
-                                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="24,24,24">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
                                             Grid.RowSpan="3"
@@ -689,7 +689,7 @@
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Organize" />
-                                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="24,24,24">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
                                             Grid.RowSpan="3"
@@ -786,7 +786,7 @@
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="New" />
-                                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="24,24,24">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
                                             Classes="RibbonSmallButton StateButton"
@@ -842,7 +842,7 @@
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Open" />
-                                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="24,24,24">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
                                             Grid.RowSpan="3"
@@ -895,7 +895,7 @@
                         <Border Classes="RibbonGroup" BorderThickness="0">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Select" />
-                                <Grid ColumnDefinitions="Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto" RowDefinitions="24,24,24">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
                                             Classes="RibbonSmallButton StateButton"
@@ -939,7 +939,7 @@
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Send" />
-                                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="24,24,24">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
                                             Grid.RowSpan="3"
@@ -1008,7 +1008,7 @@
                         <Border x:Name="ShareWithGroup" Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Share with" />
-                                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="24,24,24">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
                                             Grid.RowSpan="3"
@@ -1041,7 +1041,7 @@
                         <Border x:Name="AdvancedSecurityGroup" Classes="RibbonGroup" BorderThickness="0">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Advanced" />
-                                <Grid ColumnDefinitions="Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto" RowDefinitions="24,24,24">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
                                             Grid.RowSpan="3"
@@ -1101,7 +1101,7 @@
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Location" />
-                                <Grid ColumnDefinitions="Auto Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto Auto" RowDefinitions="24,24,24">
                                     <Button Grid.RowSpan="3"
                                             Classes="RibbonButton StateButton"
                                             Classes.Checked="{Binding SearchThisPc}"
@@ -1143,7 +1143,7 @@
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Refine" />
-                                <Grid ColumnDefinitions="Auto Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto Auto" RowDefinitions="24,24,24">
                                     <!--  Explorer's Type menu: the file types among the results, filled when opened  -->
                                     <Button x:Name="RefineTypeButton" Grid.Column="1" Grid.Row="0" Classes="RibbonSmallButton StateButton" VerticalAlignment="Stretch" ToolTip.Tip="Type">
                                         <Button.Flyout>
@@ -1384,7 +1384,7 @@
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Panes" />
-                                <Grid ColumnDefinitions="Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto" RowDefinitions="24,24,24">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
                                             Classes="RibbonSmallButton StateButton"
@@ -1551,11 +1551,11 @@
                                 </Grid>
                             </DockPanel>
                         </Border>
-                        <!--  Current view group: Sort+GroupBy(large) | AddColumns/SizeToFit(small)  -->
+                        <!--  Current view group: Sort (large) | Group by, Add columns, Size all columns to fit (small)  -->
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Current view" />
-                                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="24,24,24">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
                                             Grid.RowSpan="3"
@@ -1580,8 +1580,7 @@
                                     </Button>
                                     <Button Grid.Column="1"
                                             Grid.Row="0"
-                                            Grid.RowSpan="3"
-                                            Classes="RibbonButton StateButton"
+                                            Classes="RibbonSmallButton StateButton"
                                             VerticalAlignment="Stretch"
                                             ToolTip.Tip="Group by">
                                         <Button.Flyout>
@@ -1594,15 +1593,15 @@
                                                 <MenuItem Classes="MenuOption" Command="{Binding GroupByCommand}" CommandParameter="{x:Static models:GroupBy.None}" Header="(None)" />
                                             </MenuFlyout>
                                         </Button.Flyout>
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0DC;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Group&#x0a;by" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0DC;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Group by" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" FontSize="11" Opacity="0.7" Text="&#x25BE;" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Grid.Column="2"
-                                            Grid.Row="0"
-                                            Grid.RowSpan="2"
-                                            Classes="RibbonButton StateButton"
+                                    <Button Grid.Column="1"
+                                            Grid.Row="1"
+                                            Classes="RibbonSmallButton StateButton"
                                             VerticalAlignment="Stretch"
                                             ToolTip.Tip="Add columns">
                                         <Button.Flyout>
@@ -1618,12 +1617,13 @@
                                                 <MenuItem Click="ChooseDetailsClicked" Header="More..." />
                                             </MenuFlyout>
                                         </Button.Flyout>
-                                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                            <TextBlock Classes="RibbonButtonIcon" Text="&#xF0FE;" />
-                                            <TextBlock Classes="RibbonButtonLabel" Text="Add&#x0a;columns" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="RibbonSmallButtonIcon" Text="&#xF0FE;" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" Text="Add columns" />
+                                            <TextBlock Classes="RibbonSmallButtonLabel" FontSize="11" Opacity="0.7" Text="&#x25BE;" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Grid.Column="2"
+                                    <Button Grid.Column="1"
                                             Grid.Row="2"
                                             Classes="RibbonSmallButton StateButton"
                                             Click="SizeAllColumnsToFitClicked"
@@ -1641,7 +1641,7 @@
                         <Border Classes="RibbonGroup">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Show/hide" />
-                                <Grid ColumnDefinitions="Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto" RowDefinitions="24,24,24">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
                                             Classes="RibbonSmallButton StateButton"
@@ -1685,7 +1685,7 @@
                         <Border Classes="RibbonGroup" BorderThickness="0">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Bottom" Classes="RibbonGroupLabel" Text="Options" />
-                                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="20,20,20">
+                                <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="24,24,24">
                                     <Button Grid.Column="0"
                                             Grid.Row="0"
                                             Grid.RowSpan="3"

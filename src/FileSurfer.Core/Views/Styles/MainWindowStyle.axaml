@@ -697,8 +697,8 @@
         <Setter Property="Height" Value="22" />
         <Setter Property="Padding" Value="10 2" />
         <Setter Property="Margin" Value="0" />
-        <Setter Property="Background" Value="{DynamicResource AcceptColor}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
+        <Setter Property="Background" Value="#1979CA" />
+        <Setter Property="Foreground" Value="White" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -707,10 +707,15 @@
         <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="Button.RibbonFileTabButton /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AcceptColor}" />
+        <Setter Property="Background" Value="#1979CA" />
+        <Setter Property="Foreground" Value="White" />
     </Style>
     <Style Selector="Button.RibbonFileTabButton:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource GitColor}" />
+        <Setter Property="Background" Value="#2A8AD4" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.RibbonFileTabButton:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="#1366B0" />
         <Setter Property="Foreground" Value="White" />
     </Style>
 
@@ -832,7 +837,7 @@
 
     <!--  Ribbon button  -->
     <Style Selector="Button.RibbonButton">
-        <Setter Property="Width" Value="52" />
+        <Setter Property="MinWidth" Value="48" />
         <Setter Property="Padding" Value="2 2" />
         <Setter Property="Margin" Value="1 0" />
         <Setter Property="Background" Value="Transparent" />
@@ -846,19 +851,21 @@
     <!--  Ribbon button icon  -->
     <Style Selector="TextBlock.RibbonButtonIcon">
         <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="LineHeight" Value="28" />
         <Setter Property="Foreground" Value="{DynamicResource IconColor}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
 
     <!--  Ribbon button label  -->
     <Style Selector="TextBlock.RibbonButtonLabel">
-        <Setter Property="FontSize" Value="9" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="LineHeight" Value="13" />
         <Setter Property="Foreground" Value="{DynamicResource TextColor}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="TextAlignment" Value="Center" />
-        <Setter Property="MaxWidth" Value="48" />
+        <Setter Property="MaxWidth" Value="80" />
     </Style>
 
     <!--  Ribbon group label  -->
