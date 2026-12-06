@@ -58,6 +58,14 @@ public partial class MainWindow : Window
     /// Initializes the main window, resolves required templates, and wires global key handling.
     /// </summary>
     public MainWindow()
+        : this(deferPlacement: false) { }
+
+    /// <summary>
+    /// With <paramref name="deferPlacement"/>, the window is built ahead of time (the background
+    /// copy's spare window) and <see cref="RestorePlacement"/> runs when it is used, so it gets
+    /// the placement current then.
+    /// </summary>
+    internal MainWindow(bool deferPlacement)
     {
         StartupTrace.Mark("MainWindow: InitializeComponent");
         InitializeComponent();
@@ -110,13 +118,14 @@ public partial class MainWindow : Window
 
         AddHandler(KeyDownEvent, TunnelKeyDown, RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, TunnelPointerPressed, RoutingStrategies.Tunnel);
-        RestorePlacement();
+        if (!deferPlacement)
+            RestorePlacement();
         Opened += (_, _) => StartupTrace.Mark("window opened");
     }
 
     // ---- Window placement: the last closed window's size, position and panes (Explorer
     // remembers them). Further windows open offset from an open one, as Explorer cascades.
-    private void RestorePlacement()
+    internal void RestorePlacement()
     {
         if (FileSurferSettings.WindowPlacement is not { } p)
             return;

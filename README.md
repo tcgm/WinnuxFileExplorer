@@ -52,6 +52,13 @@ Make sure to have the following command line tools installed!:
 1. Download the latest release from the [Releases Page](https://github.com/tcgm/WinnuxFileExplorer/releases/latest).  
 2. Just extract the `.zip`, open the executable file.
 
+Winnux Explorer keeps running in the background after its last window closes (like
+Explorer, so windows open instantly) and starts at sign-in, with no taskbar button while no
+window is open. To turn this off, untick *Options › Keep running in the background*. Before
+replacing the files with a new version on Windows, close it with `WinnuxExplorer --quit`
+(Windows can't replace a running program). On Linux the running copy notices the update and
+hands over to the new version.
+
 ### **Build from Source**  
 If you want to customize Winnux Explorer, you can build it from source. 
 <br>

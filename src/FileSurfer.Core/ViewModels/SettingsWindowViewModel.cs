@@ -236,6 +236,11 @@ public sealed class SettingsWindowViewModel : ReactiveObject
     public bool LaunchWindowsInSeparateProcess { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the app keeps running in the background so windows open instantly.
+    /// </summary>
+    public bool StayInBackground { get; set; }
+
+    /// <summary>
     /// Gets or sets whether windows show folder tabs.
     /// </summary>
     public bool ShowTabs { get; set; }
@@ -340,6 +345,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
         ShowUndoRedoErrorDialogs = settings.showUndoRedoErrorDialogs;
         AutomaticRefresh = settings.automaticRefresh;
         LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
+        StayInBackground = settings.stayInBackground;
         ShowTabs = settings.showTabs;
         RestoreTabs = settings.restoreTabs;
         ShowFrequentFolders = settings.showFrequentFolders;
@@ -382,6 +388,7 @@ public sealed class SettingsWindowViewModel : ReactiveObject
             showUndoRedoErrorDialogs = ShowUndoRedoErrorDialogs,
             automaticRefresh = AutomaticRefresh,
             launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
+            stayInBackground = StayInBackground,
             showTabs = ShowTabs,
             restoreTabs = RestoreTabs,
             openTabs = FileSurferSettings.OpenTabs,

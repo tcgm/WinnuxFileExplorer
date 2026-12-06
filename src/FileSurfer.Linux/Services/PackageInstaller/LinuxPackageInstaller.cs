@@ -51,7 +51,7 @@ public class LinuxPackageInstaller : IPackageInstaller
     {
         string appName = GetAppName(archivePath);
         string installDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
             appName
         );
         string tempDir = Path.Combine(Path.GetTempPath(), $"filesurfer-install-{Guid.NewGuid():N}");
@@ -94,7 +94,7 @@ public class LinuxPackageInstaller : IPackageInstaller
             );
 
             string applicationsDir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
                 "applications"
             );
             Directory.CreateDirectory(applicationsDir);

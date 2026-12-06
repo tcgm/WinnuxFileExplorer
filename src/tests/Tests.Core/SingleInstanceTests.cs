@@ -87,6 +87,41 @@ public sealed class SingleInstanceTests
     }
 
     [Fact]
+    public async Task App_flags_reach_the_running_instance_unchanged()
+    {
+        string pipe = UniquePipe();
+        using SingleInstance server = new(pipe);
+        TaskCompletionSource<string[]> received = new();
+        server.StartServer(args => received.TrySetResult(args));
+
+        using SingleInstance client = new(pipe);
+        bool sent = false;
+        for (int attempt = 0; attempt < 40 && !sent; attempt++)
+            if (!(sent = client.TrySendToRunning([BackgroundInstance.QuitFlag], timeoutMs: 250)))
+                Thread.Sleep(50);
+
+        Assert.True(sent);
+        Assert.Equal([BackgroundInstance.QuitFlag], await received.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+    }
+
+    [Fact]
+    public void Disposing_the_server_closes_the_pipe()
+    {
+        // A copy restarting after an update stops serving first; the new process must not find
+        // the old pipe and hand its launch back.
+        string pipe = UniquePipe();
+        SingleInstance server = new(pipe);
+        server.StartServer(_ => { });
+        for (int attempt = 0; attempt < 40 && !SingleInstance.PipeMayExist(pipe); attempt++)
+            Thread.Sleep(50);
+        Assert.True(SingleInstance.PipeMayExist(pipe));
+
+        server.Dispose();
+
+        Assert.False(SingleInstance.PipeMayExist(pipe));
+    }
+
+    [Fact]
     public async Task Server_HandlesSeveralLaunches()
     {
         string pipe = UniquePipe();

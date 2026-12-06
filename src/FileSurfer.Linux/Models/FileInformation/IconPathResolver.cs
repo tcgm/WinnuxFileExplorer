@@ -121,7 +121,7 @@ internal static class IconPathResolver
         string[] baseIconDirs =
         {
             Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
                 "icons/"
             ),
             Path.Combine(

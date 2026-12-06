@@ -87,4 +87,6 @@ public class WindowsPlatformBootstrap : IPlatformBootstrap
 
     public IDefaultSettingsProvider GetDefaultSettingsProvider() =>
         new WindowsDefaultSettingsProvider();
+
+    public FileSurfer.Core.Services.Shell.IAutostart? CreateAutostart() => new RunKeyAutostart();
 }

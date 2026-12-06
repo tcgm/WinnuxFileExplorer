@@ -105,7 +105,7 @@ public sealed class SingleInstance : IDisposable
 
     private static string ToAbsolute(string arg)
     {
-        if (string.IsNullOrWhiteSpace(arg) || arg.Contains("://", StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(arg) || arg.Contains("://", StringComparison.Ordinal) || arg.StartsWith("--", StringComparison.Ordinal))
             return arg;
 
         try
@@ -123,7 +123,9 @@ public sealed class SingleInstance : IDisposable
     /// background thread with each launch's arguments.
     /// </summary>
     public void StartServer(Action<string[]> onLaunch) =>
-        _ = Task.Run(() => ServeAsync(onLaunch, _cts.Token));
+        _serving = Task.Run(() => ServeAsync(onLaunch, _cts.Token));
+
+    private Task? _serving;
 
     // The next server instance is created before the current one is disposed. On Unix all
     // instances of a pipe name share one listening socket, which closes when the last instance
@@ -183,9 +185,20 @@ public sealed class SingleInstance : IDisposable
             PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly
         );
 
+    /// <summary>
+    /// Stops serving; returns once the pipe is closed (or after a second).
+    /// </summary>
     public void Dispose()
     {
         _cts.Cancel();
+        try
+        {
+            _serving?.Wait(1000);
+        }
+        catch (AggregateException)
+        {
+            // the loop ended with an error: it isn't serving either way
+        }
         _cts.Dispose();
     }
 }

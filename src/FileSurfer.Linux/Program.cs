@@ -112,4 +112,6 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
 
     public IDefaultSettingsProvider GetDefaultSettingsProvider() =>
         new LinuxDefaultSettingsProvider();
+
+    public FileSurfer.Core.Services.Shell.IAutostart? CreateAutostart() => new XdgAutostart();
 }

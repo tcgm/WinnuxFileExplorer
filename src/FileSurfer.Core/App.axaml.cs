@@ -39,6 +39,11 @@ public interface IPlatformBootstrap
     /// behind browsers' "Show in folder"). Called once, after the first window is created.
     /// </summary>
     public void StartDesktopIntegration(IFileManagerHost host) { }
+
+    /// <summary>
+    /// Creates the platform's login-start entry handler, if it has one.
+    /// </summary>
+    public Services.Shell.IAutostart? CreateAutostart() => null;
 }
 
 /// <summary>
@@ -73,6 +78,7 @@ public class App : Application, IFileManagerHost
     private readonly List<MainWindow> _windows = [];
     private AppSession? _session;
     private SingleInstance? _singleInstance;
+    private IClassicDesktopStyleApplicationLifetime? _desktop;
 
     /// <summary>
     /// Initializes the application by loading XAML resources.
@@ -108,8 +114,10 @@ public class App : Application, IFileManagerHost
                 );
             }
 
+            _desktop = desktop;
+            bool backgroundStart = BackgroundInstance.IsBackgroundStart(desktop.Args) && _singleInstance is not null;
             string? initialDir = StartupArgs.ResolveInitialDirectory(
-                desktop.Args,
+                BackgroundInstance.WithoutFlags(desktop.Args),
                 Directory.Exists,
                 File.Exists
             );
@@ -123,21 +131,31 @@ public class App : Application, IFileManagerHost
             );
             StartupTrace.Mark("session created");
 
-            desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
+            UpdateShutdownMode();
             desktop.Exit += (_, _) => OnExit();
-            // Restore previous tabs at startup (only when no folder was asked for).
-            List<string> restoredTabs = initialDir is null && FileSurferSettings.ShowTabs && FileSurferSettings.RestoreTabs
-                ? FileSurferSettings.OpenTabs
-                : [];
-            int restoredActive = Math.Clamp(FileSurferSettings.ActiveTab, 0, Math.Max(0, restoredTabs.Count - 1));
-            if (restoredTabs.Count > 0)
-                initialDir = restoredTabs[restoredActive];
-            desktop.MainWindow = OpenWindowInProcess(initialDir);
-            if (restoredTabs.Count > 1 && desktop.MainWindow.DataContext is MainWindowViewModel startVm)
-                startVm.RestoreTabs(restoredTabs, restoredActive);
-            StartupTrace.Mark("main window and view model created");
+            // The login start (Explorer's always-running process) opens no window, so it has no
+            // taskbar button; later launches open their windows in it.
+            if (!backgroundStart)
+            {
+                desktop.MainWindow = OpenFirstWindow(initialDir);
+                StartupTrace.Mark("main window and view model created");
+            }
+            else
+                PrepareSpareWindow();
             Bootstrap.StartDesktopIntegration(this);
             StartupTrace.Mark("desktop integration started");
+
+            IPlatformBootstrap bootstrap = Bootstrap;
+            FileSurferSettings.SettingsChanged += () =>
+            {
+                UpdateShutdownMode();
+                _ = System.Threading.Tasks.Task.Run(() => BackgroundInstance.SyncAutostart(bootstrap.CreateAutostart()));
+            };
+            // Off the startup path: the login entry only matters at the next sign-in.
+            Dispatcher.UIThread.Post(
+                () => _ = System.Threading.Tasks.Task.Run(() => BackgroundInstance.SyncAutostart(bootstrap.CreateAutostart())),
+                DispatcherPriority.ApplicationIdle
+            );
         }
         base.OnFrameworkInitializationCompleted();
     }
@@ -163,25 +181,164 @@ public class App : Application, IFileManagerHost
 
         InitializeSettings(Bootstrap);
         StartupTrace.Mark("settings loaded");
+        bool quit = BackgroundInstance.IsQuit(args);
+        bool background = BackgroundInstance.IsBackgroundStart(args);
         if (FileSurferSettings.LaunchWindowsInSeparateProcess)
+            return quit || background; // no shared process to quit or keep ready
+        // Started fresh by a running copy whose files were replaced (an update).
+        if (Environment.GetEnvironmentVariable(FreshStartVariable) == "1")
+        {
+            Environment.SetEnvironmentVariable(FreshStartVariable, null);
             return false;
+        }
 
         using SingleInstance instance = new(SingleInstance.DefaultPipeName);
+        if (quit)
+        {
+            instance.TrySendToRunning([BackgroundInstance.QuitFlag]);
+            return true;
+        }
+        if (background) // the login start: nothing to do if the setting is off or a copy runs
+            return !BackgroundInstance.KeepRunning || SingleInstance.PipeMayExist(SingleInstance.DefaultPipeName);
         bool handedOff = instance.TrySendToRunning(args);
         StartupTrace.Mark("checked for a running instance");
         return handedOff;
     }
 
+    private const string FreshStartVariable = "WINNUX_FRESH_START";
+
     private void OpenWindowFromArgs(string[] args)
     {
         if (_session is null)
             return;
+        if (BackgroundInstance.IsQuit(args))
+        {
+            Quit();
+            return;
+        }
+        if (BackgroundInstance.IsBackgroundStart(args))
+            return;
+        // An update replaced the app's files while it waited in the background: the new
+        // version opens the window, and this process goes.
+        if (_windows.Count == 0 && BackgroundInstance.BinaryReplaced() && TryRestartFresh(args))
+            return;
 
-        MainWindow window = OpenWindowInProcess(
-            StartupArgs.ResolveInitialDirectory(args, Directory.Exists, File.Exists)
+        string? initialDir = StartupArgs.ResolveInitialDirectory(
+            BackgroundInstance.WithoutFlags(args),
+            Directory.Exists,
+            File.Exists
         );
+        // With no window open, a launch is what a cold start was: it restores the last tabs.
+        MainWindow window = _windows.Count == 0 ? OpenFirstWindow(initialDir) : OpenWindowInProcess(initialDir);
         window.Show();
         window.Activate();
+    }
+
+    // The first window of a "session": restores the previous tabs when no folder was asked for.
+    private MainWindow OpenFirstWindow(string? initialDir)
+    {
+        List<string> restoredTabs = initialDir is null && FileSurferSettings.ShowTabs && FileSurferSettings.RestoreTabs
+            ? FileSurferSettings.OpenTabs
+            : [];
+        int restoredActive = Math.Clamp(FileSurferSettings.ActiveTab, 0, Math.Max(0, restoredTabs.Count - 1));
+        if (restoredTabs.Count > 0)
+            initialDir = restoredTabs[restoredActive];
+        MainWindow window = OpenWindowInProcess(initialDir);
+        if (restoredTabs.Count > 1 && window.DataContext is MainWindowViewModel vm)
+            vm.RestoreTabs(restoredTabs, restoredActive);
+        return window;
+    }
+
+    // With "keep running in the background", closing the last window leaves the process (and no
+    // taskbar button); otherwise the app exits with its last window, as before.
+    private void UpdateShutdownMode()
+    {
+        if (_desktop is null)
+            return;
+        bool keep = BackgroundInstance.KeepRunning && _singleInstance is not null;
+        _desktop.ShutdownMode = keep ? ShutdownMode.OnExplicitShutdown : ShutdownMode.OnLastWindowClose;
+        if (!keep && _desktop.Windows.Count == 0)
+            _desktop.Shutdown();
+    }
+
+    // While it runs in the background the app keeps one window built (not shown, so no taskbar
+    // button): building a window's controls is the largest part of opening one.
+    private MainWindow? _spareWindow;
+
+    private void PrepareSpareWindow()
+    {
+        if (_spareWindow is not null || _desktop?.ShutdownMode != ShutdownMode.OnExplicitShutdown)
+            return;
+        Dispatcher.UIThread.Post(
+            () =>
+            {
+                if (_spareWindow is null && !_quitting && _desktop?.ShutdownMode == ShutdownMode.OnExplicitShutdown)
+                    _spareWindow = new MainWindow(deferPlacement: true);
+            },
+            DispatcherPriority.ApplicationIdle
+        );
+    }
+
+    private MainWindow? TakeSpareWindow()
+    {
+        if (_spareWindow is not { } spare)
+            return null;
+        _spareWindow = null;
+        spare.RestorePlacement();
+        return spare;
+    }
+
+    private void OnLastWindowClosed()
+    {
+        if (_quitting || _desktop?.ShutdownMode != ShutdownMode.OnExplicitShutdown)
+            return; // the app is exiting
+        _session?.StoreInSettings();
+        FileSurferSettings.SaveSettings();
+        // Hand back what the windows used while the app waits.
+        GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        StartupTrace.Mark(
+            $"last window closed: managed heap {GC.GetTotalMemory(false) / (1024 * 1024)} MB, "
+                + $"GC committed {GC.GetGCMemoryInfo().TotalCommittedBytes / (1024 * 1024)} MB, "
+                + $"private {Process.GetCurrentProcess().PrivateMemorySize64 / (1024 * 1024)} MB"
+        );
+    }
+
+    /// <summary>
+    /// Closes every window and exits (<c>--quit</c>, so an update can replace the files).
+    /// </summary>
+    private bool _quitting;
+
+    private void Quit()
+    {
+        _quitting = true;
+        foreach (MainWindow window in _windows.ToList())
+            window.Close();
+        _desktop?.Shutdown();
+    }
+
+    private bool TryRestartFresh(string[] args)
+    {
+        if (Environment.ProcessPath is not { } exe || !File.Exists(exe))
+            return false;
+        try
+        {
+            // Stop serving first, so the new process doesn't hand the launch back to this one.
+            _singleInstance?.Dispose();
+            _singleInstance = null;
+            ProcessStartInfo psi = new(exe) { UseShellExecute = false };
+            psi.Environment[FreshStartVariable] = "1";
+            foreach (string arg in BackgroundInstance.WithoutFlags(args))
+                psi.ArgumentList.Add(arg);
+            using Process? process = Process.Start(psi);
+            if (process is null)
+                return false;
+            _desktop?.Shutdown();
+            return true;
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     public void ShowFolders(IReadOnlyList<string> folderPaths) =>
@@ -230,7 +387,7 @@ public class App : Application, IFileManagerHost
     {
         AppSession session = _session ?? throw new InvalidOperationException("No session.");
 
-        MainWindow window = new();
+        MainWindow window = TakeSpareWindow() ?? new MainWindow();
         StartupTrace.Mark("MainWindow constructed");
         AvaloniaDialogService dialogService = new(window) { IconProvider = session.LocalFs.IconProvider };
         window.DataContext = new MainWindowViewModel(
@@ -246,7 +403,13 @@ public class App : Application, IFileManagerHost
         };
 
         _windows.Add(window);
-        window.Closed += (_, _) => _windows.Remove(window);
+        window.Opened += (_, _) => PrepareSpareWindow();
+        window.Closed += (_, _) =>
+        {
+            _windows.Remove(window);
+            if (_windows.Count == 0)
+                OnLastWindowClosed();
+        };
         return window;
     }
 

@@ -72,6 +72,7 @@ public record SettingsRecord
     public bool showUndoRedoErrorDialogs { get; set; } = true;
     public bool automaticRefresh { get; set; } = true;
     public bool launchWindowsInSeparateProcess { get; set; } = false;
+    public bool stayInBackground { get; set; } = true;
     public bool showFrequentFolders { get; set; } = true;
     public bool showRecentFiles { get; set; } = true;
     public bool expandToOpenFolder { get; set; } = false;

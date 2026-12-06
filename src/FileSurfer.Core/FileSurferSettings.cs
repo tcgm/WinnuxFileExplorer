@@ -144,9 +144,7 @@ public static class FileSurferSettings
 {
     private static readonly char[] InvalidFileNameChars = Path.GetInvalidFileNameChars();
     private static readonly char[] InvalidPathChars = Path.GetInvalidPathChars();
-    private static readonly string ApplicationDataDir = Environment.GetFolderPath(
-        Environment.SpecialFolder.ApplicationData
-    );
+    private static readonly string ApplicationDataDir = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify);
 
     // Pre-rename data directory ("FileSurfer", the upstream project this was forked from).
     // MigrateLegacyDataDir copies its contents over on first run under the new name so
@@ -235,6 +233,7 @@ public static class FileSurferSettings
             showUndoRedoErrorDialogs = ShowUndoRedoErrorDialogs,
             automaticRefresh = AutomaticRefresh,
             launchWindowsInSeparateProcess = LaunchWindowsInSeparateProcess,
+            stayInBackground = StayInBackground,
             showFrequentFolders = ShowFrequentFolders,
             showRecentFiles = ShowRecentFiles,
             expandToOpenFolder = ExpandToOpenFolder,
@@ -396,6 +395,13 @@ public static class FileSurferSettings
     /// a new app process instead of opening inside the running one.
     /// </summary>
     public static bool LaunchWindowsInSeparateProcess { get; set; }
+
+    /// <summary>
+    /// Keeps the app running in the background (started at login, still running after the last
+    /// window closes) so that windows open instantly, as Explorer's do. See
+    /// <see cref="BackgroundInstance"/>.
+    /// </summary>
+    public static bool StayInBackground { get; set; } = true;
 
     /// <summary>
     /// Like Explorer's "Show frequently used folders in Quick access".
@@ -650,6 +656,7 @@ public static class FileSurferSettings
         ShowUndoRedoErrorDialogs = settings.showUndoRedoErrorDialogs;
         AutomaticRefresh = settings.automaticRefresh;
         LaunchWindowsInSeparateProcess = settings.launchWindowsInSeparateProcess;
+        StayInBackground = settings.stayInBackground;
         ShowFrequentFolders = settings.showFrequentFolders;
         ShowRecentFiles = settings.showRecentFiles;
         ExpandToOpenFolder = settings.expandToOpenFolder;
