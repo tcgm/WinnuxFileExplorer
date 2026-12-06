@@ -70,7 +70,7 @@ These come before any new features.
 
 | Feature | Status | Notes |
 |---|---|---|
-| Breadcrumbs | Done | Segments are clickable, with chevron menus of subfolders. A network path starts with a `\server\share` segment, then its folders (a bare server can't be listed, so it isn't a segment of its own). Unit-tested; UNC paths not yet checked on a real share. |
+| Breadcrumbs | Done | Segments are clickable, with chevron menus of subfolders. A network path starts with a `\server\share` segment, then its folders (a bare server can't be listed, so it isn't a segment of its own). Unit-tested; UNC paths not yet checked on a real share. **Fixed:** a local folder's path starts with a **This PC** segment, as in Explorer ("This PC › C:\ › Users"), so This PC can be reached from the address bar; its chevron lists This PC's folders and drives. SFTP folders and network shares don't get it. Unit-tested; not yet checked on screen. |
 | Chevron (›) subfolder dropdowns | Done | Every segment, the last included, is followed by a chevron that lists that folder's subfolders (local or SFTP); picking one navigates. Checked on the Linux build under Xvfb. |
 | Click-to-edit text mode | Done | |
 | Autocomplete / F4 history dropdown | Done | As you type in the address bar, a list drops down with the subfolders of the folder typed so far that match, then matching recent locations (dot-folders only once a "." is typed). Up / Down pick one, Tab completes it, Enter or a click goes there, Esc closes the list. F4 (or Down) drops down the history of folders visited in the window, most recent first. Checked under Xvfb. The history is per window and isn't kept between sessions. |

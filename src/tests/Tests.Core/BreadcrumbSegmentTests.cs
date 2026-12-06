@@ -25,4 +25,21 @@ public class BreadcrumbSegmentTests
         Assert.Empty(BreadcrumbSegment.FromPath(@"\\nas"));
         Assert.Empty(BreadcrumbSegment.FromPath(""));
     }
+
+    private static string FlatWithThisPc(string path) =>
+        string.Join(" | ", BreadcrumbSegment.WithThisPc(BreadcrumbSegment.FromPath(path), "This PC").Select(s => $"{s.Index}:{s.Name}={s.FullPath}"));
+
+    [Fact]
+    public void Local_paths_start_with_This_PC()
+    {
+        Assert.Equal("0:This PC=This PC | 1:/=/ | 2:home=/home", FlatWithThisPc("/home"));
+        Assert.Equal(@"0:This PC=This PC | 1:C:\=C:\ | 2:Users=C:\Users", FlatWithThisPc(@"C:\Users"));
+    }
+
+    [Fact]
+    public void Network_shares_and_nothing_get_no_This_PC()
+    {
+        Assert.Equal(@"0:\\nas\media=\\nas\media\", FlatWithThisPc(@"\\nas\media"));
+        Assert.Equal("", FlatWithThisPc(""));
+    }
 }

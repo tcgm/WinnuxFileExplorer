@@ -299,7 +299,11 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
             return;
         }
 
-        BreadcrumbSegments = BreadcrumbSegment.FromPath(path);
+        // Local folders (and zips in them) are on This PC; an SFTP server's folders aren't.
+        IReadOnlyList<BreadcrumbSegment> segments = BreadcrumbSegment.FromPath(path);
+        BreadcrumbSegments = _currentLocation?.FileSystem is { } fs && (fs.IsLocal() || fs is ZipFileSystem)
+            ? BreadcrumbSegment.WithThisPc(segments, ThisPcFileSystem.RootPath)
+            : segments;
     }
 
     /// <summary>
@@ -1526,6 +1530,18 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
     /// </summary>
     public async Task<IReadOnlyList<(string Name, string Path)>> GetSubdirectoriesAsync(string path)
     {
+        // This PC's chevron: its folders, then its drives, in the page's own order.
+        if (ThisPcFileSystem.IsRootPath(path))
+        {
+            ValueResult<DirectoryContents> thisPc = await _session.ThisPc.FileInfoProvider.GetPathEntriesAsync(
+                path,
+                FileSurferSettings.ShowHiddenFiles,
+                FileSurferSettings.ShowProtectedFiles,
+                System.Threading.CancellationToken.None
+            );
+            return thisPc.IsOk ? thisPc.Value.Dirs.Select(d => (d.Name, d.PathToEntry)).ToList() : [];
+        }
+
         ValueResult<DirectoryContents> result =
             await CurrentLocation.FileSystem.FileInfoProvider.GetPathEntriesAsync(
                 path,

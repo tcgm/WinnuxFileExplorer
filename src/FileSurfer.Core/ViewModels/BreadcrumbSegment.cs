@@ -1,11 +1,24 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace FileSurfer.Core.ViewModels;
 
 public record BreadcrumbSegment(string Name, string FullPath, int Index, bool HasChevron = true)
 {
     public bool IsNotFirst => Index > 0;
+
+    /// <summary>
+    /// Puts "This PC" in front of a local path's segments, as Explorer's address bar does
+    /// ("This PC › C:\ › Users"), so This PC can be reached from it. A network share's path
+    /// (<c>\\server\share</c>) isn't on This PC and is left as it is.
+    /// </summary>
+    public static IReadOnlyList<BreadcrumbSegment> WithThisPc(IReadOnlyList<BreadcrumbSegment> segments, string thisPc)
+    {
+        if (segments.Count == 0 || segments[0].FullPath.StartsWith(@"\\", StringComparison.Ordinal))
+            return segments;
+        return [new BreadcrumbSegment(thisPc, thisPc, 0), .. segments.Select(s => s with { Index = s.Index + 1 })];
+    }
 
     /// <summary>
     /// Splits a local path into the address bar's segments: "/" then each folder on Linux;
