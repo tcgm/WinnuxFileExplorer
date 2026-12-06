@@ -158,12 +158,18 @@ public sealed partial class MainWindowViewModel
     }
 
     /// <summary>
-    /// Opens a local file with its default app. If the file is a program, asks whether to run it
-    /// or open it instead, so opening a file never executes it unasked.
+    /// Opens a local file with its default app. Programs and scripts that run when opened (as
+    /// an .exe or .bat does in Explorer) are run; other executable files ask whether to run them
+    /// or open them.
     /// </summary>
     private async Task OpenLocalFileAsync(string filePath)
     {
         ILocalShellHandler shell = _localFs.LocalShellHandler;
+        if (shell.RunsOnOpen(filePath))
+        {
+            ShowIfError(shell.RunProgram(filePath));
+            return;
+        }
         if (!shell.IsRunnableProgram(filePath))
         {
             ShowIfError(shell.OpenFile(filePath));

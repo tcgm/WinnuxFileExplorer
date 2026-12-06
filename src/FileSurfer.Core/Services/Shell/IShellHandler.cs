@@ -128,6 +128,12 @@ public interface ILocalShellHandler : IShellHandler
     public bool IsRunnableProgram(string filePath);
 
     /// <summary>
+    /// Determines whether opening <paramref name="filePath"/> runs it, as Explorer runs an .exe
+    /// or a .bat (on Linux: shell scripts and executable programs), without asking first.
+    /// </summary>
+    public bool RunsOnOpen(string filePath) => false;
+
+    /// <summary>
     /// Runs the program at <paramref name="filePath"/> with its directory as working directory.
     /// </summary>
     /// <param name="filePath">

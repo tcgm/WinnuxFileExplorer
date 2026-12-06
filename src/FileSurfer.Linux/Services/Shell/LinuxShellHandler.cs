@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
@@ -200,8 +201,92 @@ public class LinuxShellHandler : IShellCommandHandler
     public static bool IsProgramHeader(ReadOnlySpan<byte> header) =>
         header.StartsWith("\u007FELF"u8) || header.StartsWith("#!"u8);
 
+    // Scripts that run when opened, as a .bat does in Explorer: shell scripts, and makeself
+    // installers (.run).
+    private static readonly HashSet<string> ScriptExtensions = new(StringComparer.OrdinalIgnoreCase) { ".sh", ".bash", ".run" };
+
+    public static bool IsScript(string filePath) => ScriptExtensions.Contains(Path.GetExtension(filePath));
+
+    private static ReadOnlySpan<byte> ElfMagic => "\u007FELF"u8;
+
+    private static byte[] Header(string filePath)
+    {
+        byte[] header = new byte[4];
+        using FileStream stream = File.OpenRead(filePath);
+        int read = stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
+        return header[..read];
+    }
+
+    // Programs (ELF binaries, AppImages included), shell scripts and scripts with a #! line run
+    // when opened, like an .exe, .bat or .ps1 in Explorer, whatever their execute bit.
+    public bool RunsOnOpen(string filePath)
+    {
+        if (OperatingSystem.IsWindows() || !File.Exists(filePath))
+            return false;
+        if (IsScript(filePath))
+            return true;
+        try
+        {
+            return IsProgramHeader(Header(filePath));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// How a script runs: its <c>#!</c> line's interpreter, else <c>sh</c> for a .run installer
+    /// and <c>bash</c> (or <c>/bin/sh</c>) for a shell script; then the script's path.
+    /// </summary>
+    public static IReadOnlyList<string> ScriptCommand(string filePath, string? firstLine, Func<string, bool> onPath)
+    {
+        if (firstLine is not null && firstLine.StartsWith("#!", StringComparison.Ordinal)
+            && firstLine[2..].Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } interpreter)
+            return [.. interpreter, filePath];
+        if (Path.GetExtension(filePath).Equals(".run", StringComparison.OrdinalIgnoreCase))
+            return ["/bin/sh", filePath];
+        return [onPath("bash") ? "bash" : "/bin/sh", filePath];
+    }
+
+    private static string? FirstLine(string filePath)
+    {
+        try
+        {
+            using StreamReader reader = new(filePath);
+            return reader.ReadLine();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     public IResult RunProgram(string filePath)
     {
+        bool elf;
+        try
+        {
+            elf = Header(filePath).AsSpan().StartsWith(ElfMagic);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return SimpleResult.Error(ex.Message);
+        }
+
+        // A script runs through its interpreter (no execute bit needed) in a terminal window, as
+        // a .bat gets a console in Explorer.
+        if (!elf)
+            return ShellMenus.ActionRunner.Start(
+                ScriptCommand(filePath, FirstLine(filePath), ShellMenus.ActionRunner.OnPath),
+                Path.GetDirectoryName(filePath) ?? "/",
+                terminal: true
+            );
+
+        // A program can only be started with an execute bit: it's added for the owner, as
+        // running it means the user wants it runnable.
+        if (MakeExecutable(filePath) is { } error)
+            return SimpleResult.Error(error);
         try
         {
             using Process process = new();
@@ -216,6 +301,24 @@ public class LinuxShellHandler : IShellCommandHandler
         catch (Exception ex)
         {
             return SimpleResult.Error(ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Adds the owner's execute bit when no execute bit is set; the reason when that fails.
+    /// </summary>
+    public static string? MakeExecutable(string filePath)
+    {
+        try
+        {
+            UnixFileMode mode = File.GetUnixFileMode(filePath);
+            if ((mode & AnyExecute) == 0)
+                File.SetUnixFileMode(filePath, mode | UnixFileMode.UserExecute);
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"\"{Path.GetFileName(filePath)}\" can't be made runnable: {ex.Message}";
         }
     }
 
