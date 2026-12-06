@@ -131,7 +131,7 @@ public class App : Application, IFileManagerHost
             );
             StartupTrace.Mark("session created");
 
-            UpdateShutdownMode();
+            UpdateShutdownMode(exitIfNoWindows: false); // the first window isn't open yet
             desktop.Exit += (_, _) => OnExit();
             // The login start (Explorer's always-running process) opens no window, so it has no
             // taskbar button; later launches open their windows in it.
@@ -148,7 +148,7 @@ public class App : Application, IFileManagerHost
             IPlatformBootstrap bootstrap = Bootstrap;
             FileSurferSettings.SettingsChanged += () =>
             {
-                UpdateShutdownMode();
+                UpdateShutdownMode(exitIfNoWindows: true);
                 _ = System.Threading.Tasks.Task.Run(() => BackgroundInstance.SyncAutostart(bootstrap.CreateAutostart()));
             };
             // Off the startup path: the login entry only matters at the next sign-in.
@@ -232,14 +232,15 @@ public class App : Application, IFileManagerHost
     }
 
     // With "keep running in the background", closing the last window leaves the process (and no
-    // taskbar button); otherwise the app exits with its last window, as before.
-    private void UpdateShutdownMode()
+    // taskbar button); otherwise the app exits with its last window, as before. Turning the
+    // setting off while no window is open exits at once.
+    private void UpdateShutdownMode(bool exitIfNoWindows)
     {
         if (_desktop is null)
             return;
         bool keep = BackgroundInstance.KeepRunning && _singleInstance is not null;
         _desktop.ShutdownMode = keep ? ShutdownMode.OnExplicitShutdown : ShutdownMode.OnLastWindowClose;
-        if (!keep && _desktop.Windows.Count == 0)
+        if (!keep && exitIfNoWindows && _desktop.Windows.Count == 0)
             _desktop.Shutdown();
     }
 
