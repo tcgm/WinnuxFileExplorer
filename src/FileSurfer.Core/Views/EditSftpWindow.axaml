@@ -63,8 +63,8 @@
 
         <Border Grid.Row="1" Padding="15" Background="{DynamicResource SecondaryColor}" CornerRadius="0">
             <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="10">
-                <Button Classes="BottomButton" Click="CloseWindow" Content="Cancel" />
                 <Button Classes="BottomButton" Click="SaveAndClose" Content="Save" Foreground="{DynamicResource AcceptColor}" />
+                <Button Classes="BottomButton" Click="CloseWindow" Content="Cancel" />
             </StackPanel>
         </Border>
     </Grid>

@@ -26,14 +26,14 @@
 
         <Rectangle Grid.Row="2" Classes="BottomRectangle" />
         <Grid Grid.Row="2" HorizontalAlignment="Right" ColumnDefinitions="Auto Auto">
-            <Button Margin="0 0 -2 0" Classes="BottomButton" Click="CancelClicked" Content="Cancel" />
-
             <Button x:Name="ContinueButton"
-                    Grid.Column="1"
+                    Margin="0 0 -2 0"
                     Classes="BottomButton"
                     Click="ContinueClicked"
                     Content="Continue"
                     IsEnabled="{Binding Text, ElementName=InputBox, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <Button Grid.Column="1" Classes="BottomButton" Click="CancelClicked" Content="Cancel" />
         </Grid>
     </Grid>
 

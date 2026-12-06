@@ -49,8 +49,8 @@
 
         <Rectangle Grid.Row="5" Classes="BottomRectangle" />
         <Grid Grid.Row="5" HorizontalAlignment="Right" ColumnDefinitions="Auto Auto">
-            <Button Margin="0 0 -2 0" Classes="BottomButton" Click="CancelClicked" Content="Cancel" />
-            <Button Grid.Column="1" Classes="BottomButton" Click="OkClicked" Content="OK" />
+            <Button Margin="0 0 -2 0" Classes="BottomButton" Click="OkClicked" Content="OK" />
+            <Button Grid.Column="1" Classes="BottomButton" Click="CancelClicked" Content="Cancel" />
         </Grid>
     </Grid>
 </Window>
