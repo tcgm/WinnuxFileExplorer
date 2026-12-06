@@ -11,7 +11,8 @@ namespace FileSurfer.Linux.Services.Shell.ShellMenus;
 /// <summary>
 /// The right-click entries other Linux programs add, read the way their file managers read
 /// them (KDE service menus, Nemo actions, FileManager-Actions, scripts folders, Thunar custom
-/// actions), then Winnux's built-in stand-ins for entries apps add only on Windows.
+/// actions), then Winnux's built-in stand-ins for entries apps add only on Windows, then the
+/// entries Windows programs installed in Wine registered.
 /// </summary>
 public sealed class LinuxShellMenuProvider(MimeResolver mimes, IReadOnlyList<IActionSource> sources) : IShellMenuProvider
 {
@@ -36,6 +37,7 @@ public sealed class LinuxShellMenuProvider(MimeResolver mimes, IReadOnlyList<IAc
                 ThunarActions.ForCurrentUser(),
                 ScriptFolders.ForCurrentUser(),
                 new BuiltInActions(apps.Get, openTerminal),
+                new WineVerbs(new CachedPrefixes(TimeSpan.FromSeconds(30)).Get),
             ]
         );
     }
@@ -62,6 +64,27 @@ public sealed class LinuxShellMenuProvider(MimeResolver mimes, IReadOnlyList<IAc
             }
         }
         return items;
+    }
+
+    // The Wine prefixes, looked for again at most every interval.
+    private sealed class CachedPrefixes(TimeSpan interval)
+    {
+        private IReadOnlyList<WinePrefix>? _prefixes;
+        private DateTime _found;
+        private readonly object _gate = new();
+
+        public IReadOnlyList<WinePrefix> Get()
+        {
+            lock (_gate)
+            {
+                if (_prefixes is null || DateTime.UtcNow - _found > interval)
+                {
+                    _prefixes = WinePrefixes.Find(XdgDirs.Home, Environment.GetEnvironmentVariable, ActionRunner.OnPath);
+                    _found = DateTime.UtcNow;
+                }
+                return _prefixes;
+            }
+        }
     }
 
     // The installed apps, reread at most every interval (a right-click shouldn't reparse every
