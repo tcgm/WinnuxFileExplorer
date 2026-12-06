@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -24,21 +24,25 @@ public static class KnownFolders
             if (OperatingSystem.IsWindows())
                 return WindowsKnownFolder(new Guid("374DE290-123F-4565-9164-39C4925E467B")) ?? fallback;
 
-            string configHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } xdg
+            return XdgUserDirs.Load()?.GetValueOrDefault("XDG_DOWNLOAD_DIR") ?? fallback;
+        }
+    }
+
+    /// <summary>
+    /// The user's config folder (<c>$XDG_CONFIG_HOME</c>, else <c>~/.config</c>). Inside a
+    /// Flatpak, <c>XDG_CONFIG_HOME</c> is the sandbox's own folder, so the host's
+    /// <c>~/.config</c> (reachable through the host filesystem) is used: the desktop's settings
+    /// and the user's folders live there.
+    /// </summary>
+    public static string ConfigHome
+    {
+        get
+        {
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify);
+            return Environment.GetEnvironmentVariable("FLATPAK_ID") is not { Length: > 0 }
+                && Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } xdg
                 ? xdg
                 : Path.Combine(home, ".config");
-            try
-            {
-                string file = Path.Combine(configHome, "user-dirs.dirs");
-                if (File.Exists(file)
-                    && XdgUserDirs.Parse(File.ReadAllText(file), home).TryGetValue("XDG_DOWNLOAD_DIR", out string? dir))
-                    return dir;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Unreadable config: use the default.
-            }
-            return fallback;
         }
     }
 
@@ -78,6 +82,23 @@ public static class KnownFolders
 /// </summary>
 public static class XdgUserDirs
 {
+    /// <summary>
+    /// Reads the user's <c>user-dirs.dirs</c>; null when there is none or it can't be read.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string>? Load()
+    {
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify);
+        try
+        {
+            string file = Path.Combine(KnownFolders.ConfigHome, "user-dirs.dirs");
+            return File.Exists(file) ? Parse(File.ReadAllText(file), home) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     public static IReadOnlyDictionary<string, string> Parse(string text, string home)
     {
         Dictionary<string, string> dirs = new(StringComparer.Ordinal);

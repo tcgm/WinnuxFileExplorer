@@ -138,4 +138,32 @@ public static class IconTheme
         }
         return null;
     }
+
+    /// <summary>
+    /// Where icon themes are looked for, per the Icon Theme specification: <c>~/.icons</c>, then
+    /// <c>icons</c> in each XDG data folder. Inside a Flatpak the sandbox's
+    /// <c>XDG_DATA_HOME</c> and <c>/usr/share</c> are its own, so the user's
+    /// <c>~/.local/share/icons</c> and the host's themes (which Flatpak shows under
+    /// <c>/run/host</c>) are added. Each ends with a separator.
+    /// </summary>
+    public static List<string> BaseDirs(Func<string, string?> env, string home)
+    {
+        bool flatpak = env("FLATPAK_ID") is { Length: > 0 };
+        List<string> dataDirs = [];
+        if (!flatpak && env("XDG_DATA_HOME") is { Length: > 0 } dataHome)
+            dataDirs.Add(dataHome);
+        dataDirs.Add(Path.Combine(home, ".local", "share"));
+        dataDirs.AddRange(
+            (env("XDG_DATA_DIRS") is { Length: > 0 } dirs ? dirs : "/usr/local/share:/usr/share")
+                .Split(':', StringSplitOptions.RemoveEmptyEntries)
+        );
+        if (flatpak)
+            dataDirs.AddRange(["/run/host/share", "/run/host/usr/share", "/run/host/usr/local/share"]);
+
+        return new[] { Path.Combine(home, ".icons") }
+            .Concat(dataDirs.Select(dir => Path.Combine(dir, "icons")))
+            .Select(dir => dir.TrimEnd('/') + "/")
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+    }
 }

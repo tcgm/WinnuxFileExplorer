@@ -78,7 +78,7 @@ Pick the package for your distribution:
 | Any (Flatpak) | `WinnuxExplorer.flatpak` | `flatpak install --user WinnuxExplorer.flatpak` |
 
 The packages install what the app needs. A few optional tools add features when installed:
-**ffmpeg** (video thumbnails), **resvg** (SVG icons), **udisks2** (drives), **gvfs** (network
+**ffmpeg** (video thumbnails), **udisks2** (drives), **gvfs** (network
 locations) and **polkit** (administrator retries and elevated terminals). Fewer of these work
 inside the Flatpak's sandbox, so the native packages are the most complete.
 

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using FileSurfer.Core.Models;
 using FileSurfer.Core.Services.Shell;
+using FileSurfer.Linux.Services.Shell;
 
 namespace FileSurfer.Linux.Models.FileInformation;
 
@@ -116,44 +117,51 @@ internal static class IconPathResolver
     private static readonly IReadOnlyList<string> BaseIconDirs = GetBaseIconDirs();
     private static readonly IReadOnlyList<string> SupportedExtensions = ["svg", "png"];
 
-    private static List<string> GetBaseIconDirs()
-    {
-        string[] baseIconDirs =
-        {
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
-                "icons/"
-            ),
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                ".icons/"
-            ),
-            "/usr/share/icons/",
-        };
-        return baseIconDirs.Where(Directory.Exists).ToList();
-    }
+    private static List<string> GetBaseIconDirs() =>
+        IconTheme.BaseDirs(
+                Environment.GetEnvironmentVariable,
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify)
+            )
+            .Where(Directory.Exists)
+            .ToList();
 
-    // The desktop's icon theme: KDE and GTK settings files (all desktops), else GNOME's
-    // gsettings.
+    /// <summary>
+    /// The folders app icons without a theme are in (<c>/usr/share/pixmaps</c>, and the host's
+    /// inside a Flatpak).
+    /// </summary>
+    internal static IReadOnlyList<string> PixmapDirs { get; } =
+        Environment.GetEnvironmentVariable("FLATPAK_ID") is { Length: > 0 }
+            ? ["/usr/share/pixmaps", "/run/host/usr/share/pixmaps"]
+            : ["/usr/share/pixmaps"];
+
+    // The desktop's icon theme. Native: KDE and GTK settings files (all desktops but GNOME),
+    // else GNOME's gsettings. In a Flatpak gsettings would read the sandbox's defaults, so the
+    // Settings portal (which answers with the host's GNOME settings) is asked instead.
     private static string? GetCurrentTheme(IShellHandler shellHandler)
     {
-        string configHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } xdg
-            ? xdg
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
+        string configHome = KnownFolders.ConfigHome;
         string? desktop = Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP");
         bool gnome = (desktop ?? string.Empty).Contains("GNOME", StringComparison.OrdinalIgnoreCase);
 
         if (!gnome && IconTheme.FromConfigFiles(desktop, file => ReadConfig(configHome, file)) is { } configured)
             return configured;
 
-        ValueResult<string> result = shellHandler.ExecuteCommand(
-            "gsettings",
-            "get",
-            "org.gnome.desktop.interface",
-            "icon-theme"
-        );
-        if (result.IsOk && !string.IsNullOrEmpty(result.Value))
-            return result.Value.Trim().Trim('\'');
+        if (Environment.GetEnvironmentVariable("FLATPAK_ID") is { Length: > 0 })
+        {
+            if (PortalSettings.ReadString("org.gnome.desktop.interface", "icon-theme", TimeSpan.FromSeconds(1)) is { Length: > 0 } portal)
+                return portal;
+        }
+        else
+        {
+            ValueResult<string> result = shellHandler.ExecuteCommand(
+                "gsettings",
+                "get",
+                "org.gnome.desktop.interface",
+                "icon-theme"
+            );
+            if (result.IsOk && !string.IsNullOrEmpty(result.Value))
+                return result.Value.Trim().Trim('\'');
+        }
 
         return IconTheme.FromConfigFiles(desktop, file => ReadConfig(configHome, file));
     }

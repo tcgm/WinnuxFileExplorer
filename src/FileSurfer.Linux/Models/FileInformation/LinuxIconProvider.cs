@@ -41,7 +41,16 @@ public sealed class LinuxIconProvider : BaseIconProvider
     private readonly IReadOnlyList<string> _searchPaths;
     private readonly ConcurrentDictionary<string, string> _extToMime;
     private readonly ConcurrentDictionary<(string mime, int size), Lazy<Task<Bitmap>>> _mimeToIcon = new();
-    private readonly Bitmap _themedGenericFileIcon;
+    private readonly ConcurrentDictionary<(string name, int size), Lazy<Task<Bitmap?>>> _folderIcons = new();
+    private readonly Lazy<IReadOnlyDictionary<string, string>> _specialFolders = new(
+        () => SpecialFolderIcons(
+            XdgUserDirs.Load(),
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify)
+        )
+    );
+
+    // Rendered on first use rather than at startup.
+    private readonly Lazy<Bitmap?> _themedGenericFileIcon;
 
     /// <summary>
     /// Creates a Linux icon provider that uses the shell for MIME and icon path integration.
@@ -55,9 +64,10 @@ public sealed class LinuxIconProvider : BaseIconProvider
         _shellHandler = shellHandler;
         _searchPaths = searchPaths;
         _extToMime = new ConcurrentDictionary<string, string>(extToMime);
-        _themedGenericFileIcon =
-            ExtractIcon(GenericMimeType, FileSurferSettings.ThumbnailSize) ?? base.GetFileIconAsync(string.Empty).Result;
+        _themedGenericFileIcon = new(() => ExtractIcon(GenericMimeType, FileSurferSettings.ThumbnailSize));
     }
+
+    private Bitmap GenericFileIcon => _themedGenericFileIcon.Value ?? base.GetFileIconAsync(string.Empty).Result;
 
     private static string NormalizeMime(string mime) =>
         mime.Trim().ToLowerInvariant().Replace('/', '-');
@@ -96,7 +106,7 @@ public sealed class LinuxIconProvider : BaseIconProvider
         Lazy<Task<Bitmap>> lazy = _mimeToIcon.GetOrAdd(
             (mimeType, size),
             key => new Lazy<Task<Bitmap>>(
-                () => Task.Run(() => ExtractIcon(key.mime, key.size) ?? _themedGenericFileIcon),
+                () => Task.Run(() => ExtractIcon(key.mime, key.size) ?? GenericFileIcon),
                 LazyThreadSafetyMode.ExecutionAndPublication
             )
         );
@@ -397,6 +407,55 @@ public sealed class LinuxIconProvider : BaseIconProvider
         return await base.GetDriveIconAsync(driveEntryInfo);
     }
 
+    // Folders get the theme's folder icon, and home and the user's folders (Desktop, Documents,
+    // Downloads...) their own, as Explorer and desktop file managers show them. A theme without
+    // folder icons keeps the bundled one.
+    public override async Task<Bitmap> GetDirectoryIconAsync(string dirPath)
+    {
+        int size = FileSurferSettings.ThumbnailSize;
+        string key = dirPath.Length > 1 ? dirPath.TrimEnd('/') : dirPath;
+        if (_specialFolders.Value.TryGetValue(key, out string? special) && await FolderIconAsync(special, size) is { } specialIcon)
+            return specialIcon;
+        return await FolderIconAsync("folder", size) ?? await base.GetDirectoryIconAsync(dirPath);
+    }
+
+    private Task<Bitmap?> FolderIconAsync(string name, int size) =>
+        _folderIcons
+            .GetOrAdd(
+                (name, size),
+                key => new Lazy<Task<Bitmap?>>(() => GetNamedIconAsync(key.name, key.size), LazyThreadSafetyMode.ExecutionAndPublication)
+            )
+            .Value;
+
+    /// <summary>
+    /// The icon-theme names for home and the xdg-user-dirs folders, by path. With no
+    /// <c>user-dirs.dirs</c> the folders' default names are assumed; with one, only the folders
+    /// it lists.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> SpecialFolderIcons(IReadOnlyDictionary<string, string>? userDirs, string home)
+    {
+        (string Key, string Default, string Icon)[] folders =
+        [
+            ("XDG_DESKTOP_DIR", "Desktop", "user-desktop"),
+            ("XDG_DOCUMENTS_DIR", "Documents", "folder-documents"),
+            ("XDG_DOWNLOAD_DIR", "Downloads", "folder-download"),
+            ("XDG_MUSIC_DIR", "Music", "folder-music"),
+            ("XDG_PICTURES_DIR", "Pictures", "folder-pictures"),
+            ("XDG_VIDEOS_DIR", "Videos", "folder-videos"),
+            ("XDG_TEMPLATES_DIR", "Templates", "folder-templates"),
+            ("XDG_PUBLICSHARE_DIR", "Public", "folder-publicshare"),
+        ];
+        string homeKey = home.TrimEnd('/');
+        Dictionary<string, string> icons = new(StringComparer.Ordinal) { [homeKey] = "user-home" };
+        foreach ((string key, string fallback, string icon) in folders)
+        {
+            string? dir = userDirs is null ? Path.Combine(homeKey, fallback) : userDirs.GetValueOrDefault(key);
+            if (dir is not null)
+                icons.TryAdd(dir.TrimEnd('/'), icon);
+        }
+        return icons;
+    }
+
     /// <summary>
     /// The icon-theme name for a drive, or null for an ordinary disk.
     /// </summary>
@@ -420,7 +479,7 @@ public sealed class LinuxIconProvider : BaseIconProvider
                 IEnumerable<string> dirs = _searchPaths
                     .SelectMany(p => new[] { "apps", "devices", "places" }.Select(kind => Path.Combine(Path.GetDirectoryName(p) ?? p, kind)))
                     .Concat(_searchPaths)
-                    .Append("/usr/share/pixmaps")
+                    .Concat(IconPathResolver.PixmapDirs)
                     .Distinct();
                 foreach (string dir in dirs)
                     foreach (string ext in new[] { ".svg", ".png", ".xpm" })
@@ -464,7 +523,12 @@ public sealed class LinuxIconProvider : BaseIconProvider
                 task.Value.Result.Dispose();
 
         _mimeToIcon.Clear();
-        _themedGenericFileIcon.Dispose();
+        foreach (Lazy<Task<Bitmap?>> task in _folderIcons.Values)
+            if (task.IsValueCreated && task.Value.IsCompletedSuccessfully)
+                task.Value.Result?.Dispose();
+        _folderIcons.Clear();
+        if (_themedGenericFileIcon.IsValueCreated)
+            _themedGenericFileIcon.Value?.Dispose();
         base.Dispose();
     }
 }
