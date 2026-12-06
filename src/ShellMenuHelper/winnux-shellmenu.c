@@ -9,16 +9,25 @@
  * folder background), initialised with the items, and asked for its menu. Windows' own
  * handlers whose entries Winnux shows itself (Open with, Send to, sharing...) are skipped.
  *
+ * Explorer commands (IExplorerCommand: a verb's ExplorerCommandHandler, or an app package's
+ * windows.fileExplorerContextMenus entry, as Notepad++ and Photos register theirs) are named by
+ * the caller with -c, since finding them means reading package manifests; they are asked for
+ * their title, state and subcommands the way Explorer asks.
+ *
  * Usage:
- *   winnux-shellmenu list [-x] <folder> [item...]
- *   winnux-shellmenu invoke <handler> <command> [-x] <folder> [item...]
- *     -x      extended verbs (Shift held)
- *     folder  the open folder; with no items, the folder background's menu
+ *   winnux-shellmenu list [options] <folder> [item...]
+ *   winnux-shellmenu invoke <handler> <command> [options] <folder> [item...]
+ *   winnux-shellmenu execute <clsid> <verb> [options] <folder> [item...]
+ *     -x          extended verbs (Shift held)
+ *     -c <clsid>  an Explorer command to show (repeatable)
+ *     folder      the open folder; with no items, the folder background's menu
+ *   "execute" runs a verb's DelegateExecute object (IExecuteCommand) with the items.
  *
  * "list" prints one UTF-8 line per entry, in menu order:
  *   <depth>\t<handler>\t<command>\t<kind>\t<text>
  * kind: "c" command, "s" submenu (its entries follow at depth + 1), "-" separator,
- * "d" disabled command. <handler> and <command> are what "invoke" takes.
+ * "d" disabled command. <handler> and <command> are what "invoke" takes; Explorer commands
+ * are handlers 1000 and up, in -c order.
  *
  * Build: x86_64-w64-mingw32-gcc -O2 -municode -o winnux-shellmenu.exe winnux-shellmenu.c \
  *          -lole32 -loleaut32 -lshell32 -lshlwapi -luuid -luser32 -ladvapi32
@@ -332,30 +341,197 @@ static void pump_messages(void)
     }
 }
 
+/* ---- Explorer commands (IExplorerCommand) ---------------------------------------------- */
+
+#define COMMAND_BASE 1000
+
+static CLSID commands[MAX_HANDLERS];
+static int commandCount;
+static int commandCounter;
+
+static void print_line(int depth, int handler, int command, const wchar_t *kind, wchar_t *text)
+{
+    for (wchar_t *c = text; *c; c++)
+        if (*c == L'\t' || *c == L'\n' || *c == L'\r')
+            *c = L' ';
+    wchar_t line[700];
+    swprintf(line, 700, L"%d\t%d\t%d\t%ls\t%ls\n", depth, handler, command, kind, text);
+    out(line);
+}
+
+/* The selection, or for the background the folder, as a shell item array. */
+static IShellItemArray *item_array(IDataObject *dataObject, LPCITEMIDLIST folderPidl)
+{
+    IShellItemArray *array = NULL;
+    if (dataObject)
+        SHCreateShellItemArrayFromDataObject(dataObject, &IID_IShellItemArray, (void **)&array);
+    else
+    {
+        IShellItem *item = NULL;
+        if (SUCCEEDED(SHCreateItemFromIDList(folderPidl, &IID_IShellItem, (void **)&item)))
+        {
+            SHCreateShellItemArrayFromShellItem(item, &IID_IShellItemArray, (void **)&array);
+            IShellItem_Release(item);
+        }
+    }
+    TRACE(L"shell item array: %p\n", (void *)array);
+    return array;
+}
+
+/* Walks a command and its subcommands in menu order, numbering the commands: prints them, or
+   (wanted >= 0) runs that one. */
+static void walk_command(IExplorerCommand *command, IShellItemArray *array, int handler, int depth, int wanted, BOOL *ran)
+{
+    EXPCMDFLAGS flags = 0;
+    IExplorerCommand_GetFlags(command, &flags);
+    if (flags & ECF_ISSEPARATOR)
+    {
+        static wchar_t none[1];
+        if (wanted < 0)
+            print_line(depth, handler, 0, L"-", none);
+        return;
+    }
+    EXPCMDSTATE state = ECS_ENABLED;
+    HRESULT hr = IExplorerCommand_GetState(command, array, FALSE, &state);
+    if (hr == E_PENDING)
+        hr = IExplorerCommand_GetState(command, array, TRUE, &state);
+    if (FAILED(hr))
+        state = ECS_ENABLED; /* many commands don't implement it */
+    if (state & ECS_HIDDEN)
+        return;
+    LPWSTR title = NULL;
+    IExplorerCommand_GetTitle(command, array, &title);
+    TRACE(L"  command \"%ls\": flags 0x%x, state 0x%x\n", title ? title : L"", (unsigned)flags, (unsigned)state);
+    BOOL sub = (flags & ECF_HASSUBCOMMANDS) != 0;
+    int id = sub ? 0 : commandCounter++;
+    if (wanted < 0 && title && *title)
+        print_line(depth, handler, id, sub ? L"s" : (state & ECS_DISABLED) ? L"d" : L"c", title);
+    if (!sub && wanted == id && !*ran)
+    {
+        hr = IExplorerCommand_Invoke(command, array, NULL);
+        TRACE(L"  Invoke: 0x%08lx\n", (unsigned long)hr);
+        *ran = TRUE;
+    }
+    if (sub)
+    {
+        IEnumExplorerCommand *children = NULL;
+        if (SUCCEEDED(IExplorerCommand_EnumSubCommands(command, &children)) && children)
+        {
+            IExplorerCommand *child = NULL;
+            ULONG fetched = 0;
+            while (IEnumExplorerCommand_Next(children, 1, &child, &fetched) == S_OK && fetched == 1)
+            {
+                walk_command(child, array, handler, depth + 1, wanted, ran);
+                IExplorerCommand_Release(child);
+            }
+            IEnumExplorerCommand_Release(children);
+        }
+    }
+    if (title)
+        CoTaskMemFree(title);
+}
+
+/* Lists the -c commands, or runs one of them. */
+static int run_commands(IShellItemArray *array, int wantedHandler, int wantedCommand)
+{
+    int result = 0;
+    for (int k = 0; k < commandCount; k++)
+    {
+        if (wantedHandler >= 0 && wantedHandler != COMMAND_BASE + k)
+            continue;
+        IExplorerCommand *command = NULL;
+        /* Packaged apps' commands may live in another process (a COM surrogate). */
+        HRESULT hr = CoCreateInstance(&commands[k], NULL, CLSCTX_ALL, &IID_IExplorerCommand, (void **)&command);
+        TRACE(L"Explorer command %d: 0x%08lx\n", COMMAND_BASE + k, (unsigned long)hr);
+        if (FAILED(hr))
+            continue;
+        commandCounter = 0;
+        BOOL ran = FALSE;
+        walk_command(command, array, COMMAND_BASE + k, 0, wantedHandler >= 0 ? wantedCommand : -1, &ran);
+        if (wantedHandler >= 0)
+        {
+            if (!ran)
+                result = 1;
+            pump_messages();
+        }
+        IExplorerCommand_Release(command);
+    }
+    return result;
+}
+
+/* A verb's DelegateExecute object, given the items, run as Explorer runs it. */
+static int execute_delegate(const CLSID *clsid, const wchar_t *verb, IShellItemArray *array, const wchar_t *folder)
+{
+    IExecuteCommand *execute = NULL;
+    HRESULT hr = CoCreateInstance(clsid, NULL, CLSCTX_ALL, &IID_IExecuteCommand, (void **)&execute);
+    TRACE(L"DelegateExecute: 0x%08lx\n", (unsigned long)hr);
+    if (FAILED(hr))
+        return 1;
+    IInitializeCommand *init = NULL;
+    if (SUCCEEDED(IExecuteCommand_QueryInterface(execute, &IID_IInitializeCommand, (void **)&init)))
+    {
+        IInitializeCommand_Initialize(init, verb, NULL);
+        IInitializeCommand_Release(init);
+    }
+    IObjectWithSelection *selection = NULL;
+    if (array && SUCCEEDED(IExecuteCommand_QueryInterface(execute, &IID_IObjectWithSelection, (void **)&selection)))
+    {
+        IObjectWithSelection_SetSelection(selection, array);
+        IObjectWithSelection_Release(selection);
+    }
+    IExecuteCommand_SetDirectory(execute, folder);
+    IExecuteCommand_SetShowWindow(execute, SW_SHOWNORMAL);
+    hr = IExecuteCommand_Execute(execute);
+    TRACE(L"Execute: 0x%08lx\n", (unsigned long)hr);
+    pump_messages();
+    IExecuteCommand_Release(execute);
+    return FAILED(hr) ? 1 : 0;
+}
+
 int wmain(int argc, wchar_t **argv)
 {
     if (argc < 3)
     {
-        fwprintf(stderr, L"usage: winnux-shellmenu list|invoke ...\n");
+        fwprintf(stderr, L"usage: winnux-shellmenu list|invoke|execute ...\n");
         return 2;
     }
     debug = GetEnvironmentVariableW(L"WINNUX_SHELLMENU_DEBUG", NULL, 0) > 0;
     BOOL invoke = lstrcmpW(argv[1], L"invoke") == 0;
+    BOOL execute = lstrcmpW(argv[1], L"execute") == 0;
     int arg = 2, wantedHandler = -1;
     UINT wantedCommand = 0;
-    if (invoke)
+    CLSID delegateClsid;
+    const wchar_t *delegateVerb = NULL;
+    if (invoke || execute)
     {
         if (argc < 5)
             return 2;
-        wantedHandler = _wtoi(argv[2]);
-        wantedCommand = (UINT)_wtoi(argv[3]);
+        if (invoke)
+        {
+            wantedHandler = _wtoi(argv[2]);
+            wantedCommand = (UINT)_wtoi(argv[3]);
+        }
+        else if (FAILED(CLSIDFromString(argv[2], &delegateClsid)))
+            return 2;
+        delegateVerb = argv[3];
         arg = 4;
     }
     UINT flags = CMF_NORMAL;
-    if (arg < argc && lstrcmpW(argv[arg], L"-x") == 0)
+    for (;;)
     {
-        flags |= CMF_EXTENDEDVERBS;
-        arg++;
+        if (arg < argc && lstrcmpW(argv[arg], L"-x") == 0)
+        {
+            flags |= CMF_EXTENDEDVERBS;
+            arg++;
+        }
+        else if (arg + 1 < argc && lstrcmpW(argv[arg], L"-c") == 0)
+        {
+            if (commandCount < MAX_HANDLERS && SUCCEEDED(CLSIDFromString(argv[arg + 1], &commands[commandCount])))
+                commandCount++;
+            arg += 2;
+        }
+        else
+            break;
     }
     if (arg >= argc)
         return 2;
@@ -380,9 +556,21 @@ int wmain(int argc, wchar_t **argv)
         return 1;
     }
 
-    find_handlers(background ? folder : items[0], background);
-
     int result = 0;
+    if (execute || commandCount > 0)
+    {
+        IShellItemArray *array = item_array(dataObject, folderPidl);
+        if (execute)
+            result = execute_delegate(&delegateClsid, delegateVerb, array, folder);
+        else if (!invoke || wantedHandler >= COMMAND_BASE)
+            result = run_commands(array, invoke ? wantedHandler : -1, (int)wantedCommand);
+        if (array)
+            IShellItemArray_Release(array);
+    }
+
+    if (!execute && !(invoke && wantedHandler >= COMMAND_BASE))
+        find_handlers(background ? folder : items[0], background);
+
     for (int h = 0; h < handlerCount; h++)
     {
         if (invoke && h != wantedHandler)

@@ -23,30 +23,49 @@ namespace FileSurfer.Core.Services.Shell;
 /// <param name="toWindowsPath">The helper's view of a path (Wine's Z:\... for Unix paths).</param>
 /// <param name="origin">How the entries are marked.</param>
 /// <param name="timeout">How long a listing may take.</param>
+/// <param name="explorerCommands">The Explorer commands (CLSIDs) for a request: verbs with an
+/// <c>ExplorerCommandHandler</c> and app packages' File Explorer entries.</param>
 public sealed class ShellExtensionHelper(
     string helper,
     IReadOnlyList<string> launcher,
     IReadOnlyDictionary<string, string> environment,
     Func<string, string> toWindowsPath,
     ShellMenuOrigin origin,
-    TimeSpan timeout
+    TimeSpan timeout,
+    Func<ShellMenuRequest, IReadOnlyList<string>>? explorerCommands = null
 ) : IShellMenuProvider
 {
     public async Task<IReadOnlyList<ShellMenuItem>> GetItemsAsync(ShellMenuRequest request, CancellationToken ct)
     {
-        List<string> args = ["list", .. Target(request)];
+        IReadOnlyList<string> commands = explorerCommands?.Invoke(request) ?? [];
+        List<string> args = ["list", .. Target(request, commands)];
         string? output = await RunAsync(args, ct).ConfigureAwait(false);
-        return output is null ? [] : Parse(output, (handler, command) => Invoke(request, handler, command), origin);
+        // Invoking names the same commands, so the helper numbers them the same way.
+        return output is null ? [] : Parse(output, (handler, command) => Invoke(request, commands, handler, command), origin);
     }
 
-    private IReadOnlyList<string> Target(ShellMenuRequest request) =>
-        [.. request.Extended ? ["-x"] : Array.Empty<string>(), toWindowsPath(request.Folder), .. request.Paths.Select(toWindowsPath)];
+    private IReadOnlyList<string> Target(ShellMenuRequest request, IReadOnlyList<string> commands) =>
+        [
+            .. request.Extended ? ["-x"] : Array.Empty<string>(),
+            .. commands.SelectMany(c => new[] { "-c", c.StartsWith('{') ? c : "{" + c + "}" }),
+            toWindowsPath(request.Folder),
+            .. request.Paths.Select(toWindowsPath),
+        ];
 
-    private IResult Invoke(ShellMenuRequest request, int handler, int command)
+    private IResult Invoke(ShellMenuRequest request, IReadOnlyList<string> commands, int handler, int command) =>
+        Start(request, ["invoke", handler.ToString(CultureInfo.InvariantCulture), command.ToString(CultureInfo.InvariantCulture), .. Target(request, commands)]);
+
+    /// <summary>
+    /// Runs a verb's DelegateExecute COM object with the request's items.
+    /// </summary>
+    public IResult Execute(ShellMenuRequest request, string clsid, string verb) =>
+        Start(request, ["execute", clsid.StartsWith('{') ? clsid : "{" + clsid + "}", verb, .. Target(request, [])]);
+
+    private IResult Start(ShellMenuRequest request, IReadOnlyList<string> args)
     {
         try
         {
-            ProcessStartInfo psi = StartInfo(["invoke", handler.ToString(CultureInfo.InvariantCulture), command.ToString(CultureInfo.InvariantCulture), .. Target(request)]);
+            ProcessStartInfo psi = StartInfo(args);
             psi.WorkingDirectory = Directory.Exists(request.Folder) ? request.Folder : psi.WorkingDirectory;
             using Process? process = Process.Start(psi);
             return SimpleResult.Ok();
@@ -104,6 +123,11 @@ public sealed class ShellExtensionHelper(
     }
 
     /// <summary>
+    /// The helper numbers Explorer commands (the -c CLSIDs) from this handler number.
+    /// </summary>
+    public const int ExplorerCommandBase = 1000;
+
+    /// <summary>
     /// Builds the entries from the helper's lines
     /// (<c>depth \t handler \t command \t kind \t text</c>; kind <c>c</c> command, <c>d</c>
     /// disabled, <c>s</c> submenu, <c>-</c> separator). Disabled entries are left out, access
@@ -137,8 +161,9 @@ public sealed class ShellExtensionHelper(
                     continue;
                 }
                 index++;
-                // Each extension's entries are a group of their own, as in Explorer.
-                if (depth == 0 && lastHandler is not null && lastHandler != handler)
+                // Each extension's entries are a group of their own, as in Explorer; Explorer
+                // commands (handlers from 1000) are verbs, listed together.
+                if (depth == 0 && lastHandler is not null && lastHandler != handler && !(handler >= ExplorerCommandBase && lastHandler >= ExplorerCommandBase))
                     items.Add(ShellMenuItem.Separator);
                 lastHandler = handler;
                 string title = ShellMenuItem.StripAccessKeys(text).Trim();

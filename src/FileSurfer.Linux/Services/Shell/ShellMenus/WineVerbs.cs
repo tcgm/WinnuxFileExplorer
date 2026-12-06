@@ -16,14 +16,16 @@ namespace FileSurfer.Linux.Services.Shell.ShellMenus;
 /// Explorer does (<see cref="ShellVerbs"/>) and run in their prefix with the item's Windows
 /// path.
 /// </summary>
-public sealed class WineVerbs(Func<IReadOnlyList<WinePrefix>> prefixes, WineRegistryCache registries) : IActionSource
+/// <param name="helperDirectory">Where the shell menu helper is, for DelegateExecute verbs;
+/// null leaves those out.</param>
+public sealed class WineVerbs(Func<IReadOnlyList<WinePrefix>> prefixes, WineRegistryCache registries, string? helperDirectory = null) : IActionSource
 {
     public IReadOnlyList<ShellMenuItem> Items(ActionContext context)
     {
         List<ShellMenuItem> items = new();
         HashSet<string> titles = new(StringComparer.OrdinalIgnoreCase); // the same program in two prefixes shows once
         foreach (WinePrefix prefix in prefixes())
-            foreach (ShellMenuItem item in Items(prefix, registries.Get(prefix), context))
+            foreach (ShellMenuItem item in Items(prefix, registries.Get(prefix), context, Helper(prefix, registries.Get(prefix), helperDirectory, TimeSpan.FromSeconds(15))))
                 if (titles.Add(item.Title))
                     items.Add(item);
         return items;
@@ -32,8 +34,40 @@ public sealed class WineVerbs(Func<IReadOnlyList<WinePrefix>> prefixes, WineRegi
     /// <summary>
     /// The entries one prefix gives for the context.
     /// </summary>
-    public static IReadOnlyList<ShellMenuItem> Items(WinePrefix prefix, WineRegistry registry, ActionContext context) =>
-        ShellVerbs.Items(registry, context.Request, Targets(context), (command, targets) => Run(prefix, command, targets, context.Request.Folder), ShellMenuOrigin.Wine, "wine");
+    public static IReadOnlyList<ShellMenuItem> Items(WinePrefix prefix, WineRegistry registry, ActionContext context, ShellExtensionHelper? helper = null) =>
+        ShellVerbs.Items(
+            registry,
+            context.Request,
+            Targets(context),
+            (command, targets) => Run(prefix, command, targets, context.Request.Folder),
+            ShellMenuOrigin.Wine,
+            "wine",
+            helper is null ? null : (clsid, verb) => helper.Execute(context.Request, clsid, verb)
+        );
+
+    /// <summary>
+    /// The shell menu helper for a prefix (32-bit for a 32-bit prefix), with the Explorer
+    /// commands the prefix's verbs name; null when it isn't there or the prefix can't run it.
+    /// </summary>
+    public static ShellExtensionHelper? Helper(WinePrefix prefix, WineRegistry registry, string? helperDirectory, TimeSpan timeout)
+    {
+        // Flatpak Bottles can't run a program from outside its sandbox.
+        if (helperDirectory is null || (prefix.Launcher.Count > 0 && prefix.Launcher[^1] == "-e"))
+            return null;
+        string helper = Path.Combine(helperDirectory, registry.Is32Bit ? "winnux-shellmenu32.exe" : WineShellExtensions.HelperName);
+        if (!File.Exists(helper))
+            return null;
+        Dictionary<string, string> environment = new(prefix.Environment) { ["WINEDEBUG"] = "-all" };
+        return new ShellExtensionHelper(
+            helper,
+            prefix.Launcher,
+            environment,
+            prefix.ToWindowsPath,
+            ShellMenuOrigin.Wine,
+            timeout,
+            request => ShellVerbs.ExplorerCommands(registry, request, request.IsBackground ? [new VerbTarget(request.Folder, true)] : request.Paths.Select(p => new VerbTarget(p, Directory.Exists(p))).ToList())
+        );
+    }
 
     /// <summary>
     /// The items as verbs see them (the open folder for the background).
@@ -153,28 +187,21 @@ public sealed class WineShellExtensions(
         List<Task<IReadOnlyList<ShellMenuItem>>> runs = new();
         foreach (WinePrefix prefix in prefixes())
         {
-            // Flatpak Bottles can't run a program from outside its sandbox.
-            if (prefix.Launcher.Count > 0 && prefix.Launcher[^1] == "-e")
-                continue;
             WineRegistry registry = registries.Get(prefix);
-            if (!HasHandlers(registry, context))
+            if (!HasHandlers(registry, context) || WineVerbs.Helper(prefix, registry, helperDirectory, timeout) is not { } helper)
                 continue;
-            string helper = Path.Combine(helperDirectory, registry.Is32Bit ? "winnux-shellmenu32.exe" : HelperName);
-            if (!File.Exists(helper))
-                continue;
-            Dictionary<string, string> environment = new(prefix.Environment) { ["WINEDEBUG"] = "-all" };
-            ShellExtensionHelper run = new(helper, prefix.Launcher, environment, prefix.ToWindowsPath, ShellMenuOrigin.Wine, timeout);
-            runs.Add(run.GetItemsAsync(request, ct));
+            runs.Add(helper.GetItemsAsync(request, ct));
         }
         IReadOnlyList<ShellMenuItem>[] results = await Task.WhenAll(runs).ConfigureAwait(false);
         return ShellMenuItem.TidySeparators(results.SelectMany(r => r.Append(ShellMenuItem.Separator)));
     }
 
     /// <summary>
-    /// Whether any class key of the items has context menu handlers (so Wine is started only
-    /// where there's something to show).
+    /// Whether any class key of the items has context menu handlers or Explorer commands (so
+    /// Wine is started only where there's something to show).
     /// </summary>
     public static bool HasHandlers(WineRegistry registry, ActionContext context) =>
         ShellVerbs.ClassKeys(registry, context.Request.IsBackground, WineVerbs.Targets(context))
-            .Any(key => registry.Subkeys(key + @"\shellex\ContextMenuHandlers").Count > 0);
+            .Any(key => registry.Subkeys(key + @"\shellex\ContextMenuHandlers").Count > 0)
+        || ShellVerbs.ExplorerCommands(registry, context.Request, WineVerbs.Targets(context)).Count > 0;
 }

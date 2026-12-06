@@ -131,7 +131,7 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
         WineRegistryCache registries = new();
         return new FileSurfer.Core.Services.Shell.CompositeShellMenuProvider(
             [
-                LinuxShellMenuProvider.ForCurrentUser(mimes, LinuxShellHandler.OpenTerminalAt, prefixes.Get, registries),
+                LinuxShellMenuProvider.ForCurrentUser(mimes, LinuxShellHandler.OpenTerminalAt, prefixes.Get, registries, AppContext.BaseDirectory),
                 // Starting Wine can take a few seconds; its entries are added when they come.
                 new WineShellExtensions(prefixes.Get, registries, mimes, AppContext.BaseDirectory, TimeSpan.FromSeconds(15)),
             ],

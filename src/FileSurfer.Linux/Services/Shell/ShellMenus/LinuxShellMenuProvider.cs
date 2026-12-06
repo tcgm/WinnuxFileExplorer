@@ -23,7 +23,8 @@ public sealed class LinuxShellMenuProvider(MimeResolver mimes, IReadOnlyList<IAc
         MimeResolver mimes,
         Func<string, FileSurfer.Core.Models.IResult> openTerminal,
         Func<IReadOnlyList<WinePrefix>> winePrefixes,
-        WineRegistryCache wineRegistries
+        WineRegistryCache wineRegistries,
+        string? helperDirectory = null
     )
     {
         IReadOnlyList<string> languages = MimeDescriptions.Languages(
@@ -42,7 +43,7 @@ public sealed class LinuxShellMenuProvider(MimeResolver mimes, IReadOnlyList<IAc
                 ThunarActions.ForCurrentUser(),
                 ScriptFolders.ForCurrentUser(),
                 new BuiltInActions(apps.Get, openTerminal),
-                new WineVerbs(winePrefixes, wineRegistries),
+                new WineVerbs(winePrefixes, wineRegistries, helperDirectory),
             ]
         );
     }

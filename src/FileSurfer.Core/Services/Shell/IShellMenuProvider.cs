@@ -160,8 +160,8 @@ public sealed class CompositeShellMenuProvider(IReadOnlyList<IShellMenuProvider>
 
     /// <summary>
     /// Settles duplicates between sources: a built-in entry the system already offers (by its
-    /// title or one of its aliases) is left out, and a Wine entry named like a native one is
-    /// marked "(Wine)". Order is kept.
+    /// title or one of its aliases) is left out, a Wine entry named like a native one is marked
+    /// "(Wine)", and of entries with the same title the first is kept. Order is kept.
     /// </summary>
     public static IReadOnlyList<ShellMenuItem> Merge(IReadOnlyList<ShellMenuItem> items)
     {
@@ -176,8 +176,11 @@ public sealed class CompositeShellMenuProvider(IReadOnlyList<IShellMenuProvider>
             kept.Where(i => i.Origin != ShellMenuOrigin.Wine && !i.IsSeparator).Select(i => Normalize(i.Title)),
             StringComparer.Ordinal
         );
+        // A program registered twice (a classic verb and an Explorer command, say) shows once.
+        HashSet<string> shown = new(StringComparer.Ordinal);
         return kept
             .Select(i => i.Origin == ShellMenuOrigin.Wine && !i.IsSeparator && native.Contains(Normalize(i.Title)) ? i with { Title = i.Title + " (Wine)" } : i)
+            .Where(i => i.IsSeparator || shown.Add(Normalize(i.Title)))
             .ToList();
     }
 

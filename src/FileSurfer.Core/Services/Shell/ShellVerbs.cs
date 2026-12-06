@@ -97,13 +97,16 @@ public static class ShellVerbs
     /// The verbs' entries for the request.
     /// </summary>
     /// <param name="run">Runs a verb's command line (as registered) for the targets.</param>
+    /// <param name="runDelegate">Runs a verb's DelegateExecute COM object (its CLSID and the
+    /// verb's name); null where that can't be done, which leaves such verbs out.</param>
     public static IReadOnlyList<ShellMenuItem> Items(
         IClassesRegistry registry,
         ShellMenuRequest request,
         IReadOnlyList<VerbTarget> targets,
         Func<string, IReadOnlyList<VerbTarget>, IResult> run,
         ShellMenuOrigin origin,
-        string? icon
+        string? icon,
+        Func<string, string, IResult>? runDelegate = null
     )
     {
         List<ShellMenuItem> items = new();
@@ -111,10 +114,41 @@ public static class ShellVerbs
         foreach (string classKey in ClassKeys(registry, request.IsBackground, targets))
             foreach (string verb in registry.Subkeys(classKey + @"\shell"))
                 if (!StandardVerbs.Contains(verb) && verbs.Add(verb)
-                    && Verb(registry, classKey + @"\shell\" + verb, request, targets, run, icon, 0) is { } item)
+                    && Verb(registry, classKey + @"\shell\" + verb, request, targets, run, runDelegate, icon, 0) is { } item)
                     items.Add(item with { Origin = origin });
         return items;
     }
+
+    /// <summary>
+    /// The CLSIDs of the verbs that are Explorer commands (an <c>ExplorerCommandHandler</c>, as
+    /// Notepad++ registers "Edit with Notepad++"): the shell menu helper asks them for their
+    /// titles and runs them.
+    /// </summary>
+    public static IReadOnlyList<string> ExplorerCommands(IClassesRegistry registry, ShellMenuRequest request, IReadOnlyList<VerbTarget> targets)
+    {
+        List<string> commands = new();
+        HashSet<string> verbs = new(StringComparer.OrdinalIgnoreCase);
+        foreach (string classKey in ClassKeys(registry, request.IsBackground, targets))
+            foreach (string verb in registry.Subkeys(classKey + @"\shell"))
+            {
+                string key = classKey + @"\shell\" + verb;
+                if (!StandardVerbs.Contains(verb) && verbs.Add(verb) && Shown(registry, key, request, targets)
+                    && registry.Value(key, "ExplorerCommandHandler") is { Length: > 0 } clsid
+                    && !commands.Contains(clsid, StringComparer.OrdinalIgnoreCase))
+                    commands.Add(clsid);
+            }
+        return commands;
+    }
+
+    // LegacyDisable, ProgrammaticAccessOnly, Extended (Shift), AppliesTo (an Advanced Query
+    // Syntax condition, which isn't evaluated: such verbs are left out rather than shown where
+    // they don't belong), MultiSelectModel=Single.
+    private static bool Shown(IClassesRegistry registry, string key, ShellMenuRequest request, IReadOnlyList<VerbTarget> targets) =>
+        registry.Value(key, "LegacyDisable") is null
+        && registry.Value(key, "ProgrammaticAccessOnly") is null
+        && (registry.Value(key, "Extended") is null || request.Extended)
+        && registry.Value(key, "AppliesTo") is null
+        && !(registry.Value(key, "MultiSelectModel") is { } model && model.Equals("Single", StringComparison.OrdinalIgnoreCase) && targets.Count > 1);
 
     private static ShellMenuItem? Verb(
         IClassesRegistry registry,
@@ -122,19 +156,15 @@ public static class ShellVerbs
         ShellMenuRequest request,
         IReadOnlyList<VerbTarget> targets,
         Func<string, IReadOnlyList<VerbTarget>, IResult> run,
+        Func<string, string, IResult>? runDelegate,
         string? icon,
         int depth
     )
     {
-        if (registry.Value(key, "LegacyDisable") is not null || registry.Value(key, "ProgrammaticAccessOnly") is not null)
+        if (!Shown(registry, key, request, targets))
             return null;
-        if (registry.Value(key, "Extended") is not null && !request.Extended)
-            return null;
-        // AppliesTo is an Advanced Query Syntax condition, which isn't evaluated: such verbs are
-        // left out rather than shown where they don't belong.
-        if (registry.Value(key, "AppliesTo") is not null)
-            return null;
-        if (registry.Value(key, "MultiSelectModel") is { } model && model.Equals("Single", StringComparison.OrdinalIgnoreCase) && targets.Count > 1)
+        // Explorer commands get their titles from themselves, through the helper.
+        if (registry.Value(key, "ExplorerCommandHandler") is { Length: > 0 })
             return null;
 
         string title = Label(registry, key);
@@ -150,15 +180,20 @@ public static class ShellVerbs
             if (subKey is not null)
             {
                 List<ShellMenuItem> children = registry.Subkeys(subKey)
-                    .Select(v => Verb(registry, subKey + @"\" + v, request, targets, run, icon, depth + 1))
+                    .Select(v => Verb(registry, subKey + @"\" + v, request, targets, run, runDelegate, icon, depth + 1))
                     .OfType<ShellMenuItem>()
                     .ToList();
                 return ShellMenuItem.Submenu(title, icon, children);
             }
         }
 
+        // DelegateExecute (a COM object Explorer hands the items to) wins over a command line, as
+        // in Explorer; DropTarget verbs aren't supported.
+        string verb = key[(key.LastIndexOf('\\') + 1)..];
+        if (registry.Value(key + @"\command", "DelegateExecute") is { Length: > 0 } delegateClsid)
+            return runDelegate is null ? null : ShellMenuItem.Command(title, icon, () => runDelegate(delegateClsid, verb));
         if (registry.Value(key + @"\command") is not { Length: > 0 } command)
-            return null; // DelegateExecute / DropTarget verbs are COM objects
+            return null;
         return ShellMenuItem.Command(title, icon, () => run(command, targets));
     }
 
