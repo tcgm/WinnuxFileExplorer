@@ -26,6 +26,35 @@ public static class BackgroundInstance
     public const string QuitFlag = "--quit";
 
     /// <summary>
+    /// Set for a process started by a running copy whose files were replaced (an update): it
+    /// must not hand its launch back.
+    /// </summary>
+    public const string FreshStartVariable = "WINNUX_FRESH_START";
+
+    /// <summary>
+    /// The launch's first step, before settings or the UI toolkit are loaded (a launch that is
+    /// handed over is most of the time to a window): passes <paramref name="args"/> to a running
+    /// copy if one is listening. A listening copy means windows share one process, so the
+    /// settings needn't be read to know that. <see langword="true"/>: this process should exit.
+    /// </summary>
+    public static bool HandOffIfRunning(string[] args)
+    {
+        if (Environment.GetEnvironmentVariable(FreshStartVariable) == "1")
+            return false;
+        using SingleInstance instance = new(SingleInstance.DefaultPipeName);
+        if (IsQuit(args))
+        {
+            instance.TrySendToRunning([QuitFlag]);
+            return true;
+        }
+        if (!SingleInstance.PipeMayExist(SingleInstance.DefaultPipeName))
+            return false;
+        if (IsBackgroundStart(args))
+            return true; // a copy is already running
+        return instance.TrySendToRunning(args);
+    }
+
+    /// <summary>
     /// Whether a launch with <paramref name="args"/> is the login start (no window).
     /// </summary>
     public static bool IsBackgroundStart(IReadOnlyList<string>? args) =>

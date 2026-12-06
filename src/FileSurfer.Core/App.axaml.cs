@@ -170,9 +170,10 @@ public class App : Application, IFileManagerHost
     }
 
     /// <summary>
-    /// Call from <c>Main</c> before starting Avalonia. If an instance is already running (and
-    /// windows don't use separate processes), passes <paramref name="args"/> to it, which opens a
-    /// window, and returns <see langword="true"/>: this process should then exit.
+    /// Call from <c>Main</c> after <see cref="BackgroundInstance.HandOffIfRunning"/> found no
+    /// running copy, before starting Avalonia: reads the settings and says whether this launch
+    /// has nothing to do (<see langword="true"/>: exit), e.g. a <c>--background</c> start with
+    /// the setting off.
     /// </summary>
     public static bool HandOffToRunningInstance(string[] args)
     {
@@ -181,31 +182,12 @@ public class App : Application, IFileManagerHost
 
         InitializeSettings(Bootstrap);
         StartupTrace.Mark("settings loaded");
-        bool quit = BackgroundInstance.IsQuit(args);
-        bool background = BackgroundInstance.IsBackgroundStart(args);
-        if (FileSurferSettings.LaunchWindowsInSeparateProcess)
-            return quit || background; // no shared process to quit or keep ready
-        // Started fresh by a running copy whose files were replaced (an update).
-        if (Environment.GetEnvironmentVariable(FreshStartVariable) == "1")
-        {
-            Environment.SetEnvironmentVariable(FreshStartVariable, null);
-            return false;
-        }
-
-        using SingleInstance instance = new(SingleInstance.DefaultPipeName);
-        if (quit)
-        {
-            instance.TrySendToRunning([BackgroundInstance.QuitFlag]);
-            return true;
-        }
-        if (background) // the login start: nothing to do if the setting is off or a copy runs
-            return !BackgroundInstance.KeepRunning || SingleInstance.PipeMayExist(SingleInstance.DefaultPipeName);
-        bool handedOff = instance.TrySendToRunning(args);
-        StartupTrace.Mark("checked for a running instance");
-        return handedOff;
+        Environment.SetEnvironmentVariable(BackgroundInstance.FreshStartVariable, null);
+        if (BackgroundInstance.IsQuit(args))
+            return true; // nothing running to quit
+        // The login start: nothing to do with the setting off (or separate processes).
+        return BackgroundInstance.IsBackgroundStart(args) && !BackgroundInstance.KeepRunning;
     }
-
-    private const string FreshStartVariable = "WINNUX_FRESH_START";
 
     private void OpenWindowFromArgs(string[] args)
     {
@@ -326,7 +308,7 @@ public class App : Application, IFileManagerHost
             _singleInstance?.Dispose();
             _singleInstance = null;
             ProcessStartInfo psi = new(exe) { UseShellExecute = false };
-            psi.Environment[FreshStartVariable] = "1";
+            psi.Environment[BackgroundInstance.FreshStartVariable] = "1";
             foreach (string arg in BackgroundInstance.WithoutFlags(args))
                 psi.ArgumentList.Add(arg);
             using Process? process = Process.Start(psi);

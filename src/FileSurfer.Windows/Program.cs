@@ -33,11 +33,15 @@ internal static class Program
         }
 
         StartupTrace.Mark("Main");
+        // Handing the launch to a running copy needs neither the settings nor Avalonia.
+        if (BackgroundInstance.HandOffIfRunning(args))
+            return;
+        StartupTrace.Mark("no running instance");
         App.Bootstrap = new WindowsPlatformBootstrap();
         if (App.HandOffToRunningInstance(args))
-            return; // the running instance opens the window
+            return; // nothing to do (e.g. a login start with the setting off)
 
-        StartupTrace.Mark("no running instance; starting Avalonia");
+        StartupTrace.Mark("starting Avalonia");
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
