@@ -1046,10 +1046,15 @@ public partial class MainWindow : Window
     // The item a context menu was opened on. Its DataContext isn't set yet while it opens, so
     // fall back to the item that was right-clicked, then the selection.
     private FileSystemEntryViewModel? MenuEntry(ContextMenu menu) =>
-        menu.DataContext as FileSystemEntryViewModel
+        // The row menu is shared between rows, so while it opens its DataContext (and placement
+        // target) can still be the row it was last opened on: the row just right-clicked wins.
+        (DateTime.UtcNow - _rightClickedAt < TimeSpan.FromSeconds(2) ? _rightClickedEntry : null)
+        ?? menu.DataContext as FileSystemEntryViewModel
         ?? menu.PlacementTarget?.DataContext as FileSystemEntryViewModel
         ?? _rightClickedEntry
         ?? _viewModel?.SelectedFiles.FirstOrDefault();
+
+    private DateTime _rightClickedAt;
 
     private FileSystemEntryViewModel? _rightClickedEntry;
 
@@ -1073,6 +1078,14 @@ public partial class MainWindow : Window
             _suppressNextContextMenu = false;
             e.Cancel = true;
             return;
+        }
+        if (sender is ContextMenu shellMenu && MenuEntry(shellMenu) is { } clicked && _viewModel is { } shellVm)
+        {
+            // The selection when the clicked item is part of it, else the clicked item alone.
+            string[] paths = shellVm.SelectedFiles.Contains(clicked)
+                ? shellVm.SelectedFiles.Select(f => f.PathToEntry).ToArray()
+                : [clicked.PathToEntry];
+            FillShellMenuItems(shellMenu, paths);
         }
         if (
             sender is not ContextMenu menu
@@ -1112,6 +1125,45 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---- Entries other programs add (shell extensions, file manager actions, Wine programs):
+    // inserted after the menu's "ShellMenuStart" separator once they're read, which may be just
+    // after the menu opens. A menu reopened meanwhile drops the older answer.
+    private int _shellMenuVersion;
+
+    private async void FillShellMenuItems(ContextMenu menu, IReadOnlyList<string> paths)
+    {
+        if (_viewModel is not { } vm
+            || menu.Items.OfType<Separator>().FirstOrDefault(s => "ShellMenuStart".Equals(s.Tag)) is not { } marker)
+            return;
+        int version = ++_shellMenuVersion;
+        foreach (Control old in menu.Items.OfType<Control>().Where(c => "ShellMenuItem".Equals(c.Tag)).ToList())
+            menu.Items.Remove(old);
+        marker.IsVisible = false;
+
+        IReadOnlyList<Services.Shell.ShellMenuItem> items = await vm.GetShellMenuItemsAsync(paths, _shiftContextMenu);
+        if (version != _shellMenuVersion || items.Count == 0)
+            return;
+        int index = menu.Items.IndexOf(marker) + 1;
+        foreach (Services.Shell.ShellMenuItem item in items)
+            menu.Items.Insert(index++, ShellMenuItemControl(item, vm, "ShellMenuItem"));
+        marker.IsVisible = true;
+    }
+
+    private static MenuItem ShellMenuItemControl(Services.Shell.ShellMenuItem item, MainWindowViewModel vm, string? tag)
+    {
+        // "_" would be taken as an access key marker.
+        MenuItem control = new() { Header = item.Title.Replace("_", "__", StringComparison.Ordinal), Tag = tag };
+        control.Classes.Add("ContextMenuItem");
+        if (item.Icon is { } icon)
+            _ = SetMenuIconAsync(control, vm, icon);
+        if (item.Children is { } children)
+            foreach (Services.Shell.ShellMenuItem child in children)
+                control.Items.Add(ShellMenuItemControl(child, vm, null));
+        else
+            control.Click += (_, _) => vm.RunShellMenuItem(item);
+        return control;
+    }
+
     private void BackgroundMenuOpening(object? sender, CancelEventArgs e)
     {
         if (_suppressNextContextMenu)
@@ -1125,6 +1177,7 @@ public partial class MainWindow : Window
 
         ShowShiftOnlyItems(menu, folder: false);
         FillBackgroundSubmenus(menu);
+        FillShellMenuItems(menu, []);
 
         if (menu.Items.OfType<MenuItem>().FirstOrDefault(i => "NewSubmenu".Equals(i.Tag)) is not { } newMenu)
             return;
@@ -3135,6 +3188,7 @@ public partial class MainWindow : Window
         {
             _shiftContextMenu = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
             _rightClickedEntry = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext as FileSystemEntryViewModel;
+            _rightClickedAt = DateTime.UtcNow;
         }
 
         if (!PathBox.IsVisible)

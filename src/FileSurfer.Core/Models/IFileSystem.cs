@@ -148,6 +148,12 @@ public sealed class LocalFileSystem : IFileSystem
     public Services.Shell.ISearchIndex? SearchIndex { get; init; }
 
     /// <summary>
+    /// Gets the right-click entries other programs add (shell extensions, file manager actions,
+    /// Wine programs); null where none are read.
+    /// </summary>
+    public Services.Shell.IShellMenuProvider? ShellMenuProvider { get; init; }
+
+    /// <summary>
     /// Gets the system's document previewers for the preview pane (Windows preview handlers),
     /// if any.
     /// </summary>

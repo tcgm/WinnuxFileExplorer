@@ -10,6 +10,7 @@ using FileSurfer.Linux.Models.FileInformation;
 using FileSurfer.Linux.Services.FileOperations;
 using FileSurfer.Linux.Services.PackageInstaller;
 using FileSurfer.Linux.Services.Shell;
+using FileSurfer.Linux.Services.Shell.ShellMenus;
 using ReactiveUI.Avalonia;
 
 namespace FileSurfer.Linux;
@@ -63,20 +64,22 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
 
     private static readonly LinuxShellHandler LinuxShellHandler = new();
 
-    private static LinuxIconProvider GetIconProvider()
+    private static Dictionary<string, string> LoadExtToMime()
     {
-        Dictionary<string, string> extToMime;
         try
         {
             using StreamReader reader = File.OpenText(GlobsParser.GlobsPath);
-            extToMime = GlobsParser.Parse(reader);
+            return GlobsParser.Parse(reader);
         }
         catch
         {
             // Parsing failed, continuing without _extToMime
-            extToMime = new Dictionary<string, string>();
+            return new Dictionary<string, string>();
         }
+    }
 
+    private static LinuxIconProvider GetIconProvider(Dictionary<string, string> extToMime)
+    {
         return new LinuxIconProvider(
             LinuxShellHandler,
             IconPathResolver.GetSearchPaths(LinuxShellHandler),
@@ -88,10 +91,11 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
     {
         LinuxFileInfoProvider fileInfoProvider = new(LinuxShellHandler);
         LinuxFileIoHandler fileIoHandler = new();
+        Dictionary<string, string> extToMime = LoadExtToMime();
         LocalFileSystem localFileSystem = new()
         {
             LocalFileInfoProvider = fileInfoProvider,
-            IconProvider = GetIconProvider(),
+            IconProvider = GetIconProvider(extToMime),
             ArchiveManager = new LocalArchiveManager(fileInfoProvider, fileIoHandler),
             FileIoHandler = fileIoHandler,
             BinInteraction = new LinuxBinInteraction(LinuxShellHandler),
@@ -110,8 +114,23 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
             SearchIndex = new LocateSearchIndex(),
             DriveTools = new LinuxDriveTools(),
             HiddenItems = new DotHiddenFile(),
+            ShellMenuProvider = CreateShellMenuProvider(extToMime),
         };
         return localFileSystem;
+    }
+
+    // Right-click entries from other programs: Linux file manager actions and Winnux's built-in
+    // stand-ins, then Windows programs in Wine.
+    private static FileSurfer.Core.Services.Shell.IShellMenuProvider CreateShellMenuProvider(Dictionary<string, string> extToMime)
+    {
+        MimeResolver mimes = MimeResolver.Load(
+            extToMime,
+            path => LinuxShellHandler.ExecuteCommand("xdg-mime", "query", "filetype", path) is { IsOk: true } r ? r.Value.Trim() : null
+        );
+        return new FileSurfer.Core.Services.Shell.CompositeShellMenuProvider(
+            [LinuxShellMenuProvider.ForCurrentUser(mimes, LinuxShellHandler.OpenTerminalAt)],
+            TimeSpan.FromSeconds(3)
+        );
     }
 
     public IDefaultSettingsProvider GetDefaultSettingsProvider() =>

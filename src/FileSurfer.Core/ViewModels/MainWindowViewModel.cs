@@ -128,6 +128,33 @@ public sealed partial class MainWindowViewModel : ReactiveObject, IDisposable
         _localFs.IconProvider.GetNamedIconAsync(iconName, 16);
 
     /// <summary>
+    /// The entries other programs add to the right-click menu, for <paramref name="paths"/> or
+    /// (when empty) the open folder's background. Local folders only.
+    /// </summary>
+    public async Task<IReadOnlyList<Services.Shell.ShellMenuItem>> GetShellMenuItemsAsync(IReadOnlyList<string> paths, bool extended)
+    {
+        if (_localFs.ShellMenuProvider is not { } provider || !CurrentLocation.FileSystem.IsLocal())
+            return [];
+        try
+        {
+            return await provider.GetItemsAsync(new Services.Shell.ShellMenuRequest(CurrentLocation.Path, paths, extended), System.Threading.CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// Runs a right-click entry another program added.
+    /// </summary>
+    public void RunShellMenuItem(Services.Shell.ShellMenuItem item)
+    {
+        if (item.Invoke is { } invoke)
+            ShowIfError(invoke());
+    }
+
+    /// <summary>
     /// File › Delete history › Address bar history.
     /// </summary>
     public void ClearAddressHistory()
