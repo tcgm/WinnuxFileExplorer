@@ -27,6 +27,12 @@ internal static class Program
     public static void Main(string[] args)
     {
         StartupTrace.Mark("Main");
+        // Another program asking for a file's right-click entries (the Start menu): no window.
+        if (ShellMenuCli.TryRun(args) is { } exitCode)
+        {
+            Environment.Exit(exitCode);
+            return;
+        }
         // Handing the launch to a running copy needs neither the settings nor Avalonia.
         if (BackgroundInstance.HandOffIfRunning(args))
             return;
@@ -64,7 +70,7 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
 
     private static readonly LinuxShellHandler LinuxShellHandler = new();
 
-    private static Dictionary<string, string> LoadExtToMime()
+    internal static Dictionary<string, string> LoadExtToMime()
     {
         try
         {
@@ -121,7 +127,7 @@ public class LinuxPlatformBootstrap : IPlatformBootstrap
 
     // Right-click entries from other programs: Linux file manager actions and Winnux's built-in
     // stand-ins, then Windows programs in Wine.
-    private static FileSurfer.Core.Services.Shell.IShellMenuProvider CreateShellMenuProvider(Dictionary<string, string> extToMime)
+    internal static FileSurfer.Core.Services.Shell.IShellMenuProvider CreateShellMenuProvider(Dictionary<string, string> extToMime)
     {
         MimeResolver mimes = MimeResolver.Load(
             extToMime,

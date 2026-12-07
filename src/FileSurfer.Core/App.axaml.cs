@@ -135,7 +135,17 @@ public class App : Application, IFileManagerHost
             desktop.Exit += (_, _) => OnExit();
             // The login start (Explorer's always-running process) opens no window, so it has no
             // taskbar button; later launches open their windows in it.
-            if (!backgroundStart)
+            if (SheetArgs.Is(desktop.Args))
+            {
+                // Another program asked for a Properties sheet or the Open with dialog alone.
+                string[] sheetArgs = desktop.Args!;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (!ShowSheet(sheetArgs) && !BackgroundInstance.KeepRunning)
+                        desktop.Shutdown();
+                });
+            }
+            else if (!backgroundStart)
             {
                 desktop.MainWindow = OpenFirstWindow(initialDir);
                 StartupTrace.Mark("main window and view model created");
@@ -200,6 +210,11 @@ public class App : Application, IFileManagerHost
         }
         if (BackgroundInstance.IsBackgroundStart(args))
             return;
+        if (SheetArgs.Is(args))
+        {
+            ShowSheet(args);
+            return;
+        }
         // An update replaced the app's files while it waited in the background: the new
         // version opens the window, and this process goes.
         if (_windows.Count == 0 && BackgroundInstance.BinaryReplaced() && TryRestartFresh(args))
@@ -336,6 +351,12 @@ public class App : Application, IFileManagerHost
         {
             if (_session is null)
                 return;
+            // ShowItemProperties: the Properties sheet alone, as Dolphin's (and Windows').
+            if (showProperties)
+            {
+                ShowSheet([SheetArgs.Properties, .. itemPaths]);
+                return;
+            }
 
             // One window per containing folder, with that folder's items selected.
             foreach (IGrouping<string, string> group in itemPaths
@@ -350,6 +371,47 @@ public class App : Application, IFileManagerHost
                 showProperties = false;
             }
         });
+
+    /// <summary>
+    /// <c>--properties PATH...</c>: the Properties sheet alone (the Start menu's "Properties");
+    /// <c>--open-with PATH</c>: the Open with dialog alone. False if nothing could be shown.
+    /// </summary>
+    private bool ShowSheet(IReadOnlyList<string> args)
+    {
+        if (_session is null)
+            return false;
+        LocalFileSystem fs = _session.LocalFs;
+        List<FileSystemEntryViewModel> entries = [];
+        foreach (string path in args.Skip(1))
+        {
+            try
+            {
+                if (Directory.Exists(path))
+                    entries.Add(new FileSystemEntryViewModel(fs, new DirectoryEntryInfo(new DirectoryInfo(path))));
+                else if (File.Exists(path))
+                    entries.Add(new FileSystemEntryViewModel(fs, new FileEntryInfo(new FileInfo(path))));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                // left out
+            }
+        }
+        if (entries.Count == 0)
+        {
+            Console.Error.WriteLine("winnuxexplorer: nothing to show: " + string.Join(" ", args.Skip(1)));
+            return false;
+        }
+        IResult result = args[0] == SheetArgs.OpenWith
+            ? entries[0].IsDirectory
+                ? SimpleResult.Error("Open with is for files")
+                : fs.FileProperties.ShowOpenAsDialog(entries[0].FileSystemEntry)
+            : entries.Count == 1
+                ? fs.FileProperties.ShowFileProperties(entries[0])
+                : fs.FileProperties.ShowMultipleProperties(entries);
+        if (!result.IsOk)
+            Console.Error.WriteLine("winnuxexplorer: " + string.Join("; ", result.Errors));
+        return result.IsOk;
+    }
 
     private TopLevel? ActiveWindow() =>
         _windows.FirstOrDefault(w => w.IsActive) ?? _windows.FirstOrDefault();
